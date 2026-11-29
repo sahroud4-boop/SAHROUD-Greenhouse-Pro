@@ -1,6 +1,11 @@
 "use strict";
 const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
 const npsh=require("../js/pump-npsh.js");
+const npshUi=fs.readFileSync(path.join(__dirname,"..","js","pump-npsh.js"),"utf8");
+assert.ok(npshUi.includes('waterDensityKgM3:$("pumpWaterDensity")?.value'),"NPSH reads the shared project water-density input");
+assert.ok(!npshUi.includes('id="pumpNpshDensity"'),"NPSH does not create a duplicate water-density field");
 const pv20=npsh.waterVaporPressureKPa(20);
 assert.ok(Math.abs(pv20-2.338)<.02,"water vapor pressure near 20 C");
 assert.equal(npsh.waterVaporPressureKPa(0),null,"temperature below Antoine range rejected");
