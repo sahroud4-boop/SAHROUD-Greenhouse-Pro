@@ -1766,20 +1766,20 @@ function solveIrrigationTreeNetwork(model){
 }
 function calculateIrrigationTreeTakeoff(model){
  if(!model||!Array.isArray(model.pipes)||!model.pipes.length)return null;
- const groups=new Map(),fittings=new Map();let totalLengthM=0,knownPipeCost=0,pricedPipeLengthM=0,knownFittingCost=0;
+ const groups=new Map(),fittings=new Map();let totalLengthM=0,knownPipeCost=0,knownFittingCost=0;
  for(const p of model.pipes){
   const id=String(p?.id??'').trim(),d=Number(p?.diameterMm),l=Number(p?.lengthM);
   if(!id||!Number.isFinite(d)||d<=0||!Number.isFinite(l)||l<0)return null;
   const nominal=String(p.nominalSize??'').trim(),material=String(p.material??'').trim(),key=d.toFixed(6)+'|'+nominal+'|'+material;
-  if(!groups.has(key))groups.set(key,{internalDiameterMm:d,nominalSize:nominal||null,material:material||null,lengthM:0,segments:0,unitPricePerM:null,cost:null});
+  if(!groups.has(key))groups.set(key,{internalDiameterMm:d,nominalSize:nominal||null,material:material||null,lengthM:0,segments:0,pricedLengthM:0,knownCost:0});
   const g=groups.get(key);g.lengthM+=l;g.segments++;totalLengthM+=l;
-  if(p.unitPricePerM!==undefined&&p.unitPricePerM!==null&&p.unitPricePerM!==''){const price=Number(p.unitPricePerM);if(!Number.isFinite(price)||price<0)return null;if(g.unitPricePerM!==null&&g.unitPricePerM!==price)return null;g.unitPricePerM=price;pricedPipeLengthM+=l;knownPipeCost+=l*price;}
+  if(p.unitPricePerM!==undefined&&p.unitPricePerM!==null&&p.unitPricePerM!==''){const price=Number(p.unitPricePerM);if(!Number.isFinite(price)||price<0)return null;g.pricedLengthM+=l;g.knownCost+=l*price;knownPipeCost+=l*price;}
   if(p.fittings!==undefined&&!Array.isArray(p.fittings))return null;
-  for(const f of p.fittings||[]){const type=String(f?.type??'').trim(),count=Number(f?.count);if(!type||!Number.isInteger(count)||count<0)return null;if(!fittings.has(type))fittings.set(type,{type,count:0,unitPrice:null,cost:null});const fg=fittings.get(type);fg.count+=count;if(f.unitPrice!==undefined&&f.unitPrice!==null&&f.unitPrice!==''){const price=Number(f.unitPrice);if(!Number.isFinite(price)||price<0)return null;if(fg.unitPrice!==null&&fg.unitPrice!==price)return null;fg.unitPrice=price;knownFittingCost+=count*price;}}
+  for(const f of p.fittings||[]){const type=String(f?.type??'').trim(),count=Number(f?.count);if(!type||!Number.isInteger(count)||count<0)return null;if(!fittings.has(type))fittings.set(type,{type,count:0,pricedCount:0,knownCost:0});const fg=fittings.get(type);fg.count+=count;if(f.unitPrice!==undefined&&f.unitPrice!==null&&f.unitPrice!==''){const price=Number(f.unitPrice);if(!Number.isFinite(price)||price<0)return null;fg.pricedCount+=count;fg.knownCost+=count*price;knownFittingCost+=count*price;}}
  }
- const pipes=[...groups.values()].map(g=>({...g,cost:g.unitPricePerM===null?null:g.lengthM*g.unitPricePerM})).sort((a,b)=>a.internalDiameterMm-b.internalDiameterMm);
- const fittingRows=[...fittings.values()].map(g=>({...g,cost:g.unitPrice===null?null:g.count*g.unitPrice})).sort((a,b)=>a.type.localeCompare(b.type));
- return {totalLengthM,pipes,fittings:fittingRows,knownPipeCost,knownFittingCost,knownTotalCost:knownPipeCost+knownFittingCost,hasUnpricedPipeLength:pricedPipeLengthM<totalLengthM,hasUnpricedFittings:fittingRows.some(x=>x.count>0&&x.unitPrice===null)};
+ const pipes=[...groups.values()].map(g=>({...g,cost:g.pricedLengthM===g.lengthM?g.knownCost:null,unpricedLengthM:g.lengthM-g.pricedLengthM})).sort((a,b)=>a.internalDiameterMm-b.internalDiameterMm);
+ const fittingRows=[...fittings.values()].map(g=>({...g,cost:g.pricedCount===g.count?g.knownCost:null,unpricedCount:g.count-g.pricedCount})).sort((a,b)=>a.type.localeCompare(b.type));
+ return {totalLengthM,pipes,fittings:fittingRows,knownPipeCost,knownFittingCost,knownTotalCost:knownPipeCost+knownFittingCost,hasUnpricedPipeLength:pipes.some(x=>x.unpricedLengthM>0),hasUnpricedFittings:fittingRows.some(x=>x.unpricedCount>0)};
 }
 function sizeWaterTank(consumptionLPerHour,autonomyHours,deadVolumeL,freeboardL,emergencyReserveL){
  const v=[consumptionLPerHour,autonomyHours,deadVolumeL,freeboardL,emergencyReserveL].map(x=>x==null||String(x).trim()===""?null:Number(x));
