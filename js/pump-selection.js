@@ -93,7 +93,7 @@ if(typeof document!=="undefined")document.addEventListener("DOMContentLoaded",fu
   if(ve&&!ve.ok||vn&&!vn.ok){out.innerHTML='<p class="status error">'+(ve&&!ve.ok?ve.error:vn.error)+'</p>';return null}
   const sc=buildSystemCurve(zone,$("pumpSystemMinHead").value,$("pumpSystemMaxHead").value,$("pumpSystemSamples").value,root.solveDriplineZonePressure);
   if(!sc.ok){out.innerHTML='<p class="status error">'+sc.error+'</p>';return null}
-  lastSystemCurve=sc.points;last=evaluatePumpOperatingPoint(pump,sc.points,ve?.points||null,vn?.points||null,$("pumpWaterDensity").value);
+  lastSystemCurve=sc.points;last=evaluatePumpOperatingPoint(pump,sc.points,ve?.points||null,vn?.points||null,$("pumpWaterDensity").value);root.SAHROUDPumpSelectionLast=last;root.SAHROUDPumpSystemCurve=lastSystemCurve;
   const fmt=n=>Number(n).toLocaleString("fa-IR",{maximumFractionDigits:3});
   const rows=sc.points.map(x=>'<tr><td>'+fmt(x.q)+'</td><td>'+fmt(x.h)+'</td></tr>').join("");
   if(!last.ok){out.innerHTML='<div class="result"><p class="status error">'+last.error+'</p><h4>منحنی سیستم محاسبه‌شده</h4><div class="tablewrap"><table><thead><tr><th>دبی (m³/h)</th><th>هد منبع (m)</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';return null}

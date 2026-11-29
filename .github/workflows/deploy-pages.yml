@@ -48,6 +48,9 @@ jobs:
       - name: Run pump selection numerical regression tests
         run: node tests/pump-selection.test.cjs
 
+      - name: Run pump NPSHa numerical regression tests
+        run: node tests/pump-npsh.test.cjs
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
         with:
