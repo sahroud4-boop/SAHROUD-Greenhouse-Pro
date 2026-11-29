@@ -41,19 +41,37 @@ function validateLoopNetwork(model){
  }
  const terminals=new Map();
  for(const t of model.terminals){
-  const node=String(t?.nodeId??"").trim(),flow=Number(t?.flowLMin),required=Number(t?.requiredPressureHeadM);
-  if(!nodes.has(node)||node===source||terminals.has(node)||!Number.isFinite(flow)||flow<=0||!Number.isFinite(required)||required<0)
-   return {ok:false,error:"گره مصرف‌کننده باید یکتا و غیرمنبع باشد؛ دبی مثبت و هد فشار موردنیاز نامنفی وارد شود."};
-  terminals.set(node,{nodeId:node,flowLMin:flow,flowM3s:flow/60000,requiredPressureHeadM:required});
+  const node=String(t?.nodeId??"").trim(),required=Number(t?.requiredPressureHeadM);
+  const pressureKeys=["emitterCount","nominalFlowLph","nominalPressureHeadM","pressureExponent"],present=pressureKeys.filter(k=>t?.[k]!==undefined&&t?.[k]!==null&&t?.[k]!=="").length;
+  const pressureDependent=present===pressureKeys.length;
+  const fixedFlow=Number(t?.flowLMin);
+  if(!nodes.has(node)||node===source||terminals.has(node)||!Number.isFinite(required)||required<0||(present!==0&&present!==4))
+   return {ok:false,error:"گره مصرف‌کننده باید یکتا باشد؛ هد لازم نامنفی و مشخصات قطره‌چکان یا دبی ثابت کامل وارد شود."};
+  if(pressureDependent){
+   const count=Number(t.emitterCount),nominal=Number(t.nominalFlowLph),nominalHead=Number(t.nominalPressureHeadM),exponent=Number(t.pressureExponent);
+   if(!Number.isInteger(count)||count<1||count>100000||!Number.isFinite(nominal)||nominal<=0||!Number.isFinite(nominalHead)||nominalHead<=0||!Number.isFinite(exponent)||exponent<=0||exponent>2)
+    return {ok:false,error:"تعداد قطره‌چکان، دبی نامی، فشار نامی و نمای فشار-دبی باید معتبر و مثبت باشند."};
+   terminals.set(node,{nodeId:node,mode:"pressure-dependent",emitterCount:count,nominalFlowLph:nominal,nominalPressureHeadM:nominalHead,pressureExponent:exponent,requiredPressureHeadM:required});
+  }else{
+   if(!Number.isFinite(fixedFlow)||fixedFlow<=0)return {ok:false,error:"برای مصرف‌کننده دبی ثابت، flowLMin مثبت لازم است."};
+   terminals.set(node,{nodeId:node,mode:"fixed",flowLMin:fixedFlow,flowM3s:fixedFlow/60000,requiredPressureHeadM:required});
+  }
  }
  const visited=new Set([source]),stack=[source];
  while(stack.length){const id=stack.pop();for(const next of adj.get(id)||[])if(!visited.has(next)){visited.add(next);stack.push(next);}}
  if(visited.size!==nodes.size)return {ok:false,error:"شبکه گسسته است؛ همه گره‌ها باید از منبع قابل دسترسی باشند."};
  return {ok:true,source,sourceHead,nodes,pipes,terminals};
 }
+function terminalDemandAtHead(t,pressureHeadM){
+ if(t.mode==="fixed")return {flowM3s:t.flowM3s,derivativeM3sPerM:0,flowLMin:t.flowLMin};
+ const p=Math.max(0,pressureHeadM),ratio=p/t.nominalPressureHeadM;
+ const flowLph=t.emitterCount*t.nominalFlowLph*Math.pow(ratio,t.pressureExponent);
+ const derivative=p>0?t.emitterCount*t.nominalFlowLph*t.pressureExponent*Math.pow(ratio,t.pressureExponent-1)/t.nominalPressureHeadM/3600:0;
+ return {flowM3s:flowLph/3600000,derivativeM3sPerM:derivative,flowLMin:flowLph/60};
+}
 function evaluate(heads,unknownIds,idx,validated,withJacobian){
- const {source,sourceHead,pipes,terminals}=validated,n=unknownIds.length;
- const residual=new Array(n).fill(0),J=withJacobian?Array.from({length:n},()=>new Array(n).fill(0)):null,flows=[];
+ const {source,sourceHead,pipes,terminals,nodes}=validated,n=unknownIds.length;
+ const residual=new Array(n).fill(0),J=withJacobian?Array.from({length:n},()=>new Array(n).fill(0)):null,flows=[],terminalFlows=[];
  for(const p of pipes){
   const hu=p.from===source?sourceHead:heads[idx.get(p.from)],hv=p.to===source?sourceHead:heads[idx.get(p.to)],delta=hu-hv,ad=Math.abs(delta);
   const q=ad<=EPS_HEAD?delta/Math.sqrt(p.R*EPS_HEAD):Math.sign(delta)*Math.sqrt(ad/p.R);
@@ -67,9 +85,13 @@ function evaluate(heads,unknownIds,idx,validated,withJacobian){
    if(j!==undefined){J[j][j]+=conductance;if(i!==undefined)J[j][i]-=conductance;}
   }
  }
- for(const [node,t] of terminals){const i=idx.get(node);residual[i]+=t.flowM3s;}
+ for(const [node,t] of terminals){
+  const i=idx.get(node),head=(node===source?sourceHead:heads[i])-nodes.get(node).elevationM,demand=terminalDemandAtHead(t,head);
+  residual[i]+=demand.flowM3s;terminalFlows.push({nodeId:node,...demand,pressureHeadM:head});
+  if(J&&demand.derivativeM3sPerM>0)J[i][i]+=demand.derivativeM3sPerM;
+ }
  const norm=residual.reduce((s,x)=>s+x*x,0);
- return {residual,J,flows,norm,maxResidual:Math.max(0,...residual.map(Math.abs))};
+ return {residual,J,flows,terminalFlows,norm,maxResidual:Math.max(0,...residual.map(Math.abs))};
 }
 function solveLoopedIrrigationNetwork(model,options={}){
  const v=validateLoopNetwork(model);if(!v.ok)return v;
@@ -104,8 +126,8 @@ function solveLoopedIrrigationNetwork(model,options={}){
   return {id:p.id,from:p.from,to:p.to,flowLMin:q*60000,flowDirection:q>=0?p.from+" → "+p.to:p.to+" → "+p.from,velocityMs:velocity,majorLossM:major,minorLossM:minor,totalLossM:major+minor,headDifferenceM:delta,energyResidualM:delta-p.R*q*Math.abs(q),lengthM:p.lengthM,diameterMm:p.diameterMm};
  }).sort((a,b)=>a.id.localeCompare(b.id));
  const terminalResults=[...v.terminals.values()].map(t=>{
-  const hgl=headByNode.get(t.nodeId),z=v.nodes.get(t.nodeId).elevationM,pressureHead=hgl-z;
-  return {...t,hydraulicGradeHeadM:hgl,elevationM:z,pressureHeadM:pressureHead,pressureMarginM:pressureHead-t.requiredPressureHeadM,meetsRequiredHead:pressureHead+1e-8>=t.requiredPressureHeadM};
+  const hgl=headByNode.get(t.nodeId),z=v.nodes.get(t.nodeId).elevationM,pressureHead=hgl-z,demand=terminalDemandAtHead(t,pressureHead);
+  return {...t,flowLMin:demand.flowLMin,flowM3s:demand.flowM3s,hydraulicGradeHeadM:hgl,elevationM:z,pressureHeadM:pressureHead,pressureMarginM:pressureHead-t.requiredPressureHeadM,meetsRequiredHead:pressureHead+1e-8>=t.requiredPressureHeadM};
  });
  let sourceFlowLMin=0;
  for(const p of pipeResults){if(p.from===v.source)sourceFlowLMin+=p.flowLMin;if(p.to===v.source)sourceFlowLMin-=p.flowLMin;}
@@ -113,5 +135,5 @@ function solveLoopedIrrigationNetwork(model,options={}){
  const critical=[...terminalResults].sort((a,b)=>a.pressureMarginM-b.pressureMarginM)[0];
  return {ok:true,sourceNodeId:v.source,sourceHydraulicGradeHeadM:v.sourceHead,totalDemandLMin,sourceFlowLMin,massBalanceErrorLMin:sourceFlowLMin-totalDemandLMin,iterations:iterations+1,maxMassBalanceResidualLMin:current.maxResidual*60000,converged:true,nodeResults:[...v.nodes.values()].map(n=>({id:n.id,elevationM:n.elevationM,hydraulicGradeHeadM:headByNode.get(n.id),pressureHeadM:headByNode.get(n.id)-n.elevationM})),pipeResults,terminals:terminalResults,criticalTerminalNodeId:critical.nodeId,allTerminalsMeetRequiredHead:terminalResults.every(t=>t.meetsRequiredHead)};
 }
-root.SAHROUDLoopNetwork={solveLoopedIrrigationNetwork,validateLoopNetwork};
+root.SAHROUDLoopNetwork={solveLoopedIrrigationNetwork,validateLoopNetwork,terminalDemandAtHead};
 })(typeof window!=="undefined"?window:globalThis);
