@@ -59,6 +59,11 @@
   if(!spec||!spec.shape)return null;
   const d=Number(spec.depth)/1000,b=Number(spec.flangeWidth)/1000,tw=Number(spec.webThickness)/1000,tf=Number(spec.flangeThickness)/1000;
   if(!(Number.isFinite(d)&&d>0&&d<=2))return null;
+  if(spec.shape==="chs"){
+   const wall=tw||tf,r=d/2;if(!(wall>0&&wall<r))return null;
+   const circle=new THREE.Shape();circle.absarc(0,0,r,0,Math.PI*2,false);
+   const hole=new THREE.Path();hole.absarc(0,0,r-wall,0,Math.PI*2,true);circle.holes.push(hole);return circle;
+  }
   if(!(Number.isFinite(b)&&b>0&&b<=2))return null;
   const shape=new THREE.Shape();
   if(spec.shape==="i"||spec.shape==="channel"||spec.shape==="tee"||spec.shape==="angle"){
@@ -80,11 +85,6 @@
    if(!(wall>0&&2*wall<Math.min(w,h)))return null;
    const outer=new THREE.Shape();outer.moveTo(-w/2,-h/2);outer.lineTo(w/2,-h/2);outer.lineTo(w/2,h/2);outer.lineTo(-w/2,h/2);outer.closePath();
    const hole=new THREE.Path();hole.moveTo(-w/2+wall,-h/2+wall);hole.lineTo(-w/2+wall,h/2-wall);hole.lineTo(w/2-wall,h/2-wall);hole.lineTo(w/2-wall,-h/2+wall);hole.closePath();outer.holes.push(hole);return outer;
-  }
-  if(spec.shape==="chs"){
-   const wall=tw||tf,r=d/2;if(!(wall>0&&wall<r))return null;
-   const circle=new THREE.Shape();circle.absarc(0,0,r,0,Math.PI*2,false);
-   const hole=new THREE.Path();hole.absarc(0,0,r-wall,0,Math.PI*2,true);circle.holes.push(hole);return circle;
   }
   return null;
  }
