@@ -66,7 +66,7 @@ function terminalDemandAtHead(t,pressureHeadM){
  if(t.mode==="fixed")return {flowM3s:t.flowM3s,derivativeM3sPerM:0,flowLMin:t.flowLMin};
  const p=Math.max(0,pressureHeadM),ratio=p/t.nominalPressureHeadM;
  const flowLph=t.emitterCount*t.nominalFlowLph*Math.pow(ratio,t.pressureExponent);
- const derivative=p>0?t.emitterCount*t.nominalFlowLph*t.pressureExponent*Math.pow(ratio,t.pressureExponent-1)/t.nominalPressureHeadM/3600:0;
+ const derivative=p>0?t.emitterCount*t.nominalFlowLph*t.pressureExponent*Math.pow(ratio,t.pressureExponent-1)/t.nominalPressureHeadM/3600000:0;
  return {flowM3s:flowLph/3600000,derivativeM3sPerM:derivative,flowLMin:flowLph/60};
 }
 function evaluate(heads,unknownIds,idx,validated,withJacobian){
