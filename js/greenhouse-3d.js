@@ -58,13 +58,14 @@
  function sectionShape(spec){
   if(!spec||!spec.shape)return null;
   const d=Number(spec.depth)/1000,b=Number(spec.flangeWidth)/1000,tw=Number(spec.webThickness)/1000,tf=Number(spec.flangeThickness)/1000;
-  if(!(Number.isFinite(d)&&d>0&&d<=2&&Number.isFinite(b)&&b>0&&b<=2))return null;
-  const shape=new THREE.Shape(),rect=(x0,y0,x1,y1)=>{shape.moveTo(x0,y0);shape.lineTo(x1,y0);shape.lineTo(x1,y1);shape.lineTo(x0,y1);shape.closePath()};
+  if(!(Number.isFinite(d)&&d>0&&d<=2))return null;
+  if(!(Number.isFinite(b)&&b>0&&b<=2))return null;
+  const shape=new THREE.Shape();
   if(spec.shape==="i"||spec.shape==="channel"||spec.shape==="tee"||spec.shape==="angle"){
    if(!(tw>0&&tf>0&&tw<Math.min(d,b)&&tf<d/2))return null;
    if(spec.shape==="i"){
     if(tw>=b)return null;
-    [[-b/2,-d/2,b/2,-d/2+tf],[-tw/2,-d/2+tf,tw/2,d/2-tf],[-b/2,d/2-tf,b/2,d/2]].forEach(a=>{shape.moveTo(a[0],a[1]);shape.lineTo(a[2],a[1]);shape.lineTo(a[2],a[3]);shape.lineTo(a[0],a[3]);shape.closePath()});
+    shape.moveTo(-b/2,-d/2);shape.lineTo(b/2,-d/2);shape.lineTo(b/2,-d/2+tf);shape.lineTo(tw/2,-d/2+tf);shape.lineTo(tw/2,d/2-tf);shape.lineTo(b/2,d/2-tf);shape.lineTo(b/2,d/2);shape.lineTo(-b/2,d/2);shape.lineTo(-b/2,d/2-tf);shape.lineTo(-tw/2,d/2-tf);shape.lineTo(-tw/2,-d/2+tf);shape.lineTo(-b/2,-d/2+tf);shape.closePath();
    }else if(spec.shape==="channel"){
     shape.moveTo(-b/2,-d/2);shape.lineTo(b/2-tw,-d/2);shape.lineTo(b/2-tw,-d/2+tf);shape.lineTo(-b/2+tw,-d/2+tf);shape.lineTo(-b/2+tw,d/2-tf);shape.lineTo(b/2-tw,d/2-tf);shape.lineTo(b/2-tw,d/2);shape.lineTo(-b/2,d/2);shape.closePath();
    }else if(spec.shape==="tee"){
