@@ -65,7 +65,48 @@ function buildSystemCurve(zoneModel,minHead,maxHead,samples,solver){
  for(let i=1;i<unique.length;i++)if(unique[i].h<=unique[i-1].h)return {ok:false,error:"رابطه هد–دبی سیستم یکنواخت صعودی نیست؛ بررسی مدل شبکه لازم است."};
  return {ok:true,points:unique};
 }
-root.SAHROUDPumpSelection={validateCurve,interpolate,evaluatePumpOperatingPoint,buildSystemCurve};
+function applyEquipmentLossCurves(systemCurve,components,waterDensityKgM3){
+ if(!Array.isArray(systemCurve)||systemCurve.length<2)return {ok:false,error:"منحنی پایه سیستم معتبر نیست."};
+ if(!Array.isArray(components)||components.length<1)return {ok:false,error:"جدول تجهیزات باید دست‌کم یک مجموعه داشته باشد."};
+ const density=Number(waterDensityKgM3);
+ if(!Number.isFinite(density)||density<=0)return {ok:false,error:"برای تبدیل افت فشار تجهیزات به هد، چگالی مثبت و معتبر آب الزامی است."};
+ const clean=[];
+ for(let i=0;i<components.length;i++){
+  const item=components[i]||{},name=String(item.name||"").trim(),source=String(item.source||"").trim(),count=Number(item.count);
+  if(!name||!source||!Number.isInteger(count)||count<1||!Array.isArray(item.curve)||item.curve.length<2)
+   return {ok:false,error:"تجهیز "+(i+1)+": نام، منبع کاتالوگ، تعداد صحیح مثبت و حداقل دو نقطه منحنی لازم است."};
+  const curve=item.curve.map(p=>({qM3h:Number(p?.qM3h),pressureDropKPa:Number(p?.pressureDropKPa)}));
+  for(let j=0;j<curve.length;j++){
+   const point=curve[j];
+   if(!Number.isFinite(point.qM3h)||point.qM3h<0||!Number.isFinite(point.pressureDropKPa)||point.pressureDropKPa<0)
+    return {ok:false,error:"مقادیر دبی و افت فشار تجهیز "+name+" باید عددی و نامنفی باشند."};
+   if(j&&point.qM3h<=curve[j-1].qM3h)return {ok:false,error:"دبی نقاط منحنی تجهیز "+name+" باید به ترتیب صعودی و یکتا باشد."};
+  }
+  clean.push({name,source,count,curve});
+ }
+ const points=[];
+ for(const p of systemCurve){
+  const q=Number(p.q),zoneHeadM=Number(p.h);
+  if(!Number.isFinite(q)||q<0||!Number.isFinite(zoneHeadM))return {ok:false,error:"نقطه منحنی پایه سیستم نامعتبر است."};
+  let totalPressureDropKPa=0;const equipment=[];
+  for(const item of clean){
+   const first=item.curve[0],last=item.curve[item.curve.length-1];
+   if(q<first.qM3h||q>last.qM3h)return {ok:false,error:"دبی "+q.toFixed(3)+" m³/h خارج از دامنه منحنی کاتالوگ تجهیز «"+item.name+"» است؛ برون‌یابی انجام نشد."};
+   let dp=null;
+   for(let j=1;j<item.curve.length;j++)if(q<=item.curve[j].qM3h){
+    const a=item.curve[j-1],b=item.curve[j],ratio=(q-a.qM3h)/(b.qM3h-a.qM3h);
+    dp=a.pressureDropKPa+(b.pressureDropKPa-a.pressureDropKPa)*ratio;break;
+   }
+   if(dp===null)dp=last.pressureDropKPa;
+   const total=dp*item.count;totalPressureDropKPa+=total;
+   equipment.push({name:item.name,count:item.count,unitPressureDropKPa:dp,totalPressureDropKPa:total,source:item.source});
+  }
+  const equipmentLossHeadM=totalPressureDropKPa*1000/(density*9.80665);
+  points.push({...p,q,zoneHeadM,equipmentPressureDropKPa:totalPressureDropKPa,equipmentLossHeadM,h:zoneHeadM+equipmentLossHeadM,equipment});
+ }
+ return {ok:true,points,components:clean};
+}
+\nroot.SAHROUDPumpSelection={validateCurve,interpolate,evaluatePumpOperatingPoint,buildSystemCurve,applyEquipmentLossCurves};
 if(typeof module!=="undefined"&&module.exports)module.exports=root.SAHROUDPumpSelection;
 if(typeof document!=="undefined")document.addEventListener("DOMContentLoaded",function(){
  const hydro=document.getElementById("hydro");if(!hydro)return;
