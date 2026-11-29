@@ -382,6 +382,29 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
  <div><label>تاریخ اندازه‌گیری محلول/زه‌آب</label><input id="waterQualityNutrientDate" type="date"></div></div>
  <label>روش اندازه‌گیری، دستگاه و مرجع مجاز محصول</label><textarea id="waterQualityNotes" rows="2" placeholder="مدل دستگاه، کالیبراسیون، رقم و مرحله رشد محصول، منبع توصیه تغذیه‌ای"></textarea>
  <div class="notice">این بخش دفتر ثبت داده است، نه تشخیص کیفیت یا نسخه کوددهی. حدود مجاز EC، pH، سختی و TDS به محصول، مرحله رشد، روش کشت و منبع آب وابسته‌اند؛ هیچ حد عمومی فرض نشده است.</div></div>
+ <div class="card"><h3>طراحی مقدماتی فیلتراسیون و کنترل افت فشار</h3>
+ <p class="muted">ظرفیت فیلتر بر اساس دبی مدار و ظرفیت اعلامی سازنده برای همان کیفیت آب/درجه فیلتراسیون تعیین می‌شود. افت فشار تمیز و کثیف باید از منحنی سازنده یا دیتاشیت در دبی کاری خوانده شوند.</p>
+ <div class="g3">
+ <div><label>دبی طراحی مدار (m³/h)</label><input id="filterDesignFlow" type="number" min="0" step=".01" placeholder="دبی هم‌زمان واقعی"></div>
+ <div><label>ظرفیت مجاز هر فیلتر (m³/h)</label><input id="filterRatedFlow" type="number" min="0" step=".01" placeholder="کاتالوگ در کیفیت آب هدف"></div>
+ <div><label>افت فشار فیلتر تمیز (bar)</label><input id="filterCleanDrop" type="number" min="0" step=".01" placeholder="کاتالوگ در دبی کاری"></div>
+ <div><label>افت فشار فیلتر در آستانه شست‌وشو (bar)</label><input id="filterDirtyDrop" type="number" min="0" step=".01" placeholder="حد سازنده/کنترلر"></div>
+ <div><label>بودجه افت فشار مجاز فیلتر (bar، اختیاری)</label><input id="filterPressureBudget" type="number" min="0" step=".01" placeholder="از طراحی هیدرولیک"></div>
+ </div><div class="toolbar"><button onclick="calculateFilterBank()">محاسبه تعداد و کنترل افت فشار فیلتر</button></div><div id="filterBankOutput"></div>
+ <div class="notice">تعداد محاسباتی بر اساس تقسیم دبی کل بر ظرفیت نامی هر واحد و گردکردن رو به بالا است. آرایش موازی، شیرهای ایزوله، شست‌وشوی معکوس، افت کلکتور و ظرفیت لحظه‌ای بک‌واش جداگانه باید طراحی شوند؛ این خروجی نقشه لوله‌کشی یا انتخاب قطعی فیلتر نیست.</div></div>
+ <div class="card"><h3>دبی قطره‌چکان و زون آبیاری</h3><div class="g3">
+ <div><label>تعداد بوته در هر زون</label><input id="irrigationPlants" type="number" min="1" step="1" placeholder="طبق پلان کشت"></div>
+ <div><label>تعداد قطره‌چکان برای هر بوته</label><input id="irrigationEmittersPerPlant" type="number" min="1" step="1" placeholder="طبق طراحی آبیاری"></div>
+ <div><label>دبی اسمی هر قطره‌چکان (L/h)</label><input id="irrigationEmitterFlow" type="number" min="0" step=".1" placeholder="دیتاشیت در فشار کاری"></div>
+ </div><div class="toolbar"><button onclick="calculateIrrigationDemand()">محاسبه دبی زون</button></div><div id="irrigationDemandOutput"></div>
+ <div class="notice">دبی واقعی قطره‌چکان تابع فشار کاری، مدل و منحنی سازنده است. این محاسبه از دبی اسمی واردشده استفاده می‌کند و یکنواختی توزیع، افت فشار شاخه‌ها، طول لترال و اختلاف ارتفاع را تحلیل نمی‌کند.</div></div>
+ <div class="card"><h3>تزریق کود و برآورد مصرف محلول مادر</h3><div class="g3">
+ <div><label>دبی آب آبیاری در زمان تزریق (L/h)</label><input id="fertigationIrrigationFlow" type="number" min="0" step=".1" placeholder="دبی مدار فعال"></div>
+ <div><label>نسبت تزریق محلول مادر (L/m³ آب)</label><input id="fertigationRatio" type="number" min="0" step=".01" placeholder="تنظیم مستند دستگاه/نسخه"></div>
+ <div><label>مدت کار روزانه (h/day)</label><input id="fertigationHours" type="number" min="0" max="24" step=".1" placeholder="برنامه بهره‌برداری"></div>
+ <div><label>حجم مخزن محلول مادر (L، اختیاری)</label><input id="fertigationTankVolume" type="number" min="0" step=".1" placeholder="ظرفیت مفید مخزن"></div>
+ </div><div class="toolbar"><button onclick="calculateFertigation()">محاسبه دبی تزریق و مصرف روزانه</button></div><div id="fertigationOutput"></div>
+ <div class="notice">نسبت تزریق باید از برنامه تغذیه محصول و تنظیمات دستگاه تعیین شود. این ابزار غلظت عناصر غذایی، سازگاری کودها، رسوب، pH/EC هدف یا نسخه کودی تولید نمی‌کند. برای چند محلول مادر/کانال تزریق، هر مدار باید جداگانه محاسبه و از نظر اختلاط بررسی شود.</div></div>
 </section>
 
 <!-- STRUCTURE -->
@@ -1590,6 +1613,26 @@ function sizeMechanicalVentilation(requiredFlowM3h,fanFlowAtOperatingPressure,op
  }else if(waterText!=="")return null;
  return {requiredFlowM3h:q,fanFlowAtOperatingPressureM3h:fan,operatingStaticPressurePa:pressure,fanCount:Math.ceil(q/fan),catalogSource:source,padAreaM2,waterCirculationLMin};
 }
+function sizeFilterBank(totalFlowM3h,filterRatedFlowM3h,cleanPressureDropBar,dirtyPressureDropBar,availablePressureDropBar){
+ const q=Number(totalFlowM3h),rated=Number(filterRatedFlowM3h),clean=Number(cleanPressureDropBar),dirty=Number(dirtyPressureDropBar),available=availablePressureDropBar==null||String(availablePressureDropBar).trim()===""?null:Number(availablePressureDropBar);
+ if([totalFlowM3h,filterRatedFlowM3h,cleanPressureDropBar,dirtyPressureDropBar].some(v=>v==null||String(v).trim()==="")||!Number.isFinite(q)||q<=0||!Number.isFinite(rated)||rated<=0||![clean,dirty].every(Number.isFinite)||clean<0||dirty<0||dirty<clean)return null;
+ if(available!==null&&(!Number.isFinite(available)||available<0))return null;
+ const requiredUnits=Math.ceil(q/rated),flowPerUnitM3h=q/requiredUnits;
+ return {totalFlowM3h:q,filterRatedFlowM3h:rated,requiredUnits,flowPerUnitM3h,cleanPressureDropBar:clean,dirtyPressureDropBar:dirty,availablePressureDropBar:available,cleanPressureMarginBar:available===null?null:available-clean,dirtyPressureMarginBar:available===null?null:available-dirty,cleanWithinBudget:available===null?null:clean<=available,dirtyWithinBudget:available===null?null:dirty<=available};
+}
+function calculateIrrigationZoneFlow(plantCount,emittersPerPlant,emitterFlowLph){
+ const plants=Number(plantCount),emitters=Number(emittersPerPlant),flow=Number(emitterFlowLph);
+ if(!Number.isFinite(plants)||plants<=0||!Number.isInteger(plants)||!Number.isFinite(emitters)||emitters<=0||!Number.isInteger(emitters)||!Number.isFinite(flow)||flow<=0)return null;
+ const totalEmitters=plants*emitters,totalFlowLph=totalEmitters*flow;
+ return {plantCount:plants,emittersPerPlant:emitters,emitterFlowLph:flow,totalEmitters,totalFlowLph,totalFlowM3h:totalFlowLph/1000};
+}
+function calculateFertigationInjection(irrigationFlowLph,injectionRatioLPerM3,operationHoursPerDay,stockTankVolumeL){
+ const flow=Number(irrigationFlowLph),ratio=Number(injectionRatioLPerM3),hours=Number(operationHoursPerDay),tank=stockTankVolumeL==null||String(stockTankVolumeL).trim()===""?null:Number(stockTankVolumeL);
+ if(!Number.isFinite(flow)||flow<=0||!Number.isFinite(ratio)||ratio<=0||!Number.isFinite(hours)||hours<=0||hours>24)return null;
+ if(tank!==null&&(!Number.isFinite(tank)||tank<=0))return null;
+ const irrigationFlowM3h=flow/1000,injectionRateLph=irrigationFlowM3h*ratio,dailyStockUseL=injectionRateLph*hours,tankRuntimeHours=tank===null?null:tank/injectionRateLph;
+ return {irrigationFlowLph:flow,irrigationFlowM3h,injectionRatioLPerM3:ratio,operationHoursPerDay:hours,injectionRateLph,dailyStockUseL,stockTankVolumeL:tank,tankRuntimeHours};
+}
 function hydroponicDrainageBalance(appliedVolumeL,drainageFraction,recoveryFraction){
  const applied=Number(appliedVolumeL),drain=Number(drainageFraction),recovery=Number(recoveryFraction);
  if(!Number.isFinite(applied)||applied<=0||!Number.isFinite(drain)||drain<0||drain>1||!Number.isFinite(recovery)||recovery<0||recovery>1)return null;
@@ -2348,7 +2391,7 @@ function showSavedClimate(){if(!activeProject?.climate){status("climateStatus","
 
 /* Hydroponic quantity takeoff and simplified hydraulics */
 let hydroResult=null;
-function hydroInput(){const ids=["hRows","hChannels","hLength","hSupport","hDiameter","hFlow","hMainLength","hBranchLength","hTank","hElbows","hTees","hValves","hFilters","hChannelPrice","hPipePrice","waterFlow","waterDiameter","waterLength","waterFriction","waterMinorK","waterStaticHead","waterTerminalHead","waterEfficiency","waterDesignVelocity","waterConsumption","waterAutonomy","waterDead","waterFreeboard","waterReserve","hydroAppliedVolume","hydroDrainFraction","hydroRecoveryFraction","hydroRawTankL","hydroNutrientTankL","hydroReturnTankL"];return Object.fromEntries(ids.map(id=>[id,num(id)]))}
+function hydroInput(){const ids=["hRows","hChannels","hLength","hSupport","hDiameter","hFlow","hMainLength","hBranchLength","hTank","hElbows","hTees","hValves","hFilters","hChannelPrice","hPipePrice","waterFlow","waterDiameter","waterLength","waterFriction","waterMinorK","waterStaticHead","waterTerminalHead","waterEfficiency","waterDesignVelocity","waterConsumption","waterAutonomy","waterDead","waterFreeboard","waterReserve","hydroAppliedVolume","hydroDrainFraction","hydroRecoveryFraction","hydroRawTankL","hydroNutrientTankL","hydroReturnTankL","filterDesignFlow","filterRatedFlow","filterCleanDrop","filterDirtyDrop","filterPressureBudget","irrigationPlants","irrigationEmittersPerPlant","irrigationEmitterFlow","fertigationIrrigationFlow","fertigationRatio","fertigationHours","fertigationTankVolume"];return Object.fromEntries(ids.map(id=>[id,num(id)]))}
 function calculateHydro(){
  const v=hydroInput();if(!(v.hRows>0&&v.hChannels>0&&v.hLength>0&&v.hSupport>0&&v.hDiameter>0)){status("hydroStatus","تعداد ردیف، کانال، طول، فاصله پایه و قطر باید مثبت باشند.",true);return}
  const channels=v.hRows*v.hChannels,channelLength=channels*v.hLength,supports=channels*(Math.ceil(v.hLength/v.hSupport)+1),pipeLength=v.hMainLength+v.hBranchLength;
@@ -2358,6 +2401,25 @@ function calculateHydro(){
 }
 function renderHydro(r){$("hydroResults").innerHTML=`<div class="result"><h4>جدول متره سامانه</h4><table><thead><tr><th>شرح</th><th>مقدار</th><th>واحد</th></tr></thead><tbody>
 <tr><td>تعداد کل کانال</td><td>${fmt(r.channels,0)}</td><td>عدد</td></tr><tr><td>طول کل کانال</td><td>${fmt(r.channelLength)}</td><td>m</td></tr><tr><td>پایه نگهدارنده تخمینی</td><td>${fmt(r.supports,0)}</td><td>عدد</td></tr><tr><td>طول لوله اصلی و فرعی</td><td>${fmt(r.pipeLength)}</td><td>m</td></tr><tr><td>زانو / سه‌راهی / شیر</td><td>${fmt(r.elbows,0)} / ${fmt(r.tees,0)} / ${fmt(r.valves,0)}</td><td>عدد</td></tr><tr><td>فیلتر</td><td>${fmt(r.filters,0)}</td><td>عدد</td></tr><tr><td>مخزن</td><td>${fmt(r.tankVolume,0)}</td><td>لیتر</td></tr><tr><td>هزینه کانال</td><td>${r.channelCost===null?"قیمت وارد نشده":fmt(r.channelCost,0)}</td><td>تومان</td></tr><tr><td>هزینه لوله</td><td>${r.pipeCost===null?"قیمت وارد نشده":fmt(r.pipeCost,0)}</td><td>تومان</td></tr></tbody></table></div>`}
+function calculateFilterBank(){
+ const val=id=>$(id)?.value??"",r=sizeFilterBank(val("filterDesignFlow"),val("filterRatedFlow"),val("filterCleanDrop"),val("filterDirtyDrop"),val("filterPressureBudget"));
+ if(!r){$("filterBankOutput").innerHTML='<p class="status error">دبی و ظرفیت هر فیلتر باید مثبت باشند؛ افت فشارها باید نامنفی و افت کثیف حداقل برابر افت تمیز باشد.</p>';return null}
+ const budget=r.availablePressureDropBar===null?"وارد نشده":fmt(r.availablePressureDropBar,3)+" bar";
+ $("filterBankOutput").innerHTML='<div class="result"><table><tbody><tr><td>تعداد نظری فیلتر</td><td><b>'+fmt(r.requiredUnits,0)+' عدد</b></td></tr><tr><td>دبی هر فیلتر</td><td>'+fmt(r.flowPerUnitM3h,3)+' m³/h</td></tr><tr><td>افت فشار تمیز / کثیف</td><td>'+fmt(r.cleanPressureDropBar,3)+' / '+fmt(r.dirtyPressureDropBar,3)+' bar</td></tr><tr><td>بودجه افت فشار</td><td>'+budget+'</td></tr><tr><td>حاشیه فشار در حالت تمیز / کثیف</td><td>'+(r.cleanPressureMarginBar===null?"نامشخص":fmt(r.cleanPressureMarginBar,3)+" / "+fmt(r.dirtyPressureMarginBar,3)+" bar")+'</td></tr></tbody></table></div>';
+ return r;
+}
+function calculateIrrigationDemand(){
+ const val=id=>$(id)?.value??"",r=calculateIrrigationZoneFlow(val("irrigationPlants"),val("irrigationEmittersPerPlant"),val("irrigationEmitterFlow"));
+ if(!r){$("irrigationDemandOutput").innerHTML='<p class="status error">تعداد بوته و قطره‌چکان باید عدد صحیح مثبت و دبی قطره‌چکان مثبت باشد.</p>';return null}
+ $("irrigationDemandOutput").innerHTML='<div class="result"><table><tbody><tr><td>تعداد قطره‌چکان فعال</td><td>'+fmt(r.totalEmitters,0)+' عدد</td></tr><tr><td>دبی کل زون</td><td><b>'+fmt(r.totalFlowLph,2)+' L/h</b></td></tr><tr><td>دبی کل زون</td><td>'+fmt(r.totalFlowM3h,4)+' m³/h</td></tr></tbody></table></div>';
+ return r;
+}
+function calculateFertigation(){
+ const val=id=>$(id)?.value??"",r=calculateFertigationInjection(val("fertigationIrrigationFlow"),val("fertigationRatio"),val("fertigationHours"),val("fertigationTankVolume"));
+ if(!r){$("fertigationOutput").innerHTML='<p class="status error">دبی آب و نسبت تزریق باید مثبت و زمان کار بین صفر و ۲۴ ساعت باشد؛ حجم مخزن در صورت ورود باید مثبت باشد.</p>';return null}
+ $("fertigationOutput").innerHTML='<div class="result"><table><tbody><tr><td>دبی تزریق محلول مادر</td><td><b>'+fmt(r.injectionRateLph,3)+' L/h</b></td></tr><tr><td>مصرف محلول مادر در روز</td><td>'+fmt(r.dailyStockUseL,2)+' L/day</td></tr><tr><td>حجم مخزن واردشده</td><td>'+(r.stockTankVolumeL===null?"ثبت نشده":fmt(r.stockTankVolumeL,1)+" L")+'</td></tr><tr><td>زمان کارکرد تا تخلیه مخزن با این نرخ</td><td>'+(r.tankRuntimeHours===null?"قابل محاسبه نیست":fmt(r.tankRuntimeHours,2)+" h")+'</td></tr></tbody></table></div>';
+ return r;
+}
 function calculateHydroponicWaterBalance(){
  const val=id=>$(id)?.value??"",r=hydroponicDrainageBalance(val("hydroAppliedVolume"),val("hydroDrainFraction"),val("hydroRecoveryFraction"));
  if(!r){$("hydroWaterBalanceOutput").innerHTML='<p class="status error">حجم تحویلی باید مثبت و نسبت زه‌آب و بازیافت باید بین صفر و یک باشند.</p>';return null}
