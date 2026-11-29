@@ -6,11 +6,36 @@ const npsh=require("../js/pump-npsh.js");
 const npshUi=fs.readFileSync(path.join(__dirname,"..","js","pump-npsh.js"),"utf8");
 assert.ok(npshUi.includes('waterDensityKgM3:$("pumpWaterDensity")?.value'),"NPSH reads the shared project water-density input");
 assert.ok(!npshUi.includes('id="pumpNpshDensity"'),"NPSH does not create a duplicate water-density field");
+assert.ok(npshUi.includes('id="pumpNpshFittingsJson"'),"detailed suction fitting editor is present");
+const indexHtml=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
+assert.ok(indexHtml.includes('pumpNpshFittingsJson:$("pumpNpshFittingsJson")?.value??""'),"detailed suction fitting JSON is persisted with project");
+
+const fittings=[
+ {type:"Elbow 90",count:2,K:.9,diameterMm:100,source:"Manufacturer catalog page 4"},
+ {type:"Strainer",count:1,K:2,diameterMm:80,source:"Strainer datasheet page 2"}
+];
+const fitLoss=npsh.calculateSuctionFittingLoss(10,fittings);
+assert.equal(fitLoss.ok,true,fitLoss.error);
+assert.equal(fitLoss.rows.length,2);
+assert.ok(fitLoss.totalLossM>0);
+assert.ok(fitLoss.rows[1].velocityMs>fitLoss.rows[0].velocityMs,"smaller fitting diameter has higher velocity");
+assert.equal(npsh.calculateSuctionFittingLoss(10,[{type:"valve",count:0,K:1,diameterMm:100,source:"catalog"}]).ok,false,"zero count rejected");
+assert.equal(npsh.calculateSuctionFittingLoss(10,[{type:"valve",count:1,K:-1,diameterMm:100,source:"catalog"}]).ok,false,"negative K rejected");
+assert.equal(npsh.calculateSuctionFittingLoss(10,[{type:"valve",count:1,K:1,diameterMm:0,source:"catalog"}]).ok,false,"zero fitting diameter rejected");
+assert.equal(npsh.calculateSuctionFittingLoss(10,[{type:"valve",count:1,K:1,diameterMm:100,source:""}]).ok,false,"K source is mandatory");
 const pv20=npsh.waterVaporPressureKPa(20);
 assert.ok(Math.abs(pv20-2.338)<.02,"water vapor pressure near 20 C");
 assert.equal(npsh.waterVaporPressureKPa(0),null,"temperature below Antoine range rejected");
 assert.equal(npsh.waterVaporPressureKPa(101),null,"temperature above Antoine range rejected");
 const base={flowM3h:10,atmosphericPressureKPa:101.325,waterTemperatureC:20,staticSuctionHeadM:2,suctionLengthM:10,suctionDiameterMm:100,frictionFactor:.02,minorLossK:2,waterDensityKgM3:998.2,npshrM:2,safetyMarginM:1};
+const detailed=npsh.calculatePumpNPSH({...base,minorLossK:999,suctionFittingsJson:JSON.stringify(fittings)});
+assert.equal(detailed.ok,true,detailed.error);
+assert.ok(Math.abs(detailed.minorLossM-fitLoss.totalLossM)<1e-12,"detailed schedule replaces aggregated K");
+assert.equal(detailed.fittingSchedule.rows.length,2);
+const malformed=npsh.calculatePumpNPSH({...base,suctionFittingsJson:"{bad json"});
+assert.equal(malformed.ok,false,"malformed fitting JSON rejected");
+const scheduleWithoutAggregate=npsh.calculatePumpNPSH({...base,minorLossK:"",suctionFittingsJson:JSON.stringify(fittings)});
+assert.equal(scheduleWithoutAggregate.ok,true,"detailed schedule does not require legacy aggregate K");
 const r=npsh.calculatePumpNPSH(base);
 assert.equal(r.ok,true,r.error);
 assert.ok(r.npshaM>11&&r.npshaM<13);
