@@ -55,6 +55,7 @@ if(typeof document!=="undefined"){
    <div class="notice">رابطه q=qₙ(P/Pₙ)^x باید از داده سازنده تعیین شود. حدود فشار فقط در صورت ورود هر دو حد کنترل می‌شوند. نسبت حداقل به حداکثر دبی، شاخص مقایسه‌ای ساده است و ضریب یکنواختی استاندارد مزرعه‌ای نیست. جبران فشار با منحنی اختصاصی مدل نشده است.</div>`;
   const section=hydro.querySelector(".pagehead");section?section.after(card):hydro.appendChild(card);
   const ids=["dripEmitterCount","dripEmitterSpacing","dripPipeDiameter","dripFrictionFactor","dripMinorKPerSegment","dripInletPressureHead","dripNominalFlow","dripNominalPressureHead","dripPressureExponent","dripElevationRise","dripMinPressureHead","dripMaxPressureHead"];
+  const savedHydro=typeof activeProject!=="undefined"?activeProject?.hydroponics?.input:null;if(savedHydro)ids.forEach(id=>{const el=document.getElementById(id);if(el&&savedHydro[id]!==undefined&&savedHydro[id]!==null)el.value=savedHydro[id]});
   let last=null;
   const solve=()=>{const v=id=>document.getElementById(id).value;last=solveDriplinePressureProfile(...ids.map(v));const out=document.getElementById("driplineOutput");
    if(!last){out.innerHTML='<p class="status error">ورودی‌ها ناکافی یا نامعتبرند. تعداد حداقل ۲ و پارامترهای هندسی، فشار و دبی باید معتبر باشند؛ حدود فشار سازنده را هر دو وارد کنید یا هیچ‌کدام.</p>';return}
