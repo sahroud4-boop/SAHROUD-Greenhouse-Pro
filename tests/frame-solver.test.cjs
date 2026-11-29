@@ -48,6 +48,8 @@ const context = vm.createContext({});
 vm.runInContext(code, context, { timeout: 5000 });
 const driplineSource = fs.readFileSync(path.join(__dirname, "..", "js", "dripline-pressure.js"), "utf8");
 vm.runInContext(driplineSource, context, { timeout: 5000 });
+const zoneSource = fs.readFileSync(path.join(__dirname, "..", "js", "dripline-zone.js"), "utf8");
+vm.runInContext(zoneSource, context, { timeout: 5000 });
 const buildFabItemsFromGeometry = context.api.buildFabItemsFromGeometry;
 const fabricationMemberWeight = context.api.fabricationMemberWeight;
 const resolveColumnEmbedment = context.api.resolveColumnEmbedment;
@@ -632,3 +634,18 @@ assert.equal(dripline(6,1,16,.025,.2,12,2,10,-.1,0),null,"negative exponent reje
 assert.equal(dripline(6,1,16,.025,.2,12,2,10,.5,0,16,10),null,"reversed pressure range rejected");
 assert.equal(dripline(6,1,16,.025,.2,12,2,10,.5,100),null,"nonpositive local pressure rejected");
 console.log("PASS: pressure-dependent dripline, segment flow, elevation and catalog limit tests");
+
+const solveZone=context.solveDriplineZonePressure;
+const zone=solveZone({sourcePressureHeadM:20,headerSegments:[{id:"H1",lengthM:20,diameterMm:50,frictionFactor:.025,minorLossK:1,elevationRiseM:0},{id:"H2",lengthM:20,diameterMm:40,frictionFactor:.025,minorLossK:1,elevationRiseM:0}],laterals:[{id:"L1",tapIndex:1,emitterCount:20,spacingM:.3,diameterMm:16,frictionFactor:.03,minorLossKPerSegment:.1,nominalFlowLph:2,nominalPressureHeadM:10,pressureExponent:.5,elevationRiseM:0},{id:"L2",tapIndex:2,emitterCount:20,spacingM:.3,diameterMm:16,frictionFactor:.03,minorLossKPerSegment:.1,nominalFlowLph:2,nominalPressureHeadM:10,pressureExponent:.5,elevationRiseM:0}]});
+assert.ok(zone,"valid multi-lateral zone solves");
+assert.equal(zone.laterals.length,2,"one result per lateral");
+assert.ok(zone.totalFlowLph>0&&zone.totalFlowM3h>0,"zone total flow is calculated");
+assert.ok(zone.headerSegments[0].flowLph>zone.headerSegments[1].flowLph,"upstream header segment carries downstream lateral flow");
+assert.ok(zone.laterals[0].inletPressureHeadM>=zone.laterals[1].inletPressureHeadM,"downstream lateral receives lower or equal header pressure");
+assert.ok(zone.laterals.every(l=>l.emitters.length===20),"emitter profiles are retained for every lateral");
+assert.equal(solveZone({...{sourcePressureHeadM:20,headerSegments:[{id:"H1",lengthM:20,diameterMm:50,frictionFactor:.025,minorLossK:1}],laterals:[{id:"L1",tapIndex:2,emitterCount:20,spacingM:.3,diameterMm:16,frictionFactor:.03,minorLossKPerSegment:.1,nominalFlowLph:2,nominalPressureHeadM:10,pressureExponent:.5}]}),null,"tap index beyond header is rejected");
+assert.equal(solveZone({sourcePressureHeadM:20,headerSegments:[{id:"H1",lengthM:20,diameterMm:0,frictionFactor:.025,minorLossK:1}],laterals:[{id:"L1",tapIndex:1,emitterCount:20,spacingM:.3,diameterMm:16,frictionFactor:.03,minorLossKPerSegment:.1,nominalFlowLph:2,nominalPressureHeadM:10,pressureExponent:.5}]}),null,"zero header diameter is rejected");
+assert.equal(solveZone({sourcePressureHeadM:20,headerSegments:[{id:"H1",lengthM:20,diameterMm:50,frictionFactor:.025,minorLossK:1}],laterals:[]}),null,"empty lateral list is rejected");
+assert.equal(solveZone({sourcePressureHeadM:0,headerSegments:[{id:"H1",lengthM:20,diameterMm:50,frictionFactor:.025,minorLossK:1}],laterals:[{id:"L1",tapIndex:1,emitterCount:20,spacingM:.3,diameterMm:16,frictionFactor:.03,minorLossKPerSegment:.1,nominalFlowLph:2,nominalPressureHeadM:10,pressureExponent:.5}]}),null,"zero source pressure is rejected");
+assert.equal(solveZone({sourcePressureHeadM:20,headerSegments:[{id:"H1",lengthM:20,diameterMm:50,frictionFactor:.025,minorLossK:1},{id:"H1",lengthM:20,diameterMm:50,frictionFactor:.025,minorLossK:1}],laterals:[{id:"L1",tapIndex:1,emitterCount:20,spacingM:.3,diameterMm:16,frictionFactor:.03,minorLossKPerSegment:.1,nominalFlowLph:2,nominalPressureHeadM:10,pressureExponent:.5}]}),null,"duplicate header segment IDs are rejected");
+console.log("PASS: multi-lateral header pressure and flow distribution tests");
