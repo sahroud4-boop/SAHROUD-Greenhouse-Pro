@@ -33,7 +33,13 @@ function calculatePumpNPSH(input){
  const vaporPressureKPa=waterVaporPressureKPa(v.waterTemperatureC);
  if(vaporPressureKPa===null||v.atmosphericPressureKPa<=vaporPressureKPa)return {ok:false,error:"فشار مطلق روی سطح مایع باید از فشار بخار آب در دمای واردشده بیشتر باشد."};
  const d=v.suctionDiameterMm/1000,area=Math.PI*d*d/4,velocity=(v.flowM3h/3600)/area,velocityHead=velocity*velocity/(2*G);
- const majorLossM=v.frictionFactor*(v.suctionLengthM/d)*velocityHead,minorLossM=v.minorLossK*velocityHead,totalSuctionLossM=majorLossM+minorLossM;
+ const majorLossM=v.frictionFactor*(v.suctionLengthM/d)*velocityHead;
+ let fittingSchedule=null,minorLossM=0;
+ if(v.suctionFittingsJson.trim()){
+  let parsed;try{parsed=JSON.parse(v.suctionFittingsJson)}catch(e){return {ok:false,error:"ساختار JSON جدول اتصالات معتبر نیست."};}
+  fittingSchedule=calculateSuctionFittingLoss(v.flowM3h,parsed);if(!fittingSchedule.ok)return fittingSchedule;minorLossM=fittingSchedule.totalLossM;
+ }else{minorLossM=v.minorLossK*velocityHead;}
+ const totalSuctionLossM=majorLossM+minorLossM;
  const atmosphericHeadM=v.atmosphericPressureKPa*1000/(v.waterDensityKgM3*G),vaporHeadM=vaporPressureKPa*1000/(v.waterDensityKgM3*G);
  const npshaM=atmosphericHeadM+v.staticSuctionHeadM-vaporHeadM-totalSuctionLossM;
  if(!Number.isFinite(npshaM)||npshaM<=0)return {ok:false,error:"NPSHa محاسبه‌شده صفر یا منفی است؛ شرایط مکش یا ورودی‌ها باید فوراً بازبینی شوند.",npshaM,velocityMs:velocity,totalSuctionLossM,vaporPressureKPa};
