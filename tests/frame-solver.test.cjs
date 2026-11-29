@@ -54,7 +54,7 @@ const coverAreas = coverBreakdown(2, 8, 30, 4, 2);
 assert.equal(coverAreas.roof, 2 * 2 * Math.hypot(4, 2) * 30, "roof cover uses actual sloped length across every span");
 assert.equal(coverAreas.sideWalls, 2 * 30 * 4, "longitudinal side walls are calculated independently");
 assert.equal(coverAreas.endRectangles, 2 * 16 * 4, "both rectangular end walls are itemized");
-assert.equal(coverAreas.gableTriangles, 2 * 16 * 2, "both triangular gables are itemized across spans");
+assert.equal(coverAreas.gableTriangles, 16 * 2, "both triangular gables are itemized across spans");
 assert.equal(coverAreas.gross, coverAreas.roof + coverAreas.sideWalls + coverAreas.endRectangles + coverAreas.gableTriangles, "gross envelope is the sum of disjoint surface groups");
 assert.equal(coverBreakdown(0, 8, 30, 4, 2), null, "invalid greenhouse geometry is rejected for cover takeoff");
 
