@@ -17,9 +17,11 @@ function solveLinearSystem(matrix,vector){
  }
  const x=a.map(row=>row[n]);return x.every(Number.isFinite)?x:null;
 }
-function validatePipeEquipment(raw,pipeId){
+function validatePipeEquipment(raw,pipeId,waterDensityKgM3){
  if(raw===undefined||raw===null)return {ok:true,items:[]};
  if(!Array.isArray(raw))return {ok:false,error:"آرایه equipment در لوله "+pipeId+" باید آرایه JSON باشد."};
+ const density=Number(waterDensityKgM3);
+ if(raw.length&&(!Number.isFinite(density)||density<=0))return {ok:false,error:"برای تبدیل افت فشار تجهیزات لوله "+pipeId+" به هد، waterDensityKgM3 مثبت و معتبر را در مدل شبکه وارد کنید."};
  const items=[];
  for(let i=0;i<raw.length;i++){
   const item=raw[i]||{},name=String(item.name??"").trim(),source=String(item.source??"").trim(),count=Number(item.count);
@@ -34,7 +36,7 @@ function validatePipeEquipment(raw,pipeId){
   if(curve[0].qM3h!==0||curve[0].pressureDropKPa!==0)return {ok:false,error:"منحنی تجهیز "+name+" باید از نقطه صفر دبی و صفر افت فشار آغاز شود."};
   items.push({name,count,source,curve});
  }
- return {ok:true,items};
+ return {ok:true,items,waterDensityKgM3:raw.length?density:null};
 }
 function edgeLossAtFlow(pipe,qAbs){
  const velocity=qAbs/pipe.areaM2,vh=velocity*velocity/(2*G),major=pipe.frictionFactor*(pipe.lengthM/(pipe.diameterMm/1000))*vh,minor=pipe.minorLossK*vh;
@@ -44,8 +46,8 @@ function edgeLossAtFlow(pipe,qAbs){
   if(qM3h>last.qM3h+1e-10)return {ok:false,error:"دبی موضعی لوله "+pipe.id+" از انتهای منحنی کاتالوگ تجهیز «"+item.name+"» بیشتر است؛ برون‌یابی انجام نشد."};
   let dp=0,slope=0;
   for(let j=1;j<curve.length;j++)if(qM3h<=curve[j].qM3h+1e-12){const a=curve[j-1],b=curve[j],m=(b.pressureDropKPa-a.pressureDropKPa)/(b.qM3h-a.qM3h);dp=a.pressureDropKPa+m*(qM3h-a.qM3h);slope=m;break;}
-  const unitHead=dp*1000/(1000*G),totalHead=unitHead*item.count;
-  equipmentHead+=totalHead;derivative+=slope*3600/G*item.count;
+  const unitHead=dp*1000/(pipe.waterDensityKgM3*G),totalHead=unitHead*item.count;
+  equipmentHead+=totalHead;derivative+=slope*1000/(pipe.waterDensityKgM3*G)*3600*item.count;
   details.push({name:item.name,count:item.count,source:item.source,flowM3h:qM3h,unitPressureDropKPa:dp,totalPressureDropKPa:dp*item.count,lossHeadM:totalHead});
  }
  return {ok:true,totalHeadM:major+minor+equipmentHead,majorLossM:major,minorLossM:minor,equipmentLossM:equipmentHead,derivativeHeadPerM3s:derivative,details};
@@ -81,7 +83,7 @@ function validateLoopNetwork(model){
   const d=diameter/1000,A=Math.PI*d*d/4,coefficient=friction*(length/d)+K,R=coefficient/(2*G*A*A);
   if(!(Number.isFinite(R)&&R>0))return {ok:false,error:"مقاومت هیدرولیکی لوله "+id+" صفر یا نامعتبر است؛ طول، f و K را از داده واقعی بررسی کنید."};
   const equipmentResult=validatePipeEquipment(p.equipment,id);if(!equipmentResult.ok)return equipmentResult;
-  const edge={id,from,to,lengthM:length,diameterMm:diameter,frictionFactor:friction,minorLossK:K,R,areaM2:A,equipment:equipmentResult.items};
+  const edge={id,from,to,lengthM:length,diameterMm:diameter,frictionFactor:friction,minorLossK:K,R,areaM2:A,equipment:equipmentResult.items,waterDensityKgM3:equipmentResult.waterDensityKgM3};
   pipes.push(edge);pipeIds.add(id);adj.get(from).push(to);adj.get(to).push(from);
  }
  const terminals=new Map();
