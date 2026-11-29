@@ -105,7 +105,7 @@ function solveLoopedIrrigationNetwork(model,options={}){
  }).sort((a,b)=>a.id.localeCompare(b.id));
  const terminalResults=[...v.terminals.values()].map(t=>{
   const hgl=headByNode.get(t.nodeId),z=v.nodes.get(t.nodeId).elevationM,pressureHead=hgl-z;
-  return {...t,hydraulicGradeHeadM:hgl,elevationM:z,pressureHeadM:pressureHead,pressureKPa:pressureHead*1000*9.80665/1000,pressureMarginM:pressureHead-t.requiredPressureHeadM,meetsRequiredHead:pressureHead+1e-8>=t.requiredPressureHeadM};
+  return {...t,hydraulicGradeHeadM:hgl,elevationM:z,pressureHeadM:pressureHead,pressureMarginM:pressureHead-t.requiredPressureHeadM,meetsRequiredHead:pressureHead+1e-8>=t.requiredPressureHeadM};
  });
  let sourceFlowLMin=0;
  for(const p of pipeResults){if(p.from===v.source)sourceFlowLMin+=p.flowLMin;if(p.to===v.source)sourceFlowLMin-=p.flowLMin;}
