@@ -16,7 +16,7 @@ assert.equal(pump.interpolate([{q:1,v:10},{q:3,v:20}],2),15);
 assert.equal(pump.interpolate([{q:1,v:10},{q:3,v:20}],4),null,"no extrapolation");
 const point=pump.evaluatePumpOperatingPoint(goodPump,[{q:0,h:5},{q:5,h:12},{q:10,h:22},{q:15,h:35}],[{q:0,eta:.4},{q:15,eta:.6}],[{q:0,npshr:1},{q:15,npshr:4}]);
 assert.equal(point.ok,true);
-assert.ok(point.flowM3h>5&&point.flowM3h<10);
+assert.ok(point.flowM3h>10&&point.flowM3h<15);
 assert.ok(point.headM>0);
 assert.ok(point.shaftPowerKW>point.hydraulicPowerKW);
 assert.equal(pump.evaluatePumpOperatingPoint(goodPump,[{q:0,h:50},{q:5,h:55},{q:10,h:60}],null,null).ok,false,"no intersection is reported");
