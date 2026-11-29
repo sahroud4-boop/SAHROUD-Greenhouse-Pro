@@ -354,6 +354,34 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
  </div><div class="toolbar"><button onclick="calculateWaterTank()">محاسبه حجم مفید و ظرفیت اسمی</button></div><div id="waterTankOutput"></div>
  <div class="notice">خروجی هد و توان، محاسبه مقدماتی مسیر معادل است و جایگزین تحلیل شبکه شاخه‌ای، افت فیلتر در حالت کثیف، شیرهای کنترلی، تغییر دبی، ضربه قوچ یا تطبیق منحنی پمپ و سامانه نیست. انتخاب پمپ فقط با نقطه کار روی منحنی سازنده و کنترل NPSH انجام شود. کیفیت آب (EC، pH، سختی و TDS) باید از آزمایش معتبر و حدود مجاز محصول/تجهیز ارزیابی شود؛ این نسخه برای آن حدود فرضی تعیین نمی‌کند.</div>
  </div>
+ <div class="card"><h3>مدیریت آب، محلول غذایی و بازیافت زه‌آب</h3>
+ <p class="muted">مدار آب خام، مخزن محلول غذایی و مخزن زه‌آب برگشتی مستقل ثبت می‌شوند. ظرفیت‌های زیر فقط داده ثبت‌شده هستند و سازگاری شیمیایی یا اختلاط آن‌ها تأیید نمی‌شود.</p>
+ <div class="g3">
+ <div><label>ظرفیت مخزن آب خام (L)</label><input id="hydroRawTankL" type="number" min="0" step=".1" placeholder="طبق مشخصات مخزن"></div>
+ <div><label>ظرفیت مخزن محلول غذایی (L)</label><input id="hydroNutrientTankL" type="number" min="0" step=".1" placeholder="مستقل از آب خام"></div>
+ <div><label>ظرفیت مخزن زه‌آب برگشتی (L)</label><input id="hydroReturnTankL" type="number" min="0" step=".1" placeholder="مستقل از مخزن محلول"></div></div>
+ <h4>تراز روزانه آبیاری و زه‌آب</h4><div class="g3">
+ <div><label>حجم محلول تحویلی به کشت (L/day)</label><input id="hydroAppliedVolume" type="number" min="0" step=".1" placeholder="برنامه/اندازه‌گیری"></div>
+ <div><label>سهم زه‌آب از محلول تحویلی (0 تا 1)</label><input id="hydroDrainFraction" type="number" min="0" max="1" step=".01" placeholder="اندازه‌گیری"></div>
+ <div><label>سهم بازیافت زه‌آب (0 تا 1)</label><input id="hydroRecoveryFraction" type="number" min="0" max="1" step=".01" placeholder="پس از کنترل کیفیت"></div></div>
+ <div class="toolbar"><button onclick="calculateHydroponicWaterBalance()">محاسبه تراز زه‌آب و آب جبرانی</button></div><div id="hydroWaterBalanceOutput"></div>
+ <div class="notice">آب جبرانی برابر حجم تحویلی منهای زه‌آب بازیافت‌شده است. این تراز ساده، برداشت گیاه، تبخیر و زه‌آب دفعی را به‌صورت تجمیعی نشان می‌دهد؛ شست‌وشو، نشتی، تبخیر مخزن و تغییر غلظت محلول در آن لحاظ نشده‌اند.</div>
+ <h4>ثبت آزمایش کیفیت آب خام</h4><div class="g3">
+ <div><label>EC آب خام (mS/cm)</label><input id="waterQualityRawEC" type="number" min="0" step=".001"></div>
+ <div><label>pH آب خام</label><input id="waterQualityRawPH" type="number" min="0" max="14" step=".01"></div>
+ <div><label>سختی کل (mg/L as CaCO₃)</label><input id="waterQualityHardness" type="number" min="0" step=".1"></div>
+ <div><label>TDS آب خام (mg/L)</label><input id="waterQualityTDS" type="number" min="0" step=".1"></div>
+ <div><label>دمای نمونه (°C)</label><input id="waterQualityRawTemp" type="number" step=".1"></div>
+ <div><label>تاریخ نمونه‌برداری آب خام</label><input id="waterQualityRawDate" type="date"></div></div>
+ <label>آزمایشگاه/شماره گزارش و منبع نمونه</label><input id="waterQualityRawSource" type="text" placeholder="نام آزمایشگاه، شماره گزارش و محل نمونه‌برداری">
+ <h4>ثبت کیفیت محلول غذایی و زه‌آب</h4><div class="g3">
+ <div><label>EC محلول غذایی (mS/cm)</label><input id="waterQualityNutrientEC" type="number" min="0" step=".001"></div>
+ <div><label>pH محلول غذایی</label><input id="waterQualityNutrientPH" type="number" min="0" max="14" step=".01"></div>
+ <div><label>EC زه‌آب برگشتی (mS/cm)</label><input id="waterQualityDrainEC" type="number" min="0" step=".001"></div>
+ <div><label>pH زه‌آب برگشتی</label><input id="waterQualityDrainPH" type="number" min="0" max="14" step=".01"></div>
+ <div><label>تاریخ اندازه‌گیری محلول/زه‌آب</label><input id="waterQualityNutrientDate" type="date"></div></div>
+ <label>روش اندازه‌گیری، دستگاه و مرجع مجاز محصول</label><textarea id="waterQualityNotes" rows="2" placeholder="مدل دستگاه، کالیبراسیون، رقم و مرحله رشد محصول، منبع توصیه تغذیه‌ای"></textarea>
+ <div class="notice">این بخش دفتر ثبت داده است، نه تشخیص کیفیت یا نسخه کوددهی. حدود مجاز EC، pH، سختی و TDS به محصول، مرحله رشد، روش کشت و منبع آب وابسته‌اند؛ هیچ حد عمومی فرض نشده است.</div></div>
 </section>
 
 <!-- STRUCTURE -->
@@ -1562,6 +1590,12 @@ function sizeMechanicalVentilation(requiredFlowM3h,fanFlowAtOperatingPressure,op
  }else if(waterText!=="")return null;
  return {requiredFlowM3h:q,fanFlowAtOperatingPressureM3h:fan,operatingStaticPressurePa:pressure,fanCount:Math.ceil(q/fan),catalogSource:source,padAreaM2,waterCirculationLMin};
 }
+function hydroponicDrainageBalance(appliedVolumeL,drainageFraction,recoveryFraction){
+ const applied=Number(appliedVolumeL),drain=Number(drainageFraction),recovery=Number(recoveryFraction);
+ if(!Number.isFinite(applied)||applied<=0||!Number.isFinite(drain)||drain<0||drain>1||!Number.isFinite(recovery)||recovery<0||recovery>1)return null;
+ const drainageVolumeL=applied*drainageFraction,recoveredVolumeL=drainageVolumeL*recoveryFraction,dischargeVolumeL=drainageVolumeL-recoveredVolumeL,freshMakeupVolumeL=applied-recoveredVolumeL;
+ return {appliedVolumeL:applied,drainageFraction:drain,recoveryFraction:recovery,drainageVolumeL,recoveredVolumeL,dischargeVolumeL,freshMakeupVolumeL};
+}
 function requiredPipeInnerDiameterMm(flowLMin,designVelocityMs){
  const q=Number(flowLMin),v=Number(designVelocityMs);
  if(!Number.isFinite(q)||q<=0||!Number.isFinite(v)||v<=0)return null;
@@ -2042,7 +2076,7 @@ function shouldRestoreManualFootingCount(record,automaticCount){
 function newModel(){return {schemaVersion:"3.59.0",id:uid(),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),meta:{name:"",client:"",city:climateProfile?.city?.name||"شاهرود",country:climateProfile?.city?.country||"ایران",type:"چنددهانه",crop:""},geometry:{},climate:null,climateProfile:cloneClimateProfile(climateProfile),hydroponics:{},materials:{profiles:[],covering:[],equipment:[]},pricing:{},results:{},notes:""}}
 function collectModel(){
  const p=activeProject||newModel();p.schemaVersion="3.59.0";p.climateProfile=cloneClimateProfile(climateProfile);p.meta={name:$("metaName").value||$("project").value,client:$("metaClient").value,city:$("metaCity").value,country:$("metaCountry").value,type:$("metaType").value,crop:$("metaCrop").value};
- p.notes=$("metaNotes").value;p.openingSchedule=openingScheduleFromInputs();p.geometry={...geomResult,bracingBays:getSelectedBracingBays()};p.hydroponics={input:hydroInput(),last:hydroResult};calculateSupplementaryTakeoff();calculateFoundationTakeoff();p.results={...(p.results||{}),ventilationInput:{ach:$("ventACH")?.value??"",velocity:$("ventVelocity")?.value??"",fanFlow:$("ventFanFlow")?.value??"",fanPressure:$("ventFanPressure")?.value??"",fanSource:$("ventFanSource")?.value??"",padVelocity:$("ventPadVelocity")?.value??"",padWaterRate:$("ventPadWaterRate")?.value??""},bracingBays:getSelectedBracingBays(),equipmentTakeoff:{input:equipmentInputs(),result:equipmentTakeoffLast},fabTakeoff:{input:fabInputs(),result:fabTakeoffLast},executionCosts:{input:executionCostInputs()},accessoryTakeoff:{input:accessoryTakeoffInputs(),result:accessoryTakeoffLast},foundationTakeoff:{manualFootingCount:$("fndFootingCount")?.dataset.manual==="1",input:foundationTakeoffInputs(),result:foundationTakeoffLast},structural:structuralLast,beam:beamLast,frameModel:$("frameModel").value,frameAnalysis:frameAnalysisLast,longTrussModel:$("longTrussModel").value,longTrussInput:{profile:$("longTrussProfile").value,groupProfiles:{columns:$("longTrussColumnProfile").value,rafters:$("longTrussRafterProfile").value,longitudinal:$("longTrussLongProfile").value,braces:$("longTrussBraceProfile").value,ties:$("longTrussTieProfile").value},area:num("longTrussA"),E:num("longTrussE"),Fy:num("longTrussFy"),force:num("longTrussForce")},longTrussAnalysis:longTrussAnalysisLast};return p;
+ p.notes=$("metaNotes").value;p.openingSchedule=openingScheduleFromInputs();p.geometry={...geomResult,bracingBays:getSelectedBracingBays()};p.hydroponics={input:hydroInput(),last:hydroResult,waterQuality:Object.fromEntries(["waterQualityRawEC","waterQualityRawPH","waterQualityHardness","waterQualityTDS","waterQualityRawTemp","waterQualityRawDate","waterQualityRawSource","waterQualityNutrientEC","waterQualityNutrientPH","waterQualityDrainEC","waterQualityDrainPH","waterQualityNutrientDate","waterQualityNotes"].map(id=>[id,$(id)?.value??""]))};calculateSupplementaryTakeoff();calculateFoundationTakeoff();p.results={...(p.results||{}),ventilationInput:{ach:$("ventACH")?.value??"",velocity:$("ventVelocity")?.value??"",fanFlow:$("ventFanFlow")?.value??"",fanPressure:$("ventFanPressure")?.value??"",fanSource:$("ventFanSource")?.value??"",padVelocity:$("ventPadVelocity")?.value??"",padWaterRate:$("ventPadWaterRate")?.value??""},bracingBays:getSelectedBracingBays(),equipmentTakeoff:{input:equipmentInputs(),result:equipmentTakeoffLast},fabTakeoff:{input:fabInputs(),result:fabTakeoffLast},executionCosts:{input:executionCostInputs()},accessoryTakeoff:{input:accessoryTakeoffInputs(),result:accessoryTakeoffLast},foundationTakeoff:{manualFootingCount:$("fndFootingCount")?.dataset.manual==="1",input:foundationTakeoffInputs(),result:foundationTakeoffLast},structural:structuralLast,beam:beamLast,frameModel:$("frameModel").value,frameAnalysis:frameAnalysisLast,longTrussModel:$("longTrussModel").value,longTrussInput:{profile:$("longTrussProfile").value,groupProfiles:{columns:$("longTrussColumnProfile").value,rafters:$("longTrussRafterProfile").value,longitudinal:$("longTrussLongProfile").value,braces:$("longTrussBraceProfile").value,ties:$("longTrussTieProfile").value},area:num("longTrussA"),E:num("longTrussE"),Fy:num("longTrussFy"),force:num("longTrussForce")},longTrussAnalysis:longTrussAnalysisLast};return p;
 }
 function applyModel(p){
  activeProject=p;
@@ -2073,6 +2107,8 @@ function applyModel(p){
  foundationTakeoffLast=null;calculateGeometry();calculateFoundationTakeoff();renderProjectEstimate();
  if(p.climate){climateLast=p.climate;renderClimate(p.climate)}
  if(p.hydroponics?.input){Object.entries(p.hydroponics.input).forEach(([k,v])=>{if($(k))$(k).value=v})}
+ const waterQuality=p.hydroponics?.waterQuality||{};for(const id of ["waterQualityRawEC","waterQualityRawPH","waterQualityHardness","waterQualityTDS","waterQualityRawTemp","waterQualityRawDate","waterQualityRawSource","waterQualityNutrientEC","waterQualityNutrientPH","waterQualityDrainEC","waterQualityDrainPH","waterQualityNutrientDate","waterQualityNotes"])if($(id))$(id).value=waterQuality[id]??"";
+ if(p.hydroponics?.input?.hydroAppliedVolume&&p.hydroponics?.input?.hydroDrainFraction!==undefined&&p.hydroponics?.input?.hydroRecoveryFraction!==undefined)calculateHydroponicWaterBalance();else if($("hydroWaterBalanceOutput"))$("hydroWaterBalanceOutput").innerHTML="";
  hydroResult=p.hydroponics?.last||null;if(hydroResult)renderHydro(hydroResult);
  structuralLast=p.results?.structural||null;beamLast=p.results?.beam||null;frameAnalysisLast=p.results?.frameAnalysis||null;$("frameModel").value=p.results?.frameModel||"";if(frameAnalysisLast)status("frameStatus","مدل و نتیجه تحلیل ذخیره‌شده بازیابی شد؛ برای تغییر ورودی‌ها تحلیل را دوباره اجرا کنید.");else $("frameOutput").innerHTML="";const lt=p.results?.longTrussInput||{};if($("longTrussProfile"))$("longTrussProfile").value=lt.profile||"";const gp=lt.groupProfiles||{};if($("longTrussColumnProfile"))$("longTrussColumnProfile").value=gp.columns||"";if($("longTrussRafterProfile"))$("longTrussRafterProfile").value=gp.rafters||"";if($("longTrussLongProfile"))$("longTrussLongProfile").value=gp.longitudinal||"";if($("longTrussBraceProfile"))$("longTrussBraceProfile").value=gp.braces||"";if($("longTrussTieProfile"))$("longTrussTieProfile").value=gp.ties||"";if(lt.area!==undefined&&lt.area!==null)$("longTrussA").value=lt.area;if(lt.E!==undefined&&lt.E!==null)$("longTrussE").value=lt.E;if(lt.Fy!==undefined&&lt.Fy!==null)$("longTrussFy").value=lt.Fy;if(lt.force!==undefined&&lt.force!==null)$("longTrussForce").value=lt.force;longTrussAnalysisLast=p.results?.longTrussAnalysis||null;$("longTrussModel").value=p.results?.longTrussModel||"";renderLongTrussModel();if(longTrussAnalysisLast)renderLongTrussOutput(longTrussAnalysisLast.model,longTrussAnalysisLast.output,longTrussAnalysisLast.runAt);else $("longTrussOutput").innerHTML="";
  renderProjects();renderReport();
@@ -2312,7 +2348,7 @@ function showSavedClimate(){if(!activeProject?.climate){status("climateStatus","
 
 /* Hydroponic quantity takeoff and simplified hydraulics */
 let hydroResult=null;
-function hydroInput(){const ids=["hRows","hChannels","hLength","hSupport","hDiameter","hFlow","hMainLength","hBranchLength","hTank","hElbows","hTees","hValves","hFilters","hChannelPrice","hPipePrice","waterFlow","waterDiameter","waterLength","waterFriction","waterMinorK","waterStaticHead","waterTerminalHead","waterEfficiency","waterDesignVelocity","waterConsumption","waterAutonomy","waterDead","waterFreeboard","waterReserve"];return Object.fromEntries(ids.map(id=>[id,num(id)]))}
+function hydroInput(){const ids=["hRows","hChannels","hLength","hSupport","hDiameter","hFlow","hMainLength","hBranchLength","hTank","hElbows","hTees","hValves","hFilters","hChannelPrice","hPipePrice","waterFlow","waterDiameter","waterLength","waterFriction","waterMinorK","waterStaticHead","waterTerminalHead","waterEfficiency","waterDesignVelocity","waterConsumption","waterAutonomy","waterDead","waterFreeboard","waterReserve","hydroAppliedVolume","hydroDrainFraction","hydroRecoveryFraction","hydroRawTankL","hydroNutrientTankL","hydroReturnTankL"];return Object.fromEntries(ids.map(id=>[id,num(id)]))}
 function calculateHydro(){
  const v=hydroInput();if(!(v.hRows>0&&v.hChannels>0&&v.hLength>0&&v.hSupport>0&&v.hDiameter>0)){status("hydroStatus","تعداد ردیف، کانال، طول، فاصله پایه و قطر باید مثبت باشند.",true);return}
  const channels=v.hRows*v.hChannels,channelLength=channels*v.hLength,supports=channels*(Math.ceil(v.hLength/v.hSupport)+1),pipeLength=v.hMainLength+v.hBranchLength;
@@ -2322,6 +2358,11 @@ function calculateHydro(){
 }
 function renderHydro(r){$("hydroResults").innerHTML=`<div class="result"><h4>جدول متره سامانه</h4><table><thead><tr><th>شرح</th><th>مقدار</th><th>واحد</th></tr></thead><tbody>
 <tr><td>تعداد کل کانال</td><td>${fmt(r.channels,0)}</td><td>عدد</td></tr><tr><td>طول کل کانال</td><td>${fmt(r.channelLength)}</td><td>m</td></tr><tr><td>پایه نگهدارنده تخمینی</td><td>${fmt(r.supports,0)}</td><td>عدد</td></tr><tr><td>طول لوله اصلی و فرعی</td><td>${fmt(r.pipeLength)}</td><td>m</td></tr><tr><td>زانو / سه‌راهی / شیر</td><td>${fmt(r.elbows,0)} / ${fmt(r.tees,0)} / ${fmt(r.valves,0)}</td><td>عدد</td></tr><tr><td>فیلتر</td><td>${fmt(r.filters,0)}</td><td>عدد</td></tr><tr><td>مخزن</td><td>${fmt(r.tankVolume,0)}</td><td>لیتر</td></tr><tr><td>هزینه کانال</td><td>${r.channelCost===null?"قیمت وارد نشده":fmt(r.channelCost,0)}</td><td>تومان</td></tr><tr><td>هزینه لوله</td><td>${r.pipeCost===null?"قیمت وارد نشده":fmt(r.pipeCost,0)}</td><td>تومان</td></tr></tbody></table></div>`}
+function calculateHydroponicWaterBalance(){
+ const val=id=>$(id)?.value??"",r=hydroponicDrainageBalance(val("hydroAppliedVolume"),val("hydroDrainFraction"),val("hydroRecoveryFraction"));
+ if(!r){$("hydroWaterBalanceOutput").innerHTML='<p class="status error">حجم تحویلی باید مثبت و نسبت زه‌آب و بازیافت باید بین صفر و یک باشند.</p>';return null}
+ $("hydroWaterBalanceOutput").innerHTML='<div class="result"><table><tbody><tr><td>زه‌آب تولیدی</td><td>'+fmt(r.drainageVolumeL,1)+' L/day</td></tr><tr><td>حجم بازیافت‌شده</td><td>'+fmt(r.recoveredVolumeL,1)+' L/day</td></tr><tr><td>زه‌آب دفعی/بازیافت‌نشده</td><td>'+fmt(r.dischargeVolumeL,1)+' L/day</td></tr><tr><td><b>آب جبرانی ساده‌شده</b></td><td><b>'+fmt(r.freshMakeupVolumeL,1)+' L/day</b></td></tr></tbody></table></div>';return r;
+}
 function calculateWaterNetwork(){
  const get=id=>$(id)?.value??"",result=sizeWaterDistribution(get("waterFlow"),get("waterDiameter"),get("waterLength"),get("waterFriction"),get("waterMinorK"),get("waterStaticHead"),get("waterTerminalHead"),get("waterEfficiency"));
  if(!result){$("waterNetworkOutput").innerHTML='<p class="status error">همه ورودی‌های مسیر را معتبر وارد کنید؛ دبی و قطر باید مثبت و سایر مقادیر نامنفی باشند.</p>';return null}
