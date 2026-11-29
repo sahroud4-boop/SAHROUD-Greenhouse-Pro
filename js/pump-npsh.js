@@ -61,7 +61,8 @@ if(typeof document!=="undefined")document.addEventListener("DOMContentLoaded",fu
  '<div class="toolbar"><button type="button" id="pumpNpshFillBtn" class="btn-soft">برداشت دبی و NPSHr از نقطه کار پمپ</button><button type="button" id="pumpNpshRunBtn">محاسبه NPSHa</button></div><div id="pumpNpshOutput"></div>'+
  '<div class="notice">این رابطه برای منبع با سطح آزاد و فشار معلوم در فضای بالای مایع قابل استفاده است: مخزن باز با فشار مطلق جو محلی و مخزن بسته با فشار مطلق فضای گاز. فشار گیج را مستقیم وارد نکنید؛ ابتدا با افزودن فشار جو محلی به فشار گیج، فشار مطلق را به دست آورید. مخزن چندمحفظه‌ای، مکش چندمنبعه، تغییر فشار دینامیکی و جریان گذرا مدل نشده‌اند. فشار بخار آب با رابطه Antoine در بازه ۱ تا ۱۰۰°C محاسبه می‌شود. NPSHr باید از منحنی سازنده در همان دبی و سرعت دورانی وارد شود. حاشیه ایمنی عمومی فرض نمی‌شود؛ اگر وارد نشود، نرم‌افزار فقط اختلاف NPSHa−NPSHr را گزارش می‌کند.</div>';
  hydro.appendChild(card);
- const $=id=>document.getElementById(id);\n const escapeHtml=s=>String(s).replace(/[&<>\"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[ch]));
+ const $=id=>document.getElementById(id);
+ const escapeHtml=s=>String(s).replace(/[&<>\"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[ch]));
  const saved=()=>{try{return typeof activeProject!=="undefined"?activeProject?.hydroponics?.input||{}:{}}catch(e){return {}}};
  const p=saved(),ids=["pumpNpshFlow","pumpNpshAtmosphere","pumpNpshWaterTemp","pumpNpshStaticHead","pumpNpshSuctionLength","pumpNpshSuctionDiameter","pumpNpshFriction","pumpNpshMinorK","pumpNpshFittingsJson","pumpNpshRequired","pumpNpshSafetyMargin"];
  for(const id of ids)if(p[id]!==undefined&&$(id))$(id).value=p[id];
