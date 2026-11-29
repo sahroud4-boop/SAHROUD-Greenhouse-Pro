@@ -42,22 +42,22 @@ if(typeof document!=="undefined")document.addEventListener("DOMContentLoaded",fu
  const saved=()=>{try{return typeof activeProject!=="undefined"?activeProject?.hydroponics?.input||{}:{}}catch(e){return {}}};
  const p=saved(),ids=["pumpNpshFlow","pumpNpshAtmosphere","pumpNpshWaterTemp","pumpNpshStaticHead","pumpNpshSuctionLength","pumpNpshSuctionDiameter","pumpNpshFriction","pumpNpshMinorK","pumpNpshRequired","pumpNpshSafetyMargin"];
  for(const id of ids)if(p[id]!==undefined&&$(id))$(id).value=p[id];
- if(p.pumpWaterDensity!==undefined&&$("pumpNpshDensity"))$("pumpNpshDensity").value=p.pumpWaterDensity;
+
  let last=null;
  $("pumpNpshFillBtn").addEventListener("click",()=>{
   const op=root.SAHROUDPumpSelectionLast;
   if(!op||!op.ok){$("pumpNpshOutput").innerHTML='<p class="status error">ابتدا نقطه کار پمپ را در ماژول بالاتر محاسبه کنید یا دبی را دستی وارد کنید.</p>';return}
   $("pumpNpshFlow").value=op.flowM3h;
   if(op.npshrM!==null&&op.npshrM!==undefined)$("pumpNpshRequired").value=op.npshrM;
-  if($("pumpWaterDensity")?.value)$("pumpNpshDensity").value=$("pumpWaterDensity").value;
+
  });
  $("pumpNpshRunBtn").addEventListener("click",()=>{
-  const result=calculatePumpNPSH({flowM3h:$("pumpNpshFlow").value,atmosphericPressureKPa:$("pumpNpshAtmosphere").value,waterTemperatureC:$("pumpNpshWaterTemp").value,staticSuctionHeadM:$("pumpNpshStaticHead").value,suctionLengthM:$("pumpNpshSuctionLength").value,suctionDiameterMm:$("pumpNpshSuctionDiameter").value,frictionFactor:$("pumpNpshFriction").value,minorLossK:$("pumpNpshMinorK").value,waterDensityKgM3:$("pumpNpshDensity").value,npshrM:$("pumpNpshRequired").value,safetyMarginM:$("pumpNpshSafetyMargin").value});
+  const result=calculatePumpNPSH({flowM3h:$("pumpNpshFlow").value,atmosphericPressureKPa:$("pumpNpshAtmosphere").value,waterTemperatureC:$("pumpNpshWaterTemp").value,staticSuctionHeadM:$("pumpNpshStaticHead").value,suctionLengthM:$("pumpNpshSuctionLength").value,suctionDiameterMm:$("pumpNpshSuctionDiameter").value,frictionFactor:$("pumpNpshFriction").value,minorLossK:$("pumpNpshMinorK").value,waterDensityKgM3:$("pumpWaterDensity")?.value,npshrM:$("pumpNpshRequired").value,safetyMarginM:$("pumpNpshSafetyMargin").value});
   last=result;const out=$("pumpNpshOutput"),fmt=n=>Number(n).toLocaleString("fa-IR",{maximumFractionDigits:3});
   if(!result.ok){out.innerHTML='<p class="status error">'+result.error+'</p>';return}
   const status=result.marginSatisfied===null?(result.differenceM===null?"NPSHr ثبت نشده؛ فقط NPSHa محاسبه شد":(result.differenceM>=0?"NPSHa از NPSHr بیشتر است":"NPSHa از NPSHr کمتر است")):(result.marginSatisfied?"حاشیه ایمنی ورودی تأمین شده است":"حاشیه ایمنی ورودی تأمین نشده است");
   out.innerHTML='<div class="result"><h4>نتیجه تحلیل مکش</h4><p><b>NPSHa = '+fmt(result.npshaM)+' m</b></p><p>فشار بخار: '+fmt(result.vaporPressureKPa)+' kPa · سرعت خط مکش: '+fmt(result.velocityMs)+' m/s</p><p>افت عمده: '+fmt(result.majorLossM)+' m · افت موضعی: '+fmt(result.minorLossM)+' m · کل افت مکش: '+fmt(result.totalSuctionLossM)+' m</p><p>NPSHr: '+(result.npshrM===null?"ثبت نشده":fmt(result.npshrM)+" m")+' · اختلاف NPSHa−NPSHr: '+(result.differenceM===null?"نامشخص":fmt(result.differenceM)+" m")+'</p><p><b>'+status+'</b></p></div>';
-  try{if(typeof activeProject!=="undefined"&&activeProject){activeProject.hydroponics=activeProject.hydroponics||{};activeProject.hydroponics.input=activeProject.hydroponics.input||{};for(const id of ids)activeProject.hydroponics.input[id]=$(id).value;activeProject.hydroponics.input.pumpWaterDensity=$("pumpNpshDensity").value;if(typeof saveProject==="function")saveProject()}}catch(e){}
+  try{if(typeof activeProject!=="undefined"&&activeProject){activeProject.hydroponics=activeProject.hydroponics||{};activeProject.hydroponics.input=activeProject.hydroponics.input||{};for(const id of ids)activeProject.hydroponics.input[id]=$(id).value;if(typeof saveProject==="function")saveProject()}}catch(e){}
  });
 });
 })(typeof globalThis!=="undefined"?globalThis:this);
