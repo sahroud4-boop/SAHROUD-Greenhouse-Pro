@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SAHROUD Greenhouse Pro v3.64.0</title>
+<title>SAHROUD Greenhouse Pro v3.65.0</title>
 <meta name="description" content="سامانه یکپارچه مقدماتی طراحی، متره و برآورد گلخانه">
 <style>
 .climate-tabs button.active{background:var(--green);color:#fff}.climate-tab[hidden]{display:none!important}.climate-tab{padding-top:12px}
@@ -52,7 +52,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
 </head>
 <body>
 <header>
- <div class="brand"><div class="logo">S</div><div><h1>SAHROUD Greenhouse Pro</h1><p>سامانه مقدماتی طراحی هندسی، متره، هیدروپونیک و گزارش مهندسی · نسخه یکپارچه 3.62.0</p></div></div>
+ <div class="brand"><div class="logo">S</div><div><h1>SAHROUD Greenhouse Pro</h1><p>سامانه مقدماتی طراحی هندسی، متره، هیدروپونیک و گزارش مهندسی · نسخه یکپارچه 3.65.0</p></div></div>
  <div class="top-actions">
   <button class="btn-light" onclick="saveProject()">ذخیره پروژه</button>
   <button class="btn-light" onclick="exportBackup()">پشتیبان JSON</button>
@@ -365,7 +365,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
  <label>تعریف شبکه حلقوی (JSON)</label>
  <textarea id="loopNetworkJson" rows="14" dir="ltr" style="text-align:left;font-family:monospace" spellcheck="false" placeholder='{"sourceNodeId":"S","sourceHydraulicGradeHeadM":40,"nodes":[{"id":"S","elevationM":0},{"id":"A","elevationM":1},{"id":"B","elevationM":2}],"pipes":[{"id":"SA","from":"S","to":"A","lengthM":30,"diameterMm":50,"frictionFactor":0.025,"minorLossK":1},{"id":"SB","from":"S","to":"B","lengthM":30,"diameterMm":50,"frictionFactor":0.025,"minorLossK":1},{"id":"AB","from":"A","to":"B","lengthM":12,"diameterMm":50,"frictionFactor":0.025,"minorLossK":0.5}],"terminals":[{"nodeId":"A","flowLMin":8,"requiredPressureHeadM":10},{"nodeId":"B","flowLMin":12,"requiredPressureHeadM":10}]}'></textarea>
  <div class="toolbar"><button onclick="calculateLoopNetwork()">حل شبکه حلقوی و کنترل فشار</button><button class="btn-soft" onclick="loadLoopNetworkExample()">نمونه حلقوی با دبی ثابت</button><button class="btn-soft" onclick="loadLoopNetworkEmitterExample()">نمونه قطره‌چکان وابسته به فشار</button></div><div id="loopNetworkOutput"></div>
- <div class="notice">برای هر لوله می‌توان آرایه اختیاری equipment شامل name، count، source و curve[{qM3h,pressureDropKPa}] ثبت کرد؛ منحنی در دبی همان لوله اعمال می‌شود، جریان معکوس را پشتیبانی می‌کند و خارج از دامنه کاتالوگ برون‌یابی نمی‌شود. تجهیزی را که در لوله ثبت شده، هم‌زمان در pumpEquipmentLossJson وارد نکنید تا دوباره‌شماری رخ ندهد. حل‌گر، جریان پایا را با رابطه دارسی–ویسباخ و K تجمیعی هر لوله حل می‌کند. برای قطره‌چکان، رابطه کاتالوگی q=qnom×(P/Pnom)^x اعمال می‌شود؛ مشخصات emitterCount، nominalFlowLph، nominalPressureHeadM و pressureExponent باید از کاتالوگ وارد شوند. مصرف‌کننده با flowLMin همچنان به‌صورت دبی ثابت پشتیبانی می‌شود. منحنی افت فشار شیر/فیلتر، نشتی، تغییرات زمانی، ضربه قوچ، کاویتاسیون و تحلیل گذرا در این حل‌گر نیستند. داده‌های هندسی و ضرایب باید از نقشه، کاتالوگ یا مرجع معتبر وارد شوند؛ این خروجی به‌تنهایی تأییدیه طراحی اجرایی نیست.</div>
+ <div class="notice">برای هر لوله می‌توان آرایه اختیاری equipment شامل name، count، source و curve[{qM3h,pressureDropKPa}] ثبت کرد؛ منحنی در دبی همان لوله اعمال می‌شود، جریان معکوس را پشتیبانی می‌کند و خارج از دامنه کاتالوگ برون‌یابی نمی‌شود. تبدیل افت فشار به هد به چگالی واقعی آب نیاز دارد؛ مقدار مشترک pumpWaterDensity استفاده می‌شود و اگر وارد نشده باشد باید waterDensityKgM3 را در JSON شبکه تعیین کنید. تجهیزی را که در لوله ثبت شده، هم‌زمان در pumpEquipmentLossJson وارد نکنید تا دوباره‌شماری رخ ندهد. حل‌گر، جریان پایا را با رابطه دارسی–ویسباخ و K تجمیعی هر لوله حل می‌کند. برای قطره‌چکان، رابطه کاتالوگی q=qnom×(P/Pnom)^x اعمال می‌شود؛ مشخصات emitterCount، nominalFlowLph، nominalPressureHeadM و pressureExponent باید از کاتالوگ وارد شوند. مصرف‌کننده با flowLMin همچنان به‌صورت دبی ثابت پشتیبانی می‌شود. منحنی افت فشار شیر/فیلتر، نشتی، تغییرات زمانی، ضربه قوچ، کاویتاسیون و تحلیل گذرا در این حل‌گر نیستند. داده‌های هندسی و ضرایب باید از نقشه، کاتالوگ یا مرجع معتبر وارد شوند؛ این خروجی به‌تنهایی تأییدیه طراحی اجرایی نیست.</div>
  <h4 style="margin-top:22px">حل‌گر شبکه درختی با شاخه‌های غیرهمسان</h4>
  <p class="muted">برای هر قطعه، گره مبدأ/مقصد، طول، قطر داخلی واقعی، ضریب اصطکاک دارسی، مجموع K و افزایش تراز را وارد کنید. گره مصرف‌کننده و دبی و هد فشار موردنیاز نیز جدا ثبت می‌شود. ساختار باید یک درخت جهت‌دار از منبع باشد؛ حلقه، گره جداافتاده یا چند والد پذیرفته نمی‌شود.</p>
  <label>تعریف شبکه (JSON)</label>
@@ -615,7 +615,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
 </section>
 
 </main>
-<footer>SAHROUD Greenhouse Pro v3.59.0 · فایل HTML یکپارچه · ابزار مقدماتی، نیازمند کنترل و تأیید مهندس ذی‌صلاح</footer>
+<footer>SAHROUD Greenhouse Pro v3.65.0 · فایل HTML یکپارچه · ابزار مقدماتی، نیازمند کنترل و تأیید مهندس ذی‌صلاح</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
@@ -2248,9 +2248,9 @@ function shouldRestoreManualFootingCount(record,automaticCount){
  const saved=record?.input?.fndFootingCount;
  return saved!==undefined&&saved!==null&&String(saved).trim()!==""&&Number.isFinite(Number(saved))&&Number(saved)!==Number(automaticCount);
 }
-function newModel(){return {schemaVersion:"3.61.0",id:uid(),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),meta:{name:"",client:"",city:climateProfile?.city?.name||"شاهرود",country:climateProfile?.city?.country||"ایران",type:"چنددهانه",crop:""},geometry:{},climate:null,climateProfile:cloneClimateProfile(climateProfile),hydroponics:{},materials:{profiles:[],covering:[],equipment:[]},pricing:{},results:{},notes:""}}
+function newModel(){return {schemaVersion:"3.65.0",id:uid(),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),meta:{name:"",client:"",city:climateProfile?.city?.name||"شاهرود",country:climateProfile?.city?.country||"ایران",type:"چنددهانه",crop:""},geometry:{},climate:null,climateProfile:cloneClimateProfile(climateProfile),hydroponics:{},materials:{profiles:[],covering:[],equipment:[]},pricing:{},results:{},notes:""}}
 function collectModel(){
- const p=activeProject||newModel();p.schemaVersion="3.64.0";p.climateProfile=cloneClimateProfile(climateProfile);p.meta={name:$("metaName").value||$("project").value,client:$("metaClient").value,city:$("metaCity").value,country:$("metaCountry").value,type:$("metaType").value,crop:$("metaCrop").value};
+ const p=activeProject||newModel();p.schemaVersion="3.65.0";p.climateProfile=cloneClimateProfile(climateProfile);p.meta={name:$("metaName").value||$("project").value,client:$("metaClient").value,city:$("metaCity").value,country:$("metaCountry").value,type:$("metaType").value,crop:$("metaCrop").value};
  p.notes=$("metaNotes").value;p.openingSchedule=openingScheduleFromInputs();p.geometry={...geomResult,bracingBays:getSelectedBracingBays()};p.hydroponics={input:hydroInput(),last:hydroResult,waterQuality:Object.fromEntries(["waterQualityRawEC","waterQualityRawPH","waterQualityHardness","waterQualityTDS","waterQualityRawTemp","waterQualityRawDate","waterQualityRawSource","waterQualityNutrientEC","waterQualityNutrientPH","waterQualityDrainEC","waterQualityDrainPH","waterQualityNutrientDate","waterQualityNotes"].map(id=>[id,$(id)?.value??""]))};calculateSupplementaryTakeoff();calculateFoundationTakeoff();p.results={...(p.results||{}),ventilationInput:{ach:$("ventACH")?.value??"",velocity:$("ventVelocity")?.value??"",fanFlow:$("ventFanFlow")?.value??"",fanPressure:$("ventFanPressure")?.value??"",fanSource:$("ventFanSource")?.value??"",padVelocity:$("ventPadVelocity")?.value??"",padWaterRate:$("ventPadWaterRate")?.value??""},bracingBays:getSelectedBracingBays(),equipmentTakeoff:{input:equipmentInputs(),result:equipmentTakeoffLast},fabTakeoff:{input:fabInputs(),result:fabTakeoffLast},executionCosts:{input:executionCostInputs()},accessoryTakeoff:{input:accessoryTakeoffInputs(),result:accessoryTakeoffLast},foundationTakeoff:{manualFootingCount:$("fndFootingCount")?.dataset.manual==="1",input:foundationTakeoffInputs(),result:foundationTakeoffLast},structural:structuralLast,beam:beamLast,frameModel:$("frameModel").value,frameAnalysis:frameAnalysisLast,longTrussModel:$("longTrussModel").value,longTrussInput:{profile:$("longTrussProfile").value,groupProfiles:{columns:$("longTrussColumnProfile").value,rafters:$("longTrussRafterProfile").value,longitudinal:$("longTrussLongProfile").value,braces:$("longTrussBraceProfile").value,ties:$("longTrussTieProfile").value},area:num("longTrussA"),E:num("longTrussE"),Fy:num("longTrussFy"),force:num("longTrussForce")},longTrussAnalysis:longTrussAnalysisLast};return p;
 }
 function applyModel(p){
@@ -2297,7 +2297,7 @@ async function saveProject(){
 async function renderProjects(){const el=$("projectList");if(!el)return;const all=(await DB.all()||[]).sort((a,b)=>(b.updatedAt||"").localeCompare(a.updatedAt||""));if(!all.length){el.textContent="هنوز پروژه‌ای ذخیره نشده است.";return}el.innerHTML=all.map(p=>`<div class="projectitem"><div><b>${esc(p.meta?.name||"بدون نام")}</b><small>${esc(p.meta?.city||"شهر نامشخص")} · ${esc(p.meta?.type||"")}</small></div><div class="toolbar"><button class="btn-soft" onclick="loadProject('${esc(p.id)}')">بازکردن</button><button class="btn-red" onclick="deleteProject('${esc(p.id)}')">حذف</button></div></div>`).join("")}
 async function loadProject(id){const p=await DB.get(id);if(p){applyModel(p);status("projectStatus","پروژه بارگذاری شد.")}}
 async function deleteProject(id){if(!confirm("پروژه حذف شود؟"))return;await DB.del(id);if(activeProject?.id===id)activeProject=null;renderProjects()}
-async function exportBackup(){const projects=await DB.all();download("SAHROUD_Backup.json",JSON.stringify({application:"SAHROUD Greenhouse Pro",schemaVersion:"3.59.0",exportedAt:new Date().toISOString(),projects},null,2),"application/json")}
+async function exportBackup(){const projects=await DB.all();download("SAHROUD_Backup.json",JSON.stringify({application:"SAHROUD Greenhouse Pro",schemaVersion:"3.65.0",exportedAt:new Date().toISOString(),projects},null,2),"application/json")}
 async function importBackup(ev){const f=ev.target.files?.[0];if(!f)return;try{const d=JSON.parse(await f.text()),arr=Array.isArray(d)?d:d.projects;if(!Array.isArray(arr))throw Error("ساختار فایل نامعتبر است");for(const p of arr)if(p?.id&&p.meta)await DB.put(p);await renderProjects();status("projectStatus","بازیابی فایل انجام شد.")}catch(e){status("projectStatus",e.message,true)}ev.target.value=""}
 
 /* Ventilation equipment takeoff: quantities and prices entered by the user */
@@ -2584,6 +2584,7 @@ function calculateLoopNetwork(){
  try{model=JSON.parse($("loopNetworkJson").value)}catch(e){out.innerHTML='<p class="status error">ساختار JSON شبکه حلقوی معتبر نیست: '+esc(e.message)+'</p>';return null}
  const api=window.SAHROUDLoopNetwork;
  if(!api?.solveLoopedIrrigationNetwork){out.innerHTML='<p class="status error">ماژول حل‌گر شبکه حلقوی بارگذاری نشده است.</p>';return null}
+ if(model.pipes.some(p=>Array.isArray(p.equipment)&&p.equipment.length)&&model.waterDensityKgM3==null){const density=Number($("pumpWaterDensity")?.value);if(Number.isFinite(density)&&density>0)model.waterDensityKgM3=density;}
  const r=api.solveLoopedIrrigationNetwork(model);
  if(!r?.ok){out.innerHTML='<p class="status error">'+esc(r?.error||"شبکه نامعتبر یا غیرقابل حل است.")+'</p>';return null}
  const nodeRows=r.nodeResults.map(n=>'<tr><td>'+esc(n.id)+'</td><td>'+fmt(n.elevationM,3)+'</td><td>'+fmt(n.hydraulicGradeHeadM,3)+'</td><td>'+fmt(n.pressureHeadM,3)+'</td></tr>').join("");
