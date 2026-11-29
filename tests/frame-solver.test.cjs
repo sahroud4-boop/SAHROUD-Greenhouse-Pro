@@ -41,9 +41,9 @@ function extractFunction(source, name) {
   throw new Error("unterminated function: " + name);
 }
 
-const names = ["frame2DStiffness", "frame2DTransform", "matVec", "transpose", "matMul", "solveLinearSystem", "analyzeFrame2D", "frameElasticExtremeFiberStress", "frameAxialForceScreen", "frameSectionDemandScreen", "frameSectionPropertiesForAxis", "frameEulerBucklingForAxis", "frameEulerBucklingMinimum", "validateSectionProfileData", "calculateIdealizedISection", "buildFabItemsFromGeometry", "fabricationMemberWeight", "resolveColumnEmbedment", "greenhouseCoverSurfaceBreakdown", "greenhouseOpeningSchedule"];
+const names = ["frame2DStiffness", "frame2DTransform", "matVec", "transpose", "matMul", "solveLinearSystem", "analyzeFrame2D", "frameElasticExtremeFiberStress", "frameAxialForceScreen", "frameSectionDemandScreen", "frameSectionPropertiesForAxis", "frameEulerBucklingForAxis", "frameEulerBucklingMinimum", "validateSectionProfileData", "calculateIdealizedISection", "buildFabItemsFromGeometry", "fabricationMemberWeight", "resolveColumnEmbedment", "greenhouseCoverSurfaceBreakdown", "greenhouseOpeningSchedule", "greenhouseAirVolume", "calculateVentilationDemand"];
 const code = names.map(name => extractFunction(scriptMatch[1], name)).join("\n") +
-  "\nglobalThis.api = { analyzeFrame2D, frameElasticExtremeFiberStress, frameAxialForceScreen, frameSectionDemandScreen, frameSectionPropertiesForAxis, frameEulerBucklingForAxis, frameEulerBucklingMinimum, validateSectionProfileData, calculateIdealizedISection, buildFabItemsFromGeometry, fabricationMemberWeight, resolveColumnEmbedment, greenhouseCoverSurfaceBreakdown, greenhouseOpeningSchedule };";
+  "\nglobalThis.api = { analyzeFrame2D, frameElasticExtremeFiberStress, frameAxialForceScreen, frameSectionDemandScreen, frameSectionPropertiesForAxis, frameEulerBucklingForAxis, frameEulerBucklingMinimum, validateSectionProfileData, calculateIdealizedISection, buildFabItemsFromGeometry, fabricationMemberWeight, resolveColumnEmbedment, greenhouseCoverSurfaceBreakdown, greenhouseOpeningSchedule, greenhouseAirVolume, calculateVentilationDemand };";
 const context = vm.createContext({});
 vm.runInContext(code, context, { timeout: 5000 });
 const buildFabItemsFromGeometry = context.api.buildFabItemsFromGeometry;
@@ -51,6 +51,17 @@ const fabricationMemberWeight = context.api.fabricationMemberWeight;
 const resolveColumnEmbedment = context.api.resolveColumnEmbedment;
 const coverBreakdown = context.api.greenhouseCoverSurfaceBreakdown;
 const openingSchedule = context.api.greenhouseOpeningSchedule;
+const airVolume = context.api.greenhouseAirVolume;
+const ventilationDemand = context.api.calculateVentilationDemand;
+assert.equal(airVolume(2, 8, 30, 4, 2), 30 * (2 * 8 * 4 + .5 * 2 * 8 * 2), "air volume includes rectangular and roof-gable prism");
+const ventDemand = ventilationDemand(1000, 20, 1.5);
+assert.equal(ventDemand.flowM3h, 20000, "target airflow is volume times air changes per hour");
+assert.equal(ventDemand.flowM3s, 20000 / 3600, "airflow converts to cubic metres per second");
+assert.equal(ventDemand.idealOpeningAreaM2, (20000 / 3600) / 1.5, "ideal area follows continuity equation Q divided by velocity");
+assert.equal(ventilationDemand(1000, 0, 1.5), null, "zero air changes is rejected");
+assert.equal(ventilationDemand(1000, 20, 0), null, "zero design velocity is rejected");
+assert.equal(airVolume(0, 8, 30, 4, 2), null, "invalid geometry is rejected");
+
 const openingAreas = openingSchedule(2, 3, 3, 4, 10, 1.5, 2, 8, 1);
 assert.equal(openingAreas.doors, 18, "door schedule uses count times width times height");
 assert.equal(openingAreas.sideVents, 60, "side vent schedule area is calculated independently");
