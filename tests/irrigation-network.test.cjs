@@ -44,6 +44,7 @@ const indexHtml=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
 assert.ok(indexHtml.includes('id="loopNetworkJson"'),"looped network editor is present");
 assert.ok(indexHtml.includes('loopNetworkJson:$("loopNetworkJson")?.value??""'),"looped network JSON is stored in project input");
 assert.ok(indexHtml.includes('function calculateLoopNetwork()'),"looped network calculation action is wired");
+assert.ok(indexHtml.includes("loadLoopNetworkEmitterExample"),"pressure-dependent emitter example is available in the UI");
 assert.ok(indexHtml.includes('<script src="js/irrigation-network.js"></script>'),"looped network solver module is loaded");
 // Pressure-dependent emitter model: q = q_nom * (P/P_nom)^x for each emitter.
 const pressureModel={
@@ -52,6 +53,11 @@ const pressureModel={
  pipes:[{id:"ST",from:"S",to:"T",lengthM:20,diameterMm:25,frictionFactor:.03,minorLossK:1}],
  terminals:[{nodeId:"T",emitterCount:10,nominalFlowLph:10,nominalPressureHeadM:10,pressureExponent:.5,requiredPressureHeadM:8}]
 };
+const terminalLaw=solver.terminalDemandAtHead({mode:"pressure-dependent",emitterCount:10,nominalFlowLph:10,nominalPressureHeadM:10,pressureExponent:.5},10);
+const derivativeStep=1e-4;
+const lawPlus=solver.terminalDemandAtHead({mode:"pressure-dependent",emitterCount:10,nominalFlowLph:10,nominalPressureHeadM:10,pressureExponent:.5},10+derivativeStep);
+const lawMinus=solver.terminalDemandAtHead({mode:"pressure-dependent",emitterCount:10,nominalFlowLph:10,nominalPressureHeadM:10,pressureExponent:.5},10-derivativeStep);
+assert.ok(Math.abs(terminalLaw.derivativeM3sPerM-(lawPlus.flowM3s-lawMinus.flowM3s)/(2*derivativeStep))<1e-10,"emitter Jacobian derivative matches finite-difference derivative in m3/s per metre");
 const pressureResult=solver.solveLoopedIrrigationNetwork(pressureModel);
 assert.equal(pressureResult.ok,true,pressureResult.error);
 const emitterTerminal=pressureResult.terminals[0];
