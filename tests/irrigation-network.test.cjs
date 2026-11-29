@@ -85,7 +85,7 @@ const sa=edgeSolved.pipeResults.find(p=>p.id==="SA"),sb=edgeSolved.pipeResults.f
 assert.ok(sa.equipmentLossM>0&&sa.equipment.length===1);assert.equal(sb.equipmentLossM,0);
 assert.ok(Math.abs(sa.equipment[0].flowM3h-Math.abs(sa.flowLMin)*.06)<1e-9,"equipment uses local edge flow");
 assert.ok(Math.abs(sa.energyResidualM)<1e-6,"edge energy includes equipment loss");
-const reverseModel={sourceNodeId:"S",sourceHydraulicGradeHeadM:20,nodes:[{id:"S",elevationM:0},{id:"A",elevationM:0}],pipes:[{id:"SA",from:"S",to:"A",lengthM:20,diameterMm:40,frictionFactor:.025,minorLossK:1,equipment:edgeEquipment}],terminals:[{nodeId:"A",flowLMin:3,requiredPressureHeadM:5}]};
+const reverseModel={sourceNodeId:"S",sourceHydraulicGradeHeadM:20,nodes:[{id:"S",elevationM:0},{id:"A",elevationM:0}],pipes:[{id:"AS",from:"A",to:"S",lengthM:20,diameterMm:40,frictionFactor:.025,minorLossK:1,equipment:edgeEquipment}],terminals:[{nodeId:"A",flowLMin:3,requiredPressureHeadM:5}]};
 const reverse=solver.solveLoopedIrrigationNetwork(reverseModel);assert.equal(reverse.ok,true,reverse.error);
 assert.ok(reverse.pipeResults[0].flowLMin<0,"reverse flow supported");assert.ok(Math.abs(reverse.pipeResults[0].energyResidualM)<1e-6);
 assert.equal(solver.solveLoopedIrrigationNetwork({...edgeModel,pipes:edgeModel.pipes.map(p=>p.id==="SA"?{...p,equipment:[{...edgeEquipment[0],curve:[{qM3h:0,pressureDropKPa:0},{qM3h:.001,pressureDropKPa:1}]}]}:p)}).ok,false,"out of range rejected");
