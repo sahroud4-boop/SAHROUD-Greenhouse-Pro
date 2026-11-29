@@ -30,7 +30,7 @@ assert.equal(system.ok,true,system.error);
 assert.equal(system.points.length,9);
 assert.ok(system.points.every((p,i,a)=>i===0||p.q>a[i-1].q));
 assert.equal(pump.buildSystemCurve(zone,30,10,9,context.solveDriplineZonePressure).ok,false,"invalid head sweep rejected");
-const equipmentBaseCurve=[{q:5,h:10},{q:10,h:15}];
+const equipmentBaseCurve=[{q:5,h:20},{q:10,h:30}];
 const equipment=[
  {name:"Filter bank equivalent",count:1,source:"Manufacturer model and pressure-drop curve, page 3",curve:[{qM3h:0,pressureDropKPa:5},{qM3h:20,pressureDropKPa:25}]},
  {name:"Valve assembly",count:2,source:"Manufacturer datasheet, curve 2",curve:[{qM3h:0,pressureDropKPa:1},{qM3h:20,pressureDropKPa:9}]}
@@ -38,10 +38,10 @@ const equipment=[
 const augmented=pump.applyEquipmentLossCurves(equipmentBaseCurve,equipment,1000);
 assert.equal(augmented.ok,true,augmented.error);
 assert.equal(augmented.points.length,2);
-assert.equal(augmented.points[0].zoneHeadM,10,"base zone head is retained");
+assert.equal(augmented.points[0].zoneHeadM,20,"base zone head is retained");
 assert.ok(Math.abs(augmented.points[0].equipmentPressureDropKPa-(10+2*3))<1e-12,"unit pressure drop is interpolated and multiplied by equipment count");
 assert.ok(Math.abs(augmented.points[0].equipmentLossHeadM-(16*1000/(1000*9.80665)))<1e-12,"equipment pressure drop converts to water head");
-assert.ok(Math.abs(augmented.points[0].h-(10+16*1000/(1000*9.80665)))<1e-12,"total system head includes zone and series equipment loss");
+assert.ok(Math.abs(augmented.points[0].h-(20+16*1000/(1000*9.80665)))<1e-12,"total system head includes zone and series equipment loss");
 assert.equal(augmented.points[1].equipment.length,2);
 assert.equal(pump.applyEquipmentLossCurves(equipmentBaseCurve,equipment,0).ok,false,"positive water density is required");
 assert.equal(pump.applyEquipmentLossCurves([{q:21,h:20}],equipment,1000).ok,false,"catalog curve is not extrapolated");
@@ -51,7 +51,7 @@ assert.equal(pump.applyEquipmentLossCurves(equipmentBaseCurve,[{...equipment[0],
 assert.equal(pump.applyEquipmentLossCurves(equipmentBaseCurve,[{...equipment[0],curve:[{qM3h:0,pressureDropKPa:-1},{qM3h:20,pressureDropKPa:2}]}],1000).ok,false,"negative pressure drop is rejected");
 const equipmentAdjustedPoint=pump.evaluatePumpOperatingPoint(goodPump,augmented.points,null,null,1000);
 assert.equal(equipmentAdjustedPoint.ok,true,"pump operating point can use the augmented total system curve");
-assert.ok(equipmentAdjustedPoint.systemHeadM>equipmentAdjustedPoint.headM-1e-8);
+assert.ok(equipmentAdjustedPoint.systemHeadM>20,"operating point uses augmented equipment head");
 const persistedHtml=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
 assert.ok(persistedHtml.includes('pumpEquipmentLossJson:$("pumpEquipmentLossJson")?.value??""'),"equipment pressure-drop curves are persisted in the project");
 const pumpUi=fs.readFileSync(path.join(__dirname,"..","js","pump-selection.js"),"utf8");
