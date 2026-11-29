@@ -41,15 +41,16 @@ function extractFunction(source, name) {
   throw new Error("unterminated function: " + name);
 }
 
-const names = ["frame2DStiffness", "frame2DTransform", "matVec", "transpose", "matMul", "solveLinearSystem", "analyzeFrame2D", "frameElasticExtremeFiberStress", "frameAxialForceScreen", "frameSectionDemandScreen", "frameSectionPropertiesForAxis", "frameEulerBucklingForAxis", "frameEulerBucklingMinimum", "validateSectionProfileData", "calculateIdealizedISection", "buildFabItemsFromGeometry"];
+const names = ["frame2DStiffness", "frame2DTransform", "matVec", "transpose", "matMul", "solveLinearSystem", "analyzeFrame2D", "frameElasticExtremeFiberStress", "frameAxialForceScreen", "frameSectionDemandScreen", "frameSectionPropertiesForAxis", "frameEulerBucklingForAxis", "frameEulerBucklingMinimum", "validateSectionProfileData", "calculateIdealizedISection", "buildFabItemsFromGeometry", "fabricationMemberWeight"];
 const code = names.map(name => extractFunction(scriptMatch[1], name)).join("\n") +
-  "\nglobalThis.api = { analyzeFrame2D, frameElasticExtremeFiberStress, frameAxialForceScreen, frameSectionDemandScreen, frameSectionPropertiesForAxis, frameEulerBucklingForAxis, frameEulerBucklingMinimum, validateSectionProfileData, calculateIdealizedISection, buildFabItemsFromGeometry };";
+  "\nglobalThis.api = { analyzeFrame2D, frameElasticExtremeFiberStress, frameAxialForceScreen, frameSectionDemandScreen, frameSectionPropertiesForAxis, frameEulerBucklingForAxis, frameEulerBucklingMinimum, validateSectionProfileData, calculateIdealizedISection, buildFabItemsFromGeometry, fabricationMemberWeight };";
 const context = vm.createContext({});
 vm.runInContext(code, context, { timeout: 5000 });
 const buildFabItemsFromGeometry = context.api.buildFabItemsFromGeometry;
+const fabricationMemberWeight = context.api.fabricationMemberWeight;
 const fabSourceMembers = [
-  { key: "columns", profile: "IPE-TEST", count: 12, unitLength: 5.15 },
-  { key: "rafters", profile: "RHS-TEST", count: 24, unitLength: 6.2 },
+  { key: "columns", profile: "IPE-TEST", count: 12, unitLength: 5.15, massPerM: 15.8 },
+  { key: "rafters", profile: "RHS-TEST", count: 24, unitLength: 6.2, massPerM: 22.4 },
   { key: "eaves", profile: "IPE-EDGE", count: 2, unitLength: 20 },
   { key: "ridges", profile: "", count: 1, unitLength: 20 },
   { key: "purlins", profile: "Z-TEST", count: 2, unitLength: 20 },
@@ -64,6 +65,14 @@ assert.equal(importedFab[0].cutLength, "5.15");
 assert.equal(importedFab[0].stockLength, "", "stock length must remain unset rather than guessed");
 assert.equal(importedFab[0].stockRate, "", "purchase rate must remain unset rather than guessed");
 assert.equal(importedFab[0].source, "geometry", "transferred rows are marked so repeat transfers can replace only generated rows");
+assert.equal(importedFab[0].massPerM, 15.8, "profile mass per metre is transferred with the member");
+assert.equal(importedFab[1].massPerM, 22.4, "each member group retains its own unit mass");
+assert.equal(importedFab[2].massPerM, null, "missing profile mass remains unknown, never inferred");
+assert.equal(fabricationMemberWeight(12, 5.15, 15.8), 12*5.15*15.8, "net steel weight uses count × cut length × verified unit mass");
+assert.equal(fabricationMemberWeight(12, 5.15, null), null, "unknown unit mass yields unknown weight");
+assert.equal(fabricationMemberWeight(0, 5.15, 15.8), null, "zero quantity is not treated as a valid member weight");
+assert.equal(fabricationMemberWeight(1.5, 5.15, 15.8), null, "fractional piece count is rejected");
+
 assert.equal(buildFabItemsFromGeometry(null).length, 0, "missing geometry data safely yields no transfer rows");
 console.log("PASS: geometry-to-fabrication transfer eligibility and no-guessed-purchase-data regression");
 
