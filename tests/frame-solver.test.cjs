@@ -41,9 +41,9 @@ function extractFunction(source, name) {
   throw new Error("unterminated function: " + name);
 }
 
-const names = ["frame2DStiffness", "frame2DTransform", "matVec", "transpose", "matMul", "solveLinearSystem", "analyzeFrame2D", "frameElasticExtremeFiberStress", "frameAxialForceScreen", "frameSectionDemandScreen", "frameSectionPropertiesForAxis", "frameEulerBucklingForAxis", "frameEulerBucklingMinimum", "validateSectionProfileData", "calculateIdealizedISection", "buildFabItemsFromGeometry", "fabricationMemberWeight", "resolveColumnEmbedment", "greenhouseCoverSurfaceBreakdown", "greenhouseOpeningSchedule", "greenhouseAirVolume", "calculateVentilationDemand", "sizeMechanicalVentilation", "requiredPipeInnerDiameterMm", "sizeWaterDistribution", "sizeWaterTank"];
+const names = ["frame2DStiffness", "frame2DTransform", "matVec", "transpose", "matMul", "solveLinearSystem", "analyzeFrame2D", "frameElasticExtremeFiberStress", "frameAxialForceScreen", "frameSectionDemandScreen", "frameSectionPropertiesForAxis", "frameEulerBucklingForAxis", "frameEulerBucklingMinimum", "validateSectionProfileData", "calculateIdealizedISection", "buildFabItemsFromGeometry", "fabricationMemberWeight", "resolveColumnEmbedment", "greenhouseCoverSurfaceBreakdown", "greenhouseOpeningSchedule", "greenhouseAirVolume", "calculateVentilationDemand", "sizeMechanicalVentilation", "requiredPipeInnerDiameterMm", "sizeWaterDistribution", "sizeWaterTank", "hydroponicDrainageBalance"];
 const code = names.map(name => extractFunction(scriptMatch[1], name)).join("\n") +
-  "\nglobalThis.api = { analyzeFrame2D, frameElasticExtremeFiberStress, frameAxialForceScreen, frameSectionDemandScreen, frameSectionPropertiesForAxis, frameEulerBucklingForAxis, frameEulerBucklingMinimum, validateSectionProfileData, calculateIdealizedISection, buildFabItemsFromGeometry, fabricationMemberWeight, resolveColumnEmbedment, greenhouseCoverSurfaceBreakdown, greenhouseOpeningSchedule, greenhouseAirVolume, calculateVentilationDemand, sizeMechanicalVentilation, requiredPipeInnerDiameterMm, sizeWaterDistribution, sizeWaterTank };";
+  "\nglobalThis.api = { analyzeFrame2D, frameElasticExtremeFiberStress, frameAxialForceScreen, frameSectionDemandScreen, frameSectionPropertiesForAxis, frameEulerBucklingForAxis, frameEulerBucklingMinimum, validateSectionProfileData, calculateIdealizedISection, buildFabItemsFromGeometry, fabricationMemberWeight, resolveColumnEmbedment, greenhouseCoverSurfaceBreakdown, greenhouseOpeningSchedule, greenhouseAirVolume, calculateVentilationDemand, sizeMechanicalVentilation, requiredPipeInnerDiameterMm, sizeWaterDistribution, sizeWaterTank, hydroponicDrainageBalance };";
 const context = vm.createContext({});
 vm.runInContext(code, context, { timeout: 5000 });
 const buildFabItemsFromGeometry = context.api.buildFabItemsFromGeometry;
@@ -514,3 +514,16 @@ assert.equal(tank.nominalCapacityL, 1580, "nominal tank capacity includes dead v
 assert.equal(waterTank(0, 10, 100, 80, 200), null, "zero water consumption is rejected");
 assert.equal(waterTank(120, 10, "", 80, 200), null, "tank sizing requires explicit dead-volume input");
 console.log("PASS: water-network hydraulics, internal pipe sizing, and separated useful/nominal tank capacity");
+
+const drainageBalance = context.api.hydroponicDrainageBalance;
+const balance = drainageBalance(1000, .25, .8);
+assert.equal(balance.drainageVolumeL, 250, "drainage volume uses entered drainage fraction");
+assert.equal(balance.recoveredVolumeL, 200, "recovery volume uses entered recovery fraction");
+assert.equal(balance.dischargeVolumeL, 50, "unrecovered drainage is separately reported");
+assert.equal(balance.freshMakeupVolumeL, 800, "makeup volume subtracts recovered solution only");
+assert.equal(drainageBalance(1000, 0, 1).recoveredVolumeL, 0, "zero drainage has no recovered volume");
+assert.equal(drainageBalance(1000, 1, 1).freshMakeupVolumeL, 0, "complete recovery returns all delivered volume in simplified balance");
+assert.equal(drainageBalance(0, .2, .8), null, "zero applied volume is rejected");
+assert.equal(drainageBalance(1000, 1.1, .8), null, "drainage fraction above one is rejected");
+assert.equal(drainageBalance(1000, .2, -0.1), null, "negative recovery fraction is rejected");
+console.log("PASS: hydroponic drainage, recovery, discharge, and makeup-water balance");
