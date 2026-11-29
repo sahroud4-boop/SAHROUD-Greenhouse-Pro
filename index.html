@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SAHROUD Greenhouse Pro v3.59.0</title>
+<title>SAHROUD Greenhouse Pro v3.62.0</title>
 <meta name="description" content="سامانه یکپارچه مقدماتی طراحی، متره و برآورد گلخانه">
 <style>
 .climate-tabs button.active{background:var(--green);color:#fff}.climate-tab[hidden]{display:none!important}.climate-tab{padding-top:12px}
@@ -52,7 +52,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
 </head>
 <body>
 <header>
- <div class="brand"><div class="logo">S</div><div><h1>SAHROUD Greenhouse Pro</h1><p>سامانه مقدماتی طراحی هندسی، متره، هیدروپونیک و گزارش مهندسی · نسخه یکپارچه 3.58.0</p></div></div>
+ <div class="brand"><div class="logo">S</div><div><h1>SAHROUD Greenhouse Pro</h1><p>سامانه مقدماتی طراحی هندسی، متره، هیدروپونیک و گزارش مهندسی · نسخه یکپارچه 3.62.0</p></div></div>
  <div class="top-actions">
   <button class="btn-light" onclick="saveProject()">ذخیره پروژه</button>
   <button class="btn-light" onclick="exportBackup()">پشتیبان JSON</button>
@@ -2517,7 +2517,7 @@ function showSavedClimate(){if(!activeProject?.climate){status("climateStatus","
 
 /* Hydroponic quantity takeoff and simplified hydraulics */
 let hydroResult=null;
-function hydroInput(){const ids=["hRows","hChannels","hLength","hSupport","hDiameter","hFlow","hMainLength","hBranchLength","hTank","hElbows","hTees","hValves","hFilters","hChannelPrice","hPipePrice","waterFlow","waterDiameter","waterLength","waterFriction","waterMinorK","waterStaticHead","waterTerminalHead","waterEfficiency","waterDesignVelocity","waterConsumption","waterAutonomy","waterDead","waterFreeboard","waterReserve","hydroAppliedVolume","hydroDrainFraction","hydroRecoveryFraction","hydroRawTankL","hydroNutrientTankL","hydroReturnTankL","filterDesignFlow","filterRatedFlow","filterCleanDrop","filterDirtyDrop","filterPressureBudget","irrigationPlants","irrigationEmittersPerPlant","irrigationEmitterFlow","fertigationIrrigationFlow","fertigationRatio","fertigationHours","fertigationTankVolume","branchTotalFlow","branchCount","branchFlow","branchMainDiameter","branchMainLength","branchMainFriction","branchMainK","branchLateralDiameter","branchLateralLength","branchLateralFriction","branchLateralK","branchElevation","branchTerminalHead","branchPumpEfficiency"];return {...Object.fromEntries(ids.map(id=>[id,num(id)])),treeNetworkJson:$("treeNetworkJson")?.value??""}}
+function hydroInput(){const ids=["hRows","hChannels","hLength","hSupport","hDiameter","hFlow","hMainLength","hBranchLength","hTank","hElbows","hTees","hValves","hFilters","hChannelPrice","hPipePrice","waterFlow","waterDiameter","waterLength","waterFriction","waterMinorK","waterStaticHead","waterTerminalHead","waterEfficiency","waterDesignVelocity","waterConsumption","waterAutonomy","waterDead","waterFreeboard","waterReserve","hydroAppliedVolume","hydroDrainFraction","hydroRecoveryFraction","hydroRawTankL","hydroNutrientTankL","hydroReturnTankL","filterDesignFlow","filterRatedFlow","filterCleanDrop","filterDirtyDrop","filterPressureBudget","irrigationPlants","irrigationEmittersPerPlant","irrigationEmitterFlow","fertigationIrrigationFlow","fertigationRatio","fertigationHours","fertigationTankVolume","branchTotalFlow","branchCount","branchFlow","branchMainDiameter","branchMainLength","branchMainFriction","branchMainK","branchLateralDiameter","branchLateralLength","branchLateralFriction","branchLateralK","branchElevation","branchTerminalHead","branchPumpEfficiency","dripEmitterCount","dripEmitterSpacing","dripPipeDiameter","dripFrictionFactor","dripMinorKPerSegment","dripInletPressureHead","dripNominalFlow","dripNominalPressureHead","dripPressureExponent","dripElevationRise","dripMinPressureHead","dripMaxPressureHead"];return {...Object.fromEntries(ids.map(id=>[id,num(id)])),treeNetworkJson:$("treeNetworkJson")?.value??""}}
 function calculateHydro(){
  const v=hydroInput();if(!(v.hRows>0&&v.hChannels>0&&v.hLength>0&&v.hSupport>0&&v.hDiameter>0)){status("hydroStatus","تعداد ردیف، کانال، طول، فاصله پایه و قطر باید مثبت باشند.",true);return}
  const channels=v.hRows*v.hChannels,channelLength=channels*v.hLength,supports=channels*(Math.ceil(v.hLength/v.hSupport)+1),pipeLength=v.hMainLength+v.hBranchLength;
@@ -2880,6 +2880,7 @@ function exportFrameCombinations(){
  download("SAHROUD_Frame_Load_Combinations.csv",csv,"text/csv;charset=utf-8");
 }
 </script>
+<script src="js/dripline-pressure.js"></script>
 <script src="js/greenhouse-3d.js"></script>
 </body>
 </html>
