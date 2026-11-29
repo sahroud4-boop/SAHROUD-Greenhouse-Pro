@@ -55,9 +55,52 @@
   const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=new THREE.Vector3().subVectors(B,A),len=d.length();if(len<1e-5)return;
   const mesh=new THREE.Mesh(new THREE.BoxGeometry(width,len,depth),material);mesh.position.copy(A).add(B).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());mesh.castShadow=true;mesh.receiveShadow=true;root.add(mesh);
  }
+ function sectionShape(spec){
+  if(!spec||!spec.shape)return null;
+  const d=Number(spec.depth)/1000,b=Number(spec.flangeWidth)/1000,tw=Number(spec.webThickness)/1000,tf=Number(spec.flangeThickness)/1000;
+  if(!(Number.isFinite(d)&&d>0&&d<=2))return null;
+  if(spec.shape==="chs"){
+   const wall=tw||tf,r=d/2;if(!(wall>0&&wall<r))return null;
+   const circle=new THREE.Shape();circle.absarc(0,0,r,0,Math.PI*2,false);
+   const hole=new THREE.Path();hole.absarc(0,0,r-wall,0,Math.PI*2,true);circle.holes.push(hole);return circle;
+  }
+  if(!(Number.isFinite(b)&&b>0&&b<=2))return null;
+  const shape=new THREE.Shape();
+  if(spec.shape==="i"||spec.shape==="channel"||spec.shape==="tee"||spec.shape==="angle"){
+   if(!(tw>0&&tf>0&&tw<Math.min(d,b)&&tf<d/2))return null;
+   if(spec.shape==="i"){
+    if(tw>=b)return null;
+    shape.moveTo(-b/2,-d/2);shape.lineTo(b/2,-d/2);shape.lineTo(b/2,-d/2+tf);shape.lineTo(tw/2,-d/2+tf);shape.lineTo(tw/2,d/2-tf);shape.lineTo(b/2,d/2-tf);shape.lineTo(b/2,d/2);shape.lineTo(-b/2,d/2);shape.lineTo(-b/2,d/2-tf);shape.lineTo(-tw/2,d/2-tf);shape.lineTo(-tw/2,-d/2+tf);shape.lineTo(-b/2,-d/2+tf);shape.closePath();
+   }else if(spec.shape==="channel"){
+    shape.moveTo(-b/2,-d/2);shape.lineTo(b/2-tw,-d/2);shape.lineTo(b/2-tw,-d/2+tf);shape.lineTo(-b/2+tw,-d/2+tf);shape.lineTo(-b/2+tw,d/2-tf);shape.lineTo(b/2-tw,d/2-tf);shape.lineTo(b/2-tw,d/2);shape.lineTo(-b/2,d/2);shape.closePath();
+   }else if(spec.shape==="tee"){
+    shape.moveTo(-tw/2,-d/2);shape.lineTo(tw/2,-d/2);shape.lineTo(tw/2,d/2-tf);shape.lineTo(b/2,d/2-tf);shape.lineTo(b/2,d/2);shape.lineTo(-b/2,d/2);shape.lineTo(-b/2,d/2-tf);shape.lineTo(-tw/2,d/2-tf);shape.closePath();
+   }else{
+    shape.moveTo(-b/2,-d/2);shape.lineTo(-b/2+tw,-d/2);shape.lineTo(-b/2+tw,d/2-tf);shape.lineTo(b/2,d/2-tf);shape.lineTo(b/2,d/2);shape.lineTo(-b/2,d/2);shape.closePath();
+   }
+   return shape;
+  }
+  if(spec.shape==="rhs"||spec.shape==="shs"){
+   const wall=tw||tf,w=spec.shape==="shs"?Math.max(d,b):b,h=spec.shape==="shs"?Math.max(d,b):d;
+   if(!(wall>0&&2*wall<Math.min(w,h)))return null;
+   const outer=new THREE.Shape();outer.moveTo(-w/2,-h/2);outer.lineTo(w/2,-h/2);outer.lineTo(w/2,h/2);outer.lineTo(-w/2,h/2);outer.closePath();
+   const hole=new THREE.Path();hole.moveTo(-w/2+wall,-h/2+wall);hole.lineTo(-w/2+wall,h/2-wall);hole.lineTo(w/2-wall,h/2-wall);hole.lineTo(w/2-wall,-h/2+wall);hole.closePath();outer.holes.push(hole);return outer;
+  }
+  return null;
+ }
+ function addSectionBeam(a,b,spec,material,fallbackW,fallbackD){
+  const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),delta=new THREE.Vector3().subVectors(B,A),len=delta.length();if(len<1e-5)return;
+  const shape=sectionShape(spec);
+  if(!shape){addBeam(a,b,fallbackW,fallbackD,material);return}
+  const geometry=new THREE.ExtrudeGeometry(shape,{depth:len,bevelEnabled:false,curveSegments:24,steps:1});
+  geometry.translate(0,0,-len/2);geometry.computeVertexNormals();
+  const mesh=new THREE.Mesh(geometry,material);mesh.position.copy(A).add(B).multiplyScalar(.5);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),delta.normalize());mesh.castShadow=true;mesh.receiveShadow=true;root.add(mesh);
+ }
+ function addMemberBeam(role,a,b,w,d,material,p){addSectionBeam(a,b,p.memberSpecs&&p.memberSpecs[role]&&p.memberSpecs[role].section,material,w,d)}
  function addBox(x,y,z,sx,sy,sz,material){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;root.add(m)}
  function clearRoot(){while(root.children.length){const o=root.children.pop();if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}}}
- function keyOf(p){return [p.bays,p.bayWidth,p.length,p.spacing,p.height,p.ridge,p.columnEmbedment,p.footingDepth,p.footingLength,p.footingWidth,p.footingCount,(p.bracingBays||[]).join(",")].join("|")}
+ function keyOf(p){return [p.bays,p.bayWidth,p.length,p.spacing,p.height,p.ridge,p.columnEmbedment,p.footingDepth,p.footingLength,p.footingWidth,p.footingCount,(p.bracingBays||[]).join(","),JSON.stringify(p.memberSpecs||{})].join("|")}
  function build(p){
   clearRoot();
   const bays=Math.max(1,Math.floor(Number(p.bays)||1)),bw=Number(p.bayWidth)||1,L=Number(p.length)||1,H=Number(p.height)||1,R=Number(p.ridge)||0,width=bays*bw;
@@ -65,13 +108,13 @@
   if(ys[ys.length-1]<L-1e-6)ys.push(L);
   const steel=mat(0x087f5b,.48,.55),gold=mat(0xc58a32,.42,.58),purlin=mat(0x5c987c,.55,.35),brace=mat(0xc45b28,.5,.3),concrete=mat(0x9ba8a0,.92,0),line=mat(0x9bb4a6,.9,0);
   const cover=new THREE.MeshPhysicalMaterial({color:0x8ccfb1,transparent:true,opacity:.20,roughness:.22,metalness:.04,side:THREE.DoubleSide,depthWrite:false});
-  ys.forEach(z=>{for(let j=0;j<=bays;j++){const x=j*bw;addBeam([x,-Math.max(0,Number(p.columnEmbedment)||0),z],[x,H,z],.12,.12,steel);
-   if(j<bays){const mid=x+bw/2;addBeam([x,H,z],[mid,H+R,z],.095,.11,gold);addBeam([mid,H+R,z],[x+bw,H,z],.095,.11,gold)}
+  ys.forEach(z=>{for(let j=0;j<=bays;j++){const x=j*bw;addMemberBeam("columns",[x,-Math.max(0,Number(p.columnEmbedment)||0),z],[x,H,z],.12,.12,steel,p);
+   if(j<bays){const mid=x+bw/2;addMemberBeam("rafters",[x,H,z],[mid,H+R,z],.095,.11,gold,p);addMemberBeam("rafters",[mid,H+R,z],[x+bw,H,z],.095,.11,gold,p)}
    if(p.footingDepth>0&&p.footingLength>0&&p.footingWidth>0&&p.footingCount===ys.length*(bays+1))addBox(x,-Number(p.footingDepth)/2,z,Number(p.footingLength),Number(p.footingDepth),Number(p.footingWidth),concrete);
   }});
-  for(let j=0;j<=bays;j++)addBeam([j*bw,H,0],[j*bw,H,L],.09,.09,steel);
-  for(let j=0;j<bays;j++){const x=j*bw,mid=x+bw/2;addBeam([mid,H+R,0],[mid,H+R,L],.085,.085,gold);
-   for(const q of [.25,.75]){const px=x+q*bw,py=H+R*(1-Math.abs(2*q-1));addBeam([px,py,0],[px,py,L],.055,.065,purlin)}
+  for(let j=0;j<=bays;j++)addMemberBeam("eaves",[j*bw,H,0],[j*bw,H,L],.09,.09,steel,p);
+  for(let j=0;j<bays;j++){const x=j*bw,mid=x+bw/2;addMemberBeam("ridges",[mid,H+R,0],[mid,H+R,L],.085,.085,gold,p);
+   for(const q of [.25,.75]){const px=x+q*bw,py=H+R*(1-Math.abs(2*q-1));addMemberBeam("purlins",[px,py,0],[px,py,L],.055,.065,purlin,p)}
    for(let side=0;side<2;side++){const x0=x+(side?bw/2:0),x1=x+(side?bw:bw/2),y0=side?H+R:H,y1=side?H:H+R,geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute([x0,y0,0,x1,y1,0,x1,y1,L,x0,y0,L],3));geo.setIndex([0,1,2,0,2,3]);geo.computeVertexNormals();root.add(new THREE.Mesh(geo,cover))}
   }
   const selected=Array.isArray(p.bracingBays)?p.bracingBays:[];
