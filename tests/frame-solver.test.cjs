@@ -58,7 +58,7 @@ const fabSourceMembers = [
 ];
 const importedFab = buildFabItemsFromGeometry(fabSourceMembers);
 assert.equal(importedFab.length, 4, "only the five supported member groups with valid profile, count and length transfer; blank profiles and braces are excluded");
-assert.deepEqual(importedFab.map(x => x.sourceKey), ["columns", "rafters", "eaves", "purlins"]);
+assert.equal(importedFab.map(x => x.sourceKey).join(","), "columns,rafters,eaves,purlins");
 assert.equal(importedFab[0].pieces, "12");
 assert.equal(importedFab[0].cutLength, "5.15");
 assert.equal(importedFab[0].stockLength, "", "stock length must remain unset rather than guessed");
