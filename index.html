@@ -170,8 +170,8 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
     <p class="muted">ابعاد اجرایی پی، بتن مگر، خاک‌برداری و آرماتور را از نقشه سازه و لیستوفر وارد کنید. تعداد پی به‌صورت پیشنهادی از تعداد ستون‌ها (فرض یک پی زیر هر ستون) پر می‌شود و قابل اصلاح است. هیچ ابعاد پی یا طول مدفون ستون به‌صورت پیش‌فرض فرض نمی‌شود.</p>
     <h4>پی منفرد و بتن سازه‌ای با ستون مدفون</h4><div class="g3">
      <div><label>تعداد پی (عدد؛ مقدار آغازین از هندسه)</label><input id="fndFootingCount" type="number" min="0" step="1" placeholder="از نقشه" onchange="this.dataset.manual='1'"></div>
-     <div><label>طول هر پی (m)</label><input id="fndFootingLength" type="number" min="0.01" step="0.01" value="0.5" placeholder="از نقشه"></div>
-     <div><label>عرض هر پی (m)</label><input id="fndFootingWidth" type="number" min="0.01" step="0.01" value="0.5" placeholder="از نقشه"></div>
+     <div><label>طول هر پی (m)</label><input id="fndFootingLength" type="number" min="0.01" step="0.01" placeholder="از نقشه"></div>
+     <div><label>عرض هر پی (m)</label><input id="fndFootingWidth" type="number" min="0.01" step="0.01" placeholder="از نقشه"></div>
      <div><label>عمق فونداسیون از روی پی تا کف (m)</label><input id="fndFootingDepth" type="number" min="0.01" step="0.01" placeholder="از نقشه"></div>
      <div><label>طول مدفون ستون در بتن (m)</label><input id="fndColumnEmbedment" type="number" min="0" step="0.01" placeholder="فقط طبق جزئیات اتصال/نقشه"></div>
     </div>
@@ -1490,7 +1490,6 @@ function calculateGeometry(){
  if(!(v.bayWidth>=1&&v.bayWidth<=50&&v.length>=1&&v.length<=1000&&v.spacing>=0.1&&v.spacing<=50&&v.height>=1&&v.height<=30&&v.ridge>0&&v.ridge<=20&&v.slope>0&&v.slope<89)){invalidateGeometryResults("مقادیر هندسی خارج از محدوده‌اند؛ نتایج قبلی پاک شدند.");status("projectStatus","مقادیر هندسی خارج از محدوده قابل قبول‌اند؛ عرض دهانه ۱–۵۰، طول ۱–۱۰۰۰، فاصله قاب ۰٫۱–۵۰، ارتفاع ستون ۱–۳۰، افزایش تاج بیش از صفر تا ۲۰ متر و شیب هدف بین صفر و ۸۹ درجه باشد.",true);return null}
  if(Math.ceil(v.length/v.spacing)+1>501){invalidateGeometryResults("تعداد قاب‌های محاسباتی بیش از حد است؛ نتایج قبلی پاک شدند.");status("projectStatus","تعداد قاب‌های حاصل بیش از ۵۰۱ است؛ فاصله قاب‌ها یا طول گلخانه را بازبینی کنید.",true);return null}
  const p=geometryParams();
- if(p.footingDepth>0&&p.footingDepth<=.15){invalidateGeometryResults("عمق فونداسیون باید بیش از ۰٫۱۵ متر باشد تا انتهای ستون ۱۵ سانتی‌متر بالاتر از کف پی قرار گیرد.");status("projectStatus","عمق فونداسیون باید بیش از ۰٫۱۵ متر باشد.",true);return null}
  const width=p.bays*p.bayWidth,frameCount=Math.ceil(p.length/p.spacing)+1;
  const frameYs=Array.from({length:frameCount},(_,i)=>Math.min(p.length,i*p.spacing));
  if(frameYs[frameYs.length-1]<p.length-1e-6)frameYs.push(p.length);
