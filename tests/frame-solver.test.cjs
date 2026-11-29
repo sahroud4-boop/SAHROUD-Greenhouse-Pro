@@ -41,9 +41,9 @@ function extractFunction(source, name) {
   throw new Error("unterminated function: " + name);
 }
 
-const names = ["frame2DStiffness", "frame2DTransform", "matVec", "transpose", "matMul", "solveLinearSystem", "analyzeFrame2D", "frameElasticExtremeFiberStress", "frameAxialForceScreen", "frameSectionDemandScreen", "frameSectionPropertiesForAxis", "frameEulerBucklingForAxis", "frameEulerBucklingMinimum", "validateSectionProfileData", "calculateIdealizedISection", "buildFabItemsFromGeometry", "fabricationMemberWeight", "resolveColumnEmbedment", "greenhouseCoverSurfaceBreakdown", "greenhouseOpeningSchedule", "greenhouseAirVolume", "calculateVentilationDemand", "sizeMechanicalVentilation", "requiredPipeInnerDiameterMm", "sizeWaterDistribution", "sizeWaterTank", "hydroponicDrainageBalance", "sizeFilterBank", "calculateIrrigationZoneFlow", "calculateFertigationInjection"];
+const names = ["frame2DStiffness", "frame2DTransform", "matVec", "transpose", "matMul", "solveLinearSystem", "analyzeFrame2D", "frameElasticExtremeFiberStress", "frameAxialForceScreen", "frameSectionDemandScreen", "frameSectionPropertiesForAxis", "frameEulerBucklingForAxis", "frameEulerBucklingMinimum", "validateSectionProfileData", "calculateIdealizedISection", "buildFabItemsFromGeometry", "fabricationMemberWeight", "resolveColumnEmbedment", "greenhouseCoverSurfaceBreakdown", "greenhouseOpeningSchedule", "greenhouseAirVolume", "calculateVentilationDemand", "sizeMechanicalVentilation", "requiredPipeInnerDiameterMm", "sizeWaterDistribution", "sizeWaterTank", "hydroponicDrainageBalance", "sizeFilterBank", "calculateIrrigationZoneFlow", "calculateFertigationInjection", "sizeBranchedWaterPath"];
 const code = names.map(name => extractFunction(scriptMatch[1], name)).join("\n") +
-  "\nglobalThis.api = { analyzeFrame2D, frameElasticExtremeFiberStress, frameAxialForceScreen, frameSectionDemandScreen, frameSectionPropertiesForAxis, frameEulerBucklingForAxis, frameEulerBucklingMinimum, validateSectionProfileData, calculateIdealizedISection, buildFabItemsFromGeometry, fabricationMemberWeight, resolveColumnEmbedment, greenhouseCoverSurfaceBreakdown, greenhouseOpeningSchedule, greenhouseAirVolume, calculateVentilationDemand, sizeMechanicalVentilation, requiredPipeInnerDiameterMm, sizeWaterDistribution, sizeWaterTank, hydroponicDrainageBalance, sizeFilterBank, calculateIrrigationZoneFlow, calculateFertigationInjection };";
+  "\nglobalThis.api = { analyzeFrame2D, frameElasticExtremeFiberStress, frameAxialForceScreen, frameSectionDemandScreen, frameSectionPropertiesForAxis, frameEulerBucklingForAxis, frameEulerBucklingMinimum, validateSectionProfileData, calculateIdealizedISection, buildFabItemsFromGeometry, fabricationMemberWeight, resolveColumnEmbedment, greenhouseCoverSurfaceBreakdown, greenhouseOpeningSchedule, greenhouseAirVolume, calculateVentilationDemand, sizeMechanicalVentilation, requiredPipeInnerDiameterMm, sizeWaterDistribution, sizeWaterTank, hydroponicDrainageBalance, sizeFilterBank, calculateIrrigationZoneFlow, calculateFertigationInjection, sizeBranchedWaterPath };";
 const context = vm.createContext({});
 vm.runInContext(code, context, { timeout: 5000 });
 const buildFabItemsFromGeometry = context.api.buildFabItemsFromGeometry;
@@ -557,3 +557,21 @@ assert.equal(fertigation(2000, 0, 5, 40), null, "zero injection ratio is rejecte
 assert.equal(fertigation(2000, 3, 25, 40), null, "operation time above one day is rejected");
 assert.equal(fertigation(2000, 3, 5, -1), null, "negative stock tank volume is rejected");
 console.log("PASS: filtration, irrigation zone, and fertigation sizing with invalid-input checks");
+
+const branchedPath = context.api.sizeBranchedWaterPath;
+const branched = branchedPath(120, 4, 25, 50, 80, .025, 4, 25, 30, .025, 6, 2, 10, .65);
+assert.equal(branched.distributedBranchFlowLMin, 100, "branch flows aggregate across identical active branches");
+assert.equal(branched.unallocatedFlowLMin, 20, "unused main flow is reported rather than silently assigned");
+assert.equal(branched.mainPipeTakeoffM, 80, "main pipe takeoff uses main route length once");
+assert.equal(branched.totalBranchPipeTakeoffM, 120, "branch takeoff multiplies branch length by branch count");
+assert.equal(branched.totalHeadM, branched.mainLossM + branched.branchLossM + 2 + 10, "critical path head sums main and lateral losses, elevation and terminal head");
+assert.ok(branched.main.velocityMs > branched.branch.velocityMs, "main line velocity uses total flow while each lateral uses per-branch flow at its own diameter");
+assert.ok(branched.shaftPowerKw > branched.hydraulicPowerKw, "shaft power accounts for pump efficiency");
+assert.equal(branchedPath(90, 4, 25, 50, 80, .025, 4, 25, 30, .025, 6, 2, 10, .65), null, "branch total exceeding main flow is rejected");
+assert.equal(branchedPath(120, 0, 25, 50, 80, .025, 4, 25, 30, .025, 6, 2, 10, .65), null, "zero branches are rejected");
+assert.equal(branchedPath(120, 2.5, 25, 50, 80, .025, 4, 25, 30, .025, 6, 2, 10, .65), null, "fractional branch count is rejected");
+assert.equal(branchedPath(120, 4, 25, 0, 80, .025, 4, 25, 30, .025, 6, 2, 10, .65), null, "zero main pipe diameter is rejected");
+assert.equal(branchedPath(120, 4, 25, 50, 80, .025, 4, 25, 30, .025, -1, 2, 10, .65), null, "negative branch minor loss coefficient is rejected");
+assert.equal(branchedPath(120, 4, 25, 50, 80, .025, 4, 25, 30, .025, 6, 2, 10, 1.2), null, "pump efficiency above unity is rejected");
+
+console.log("PASS: branched water path, critical head and pipe takeoff with invalid-input checks");
