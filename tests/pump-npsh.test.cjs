@@ -1,5 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
 const npsh=require("../js/pump-npsh.js");
 const npshUi=fs.readFileSync(path.join(__dirname,"..","js","pump-npsh.js"),"utf8");
 assert.ok(npshUi.includes('waterDensityKgM3:$("pumpWaterDensity")?.value'),"NPSH reads the shared project water-density input");
