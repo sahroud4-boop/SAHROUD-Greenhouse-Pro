@@ -7,14 +7,27 @@
  let THREE=null,renderer=null,scene=null,camera=null,root=null,grid=null,loaded=false,failed=false,lastModel=null,lastKey="";
  const canvas=document.getElementById("model");
  if(!canvas)return;
+ const statusNode=document.createElement("div");
+ statusNode.id="sahroudViewerStatus";
+ statusNode.setAttribute("role","status");
+ statusNode.setAttribute("aria-live","polite");
+ statusNode.style.cssText="margin:7px 0 0;padding:7px 10px;border:1px solid #dce7e0;border-radius:7px;background:#f7fbf8;color:#53685d;font:11px Tahoma,Arial,sans-serif;line-height:1.8";
+ statusNode.textContent="در حال آماده‌سازی نمایشگر سه‌بعدی؛ در صورت در دسترس نبودن WebGL، نمای جایگزین فعال می‌شود.";
+ const visual=canvas.closest(".visual");
+ if(visual&&visual.parentElement)visual.insertAdjacentElement("afterend",statusNode);
+ function setViewerStatus(message,isError=false){
+  statusNode.textContent=message;
+  statusNode.style.color=isError?"#a83232":"#087f5b";
+  statusNode.style.borderColor=isError?"#e7caca":"#cfe5d8";
+ }
  const loadThree=()=>{
   if(loaded||failed||document.getElementById("sahroud-threejs-lib"))return;
   const script=document.createElement("script");
   script.id="sahroud-threejs-lib";
   script.src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js";
   script.async=true;
-  script.onload=()=>{try{THREE=window.THREE;init();if(lastModel)render(lastModel)}catch(e){failed=true;console.warn("SAHROUD WebGL viewer unavailable; Canvas fallback remains active.",e)}};
-  script.onerror=()=>{failed=true;console.warn("Three.js could not be loaded; using the built-in Canvas viewer.")};
+  script.onload=()=>{try{THREE=window.THREE;init();setViewerStatus("نمایشگر سه‌بعدی WebGL با موفقیت فعال شد. برای چرخش از کشیدن ماوس و برای بزرگ‌نمایی از چرخ ماوس استفاده کنید.");if(lastModel)render(lastModel)}catch(e){failed=true;setViewerStatus("نمای سه‌بعدی WebGL فعال نشد؛ نمایشگر دوبعدی جایگزین در حال استفاده است. علت: "+(e&&e.message?e.message:"خطای ناشناخته"),true);console.warn("SAHROUD WebGL viewer unavailable; Canvas fallback remains active.",e)}};
+  script.onerror=()=>{failed=true;setViewerStatus("کتابخانه سه‌بعدی بارگذاری نشد؛ نمای جایگزین Canvas فعال است. اتصال به CDN یا اینترنت را بررسی کنید.",true);console.warn("Three.js could not be loaded; using the built-in Canvas viewer.")};
   document.head.appendChild(script);
  };
  function init(){
@@ -75,7 +88,7 @@
   const target=new THREE.Vector3(0,(info.H+info.R)*.48,0),yaw=(typeof modelCamera!=='undefined'?modelCamera.yaw:.72),pitch=Math.max(-.12,Math.min(1.48,(typeof modelCamera!=='undefined'?modelCamera.pitch:.48))),zoom=(typeof modelCamera!=='undefined'?modelCamera.zoom:1),radius=info.maxDim*1.95/Math.max(.45,zoom);
   camera.position.set(radius*Math.cos(pitch)*Math.sin(yaw),target.y+radius*Math.sin(pitch),radius*Math.cos(pitch)*Math.cos(yaw));camera.near=Math.max(.05,radius/500);camera.far=Math.max(1000,radius*20);camera.lookAt(target);camera.updateProjectionMatrix();renderer.render(scene,camera);
  }
- window.drawModel=function(p){lastModel=p||lastModel;if(loaded){try{render(lastModel);return}catch(e){console.warn("WebGL render failed; falling back.",e);failed=true}}originalDrawModel(p);loadThree()};
+ window.drawModel=function(p){lastModel=p||lastModel;if(loaded){try{render(lastModel);return}catch(e){setViewerStatus("خطای نمایش WebGL؛ نمای جایگزین Canvas فعال شد: "+(e&&e.message?e.message:"خطای ناشناخته"),true);console.warn("WebGL render failed; falling back.",e);failed=true}}originalDrawModel(p);loadThree()};
  window.SAHROUDThreeViewer={get active(){return loaded&&!failed},get status(){return loaded&&!failed?"WebGL / Three.js":failed?"Canvas fallback":"Loading Three.js"},render};
  loadThree();
 })();
