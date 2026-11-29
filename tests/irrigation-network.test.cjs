@@ -40,4 +40,9 @@ const duplicateTerminal={...model,terminals:[...model.terminals,{nodeId:"A",flow
 assert.equal(solver.solveLoopedIrrigationNetwork(duplicateTerminal).ok,false,"duplicate terminal nodes are rejected");
 const noResistance={...model,pipes:model.pipes.map(p=>({...p,frictionFactor:0,minorLossK:0,lengthM:0}))};
 assert.equal(solver.solveLoopedIrrigationNetwork(noResistance).ok,false,"zero-resistance pipes are rejected");
+const indexHtml=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
+assert.ok(indexHtml.includes('id="loopNetworkJson"'),"looped network editor is present");
+assert.ok(indexHtml.includes('loopNetworkJson:$("loopNetworkJson")?.value??""'),"looped network JSON is stored in project input");
+assert.ok(indexHtml.includes('function calculateLoopNetwork()'),"looped network calculation action is wired");
+assert.ok(indexHtml.includes('<script src="js/irrigation-network.js"></script>'),"looped network solver module is loaded");
 console.log("PASS: looped irrigation network mass balance, energy balance, pressure and validation tests");
