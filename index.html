@@ -103,6 +103,14 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
 <section id="equipment" class="page">
  <div class="pagehead"><div><h2>متره تجهیزات تهویه و کنترل اقلیم</h2><p>ثبت تعداد و مشخصات واقعی تجهیزات از روی نقشه و انتخاب مهندس تأسیسات؛ بدون فرض ظرفیت یا تعداد خودکار</p></div></div>
  <div class="card">
+ <div class="card">
+  <h3>محاسبه مقدماتی نیاز هوای تهویه</h3>
+  <p class="muted">حجم هندسی بر اساس مقطع مستطیلی به‌علاوه حجم مثلثی زیر سقف محاسبه می‌شود. نرخ تعویض هوا و سرعت مبنای عبور هوا باید توسط طراح تأسیسات و با توجه به محصول، مرحله رشد، دما، رطوبت، تابش، باد و محدودیت‌های تجهیز تعیین و وارد شوند؛ نرم‌افزار برای آن‌ها مقدار پیش‌فرض نمی‌سازد.</p>
+  <div class="g2"><div><label>نرخ تعویض هوای هدف (ACH؛ بار در ساعت)</label><input id="ventACH" type="number" min="0" step=".1" placeholder="ورودی طراح"></div><div><label>سرعت مبنای عبور هوا (m/s)</label><input id="ventVelocity" type="number" min="0" step=".1" placeholder="ورودی طراح"></div></div>
+  <button class="btn-soft" onclick="calculateVentilationPreliminary()">محاسبه نیاز هوای مقدماتی</button>
+  <div id="ventilationOutput"></div>
+  <p class="muted">سطح بازشوی معادل از Q/v محاسبه می‌شود و سطح آزاد مؤثر دریچه نیست؛ ضرایب تخلیه، توری حشرات، افت فشار، باد، اختلاف دما و منحنی عملکرد فن در این تخمین منظور نشده‌اند. برای انتخاب فن یا سطح نهایی دریچه، تحلیل تأسیسات و دیتاشیت سازنده لازم است.</p>
+ </div>
   <h3>فهرست تجهیزات</h3><div class="notice" id="climateContextEquipment">پروفایل اقلیمی برای این پروژه ثبت نشده است.</div>
   <p class="muted">فن‌های تخلیه، پد سلولزی، دریچه و پنجره، موتور گیربکس، ترموستات، تابلو و سایر اقلام را فقط در صورت وجود در طرح وارد کنید. ظرفیت، ابعاد و توضیحات برای شناسایی قلم است؛ محاسبه ظرفیت تهویه، افت فشار، انتخاب فن/پد یا طراحی کنترلر در این صفحه انجام نمی‌شود.</p>
   <div class="toolbar"><button onclick="addEquipmentRow()">افزودن قلم تجهیزات</button><button class="btn-soft" onclick="calculateEquipmentTakeoff()">محاسبه متره تجهیزات</button><button class="btn-soft" onclick="exportEquipmentCSV()">خروجی CSV تجهیزات</button><button class="btn-soft" onclick="runEquipmentSelfTest()">آزمون فرمول‌ها</button></div>
@@ -1493,6 +1501,17 @@ function resolveColumnEmbedment(footingDepth,explicitEmbedment){
 function openingScheduleFromInputs(){return greenhouseOpeningSchedule(...["openingDoorCount","openingDoorWidth","openingDoorHeight","openingSideCount","openingSideLength","openingSideHeight","openingRoofCount","openingRoofLength","openingRoofWidth"].map(id=>$(id)?.value?.trim()??""))}
 function geometryParams(){const footingDepth=num("fndFootingDepth")||0,openingSchedule=openingScheduleFromInputs()||{doors:0,sideVents:0,roofVents:0,total:0};return {memberSpecs:memberSpecs(),project:$("project").value,bays:Math.max(1,Math.floor(num("bays")||1)),bayWidth:num("bayWidth")||0,length:num("length")||0,spacing:Math.max(.1,num("spacing")||.1),height:num("height")||0,slope:num("slope")||0,ridge:num("ridge")||0,footingDepth,columnEmbedment:resolveColumnEmbedment(footingDepth,$("fndColumnEmbedment")?.value),footingLength:num("fndFootingLength")||0,footingWidth:num("fndFootingWidth")||0,footingCount:num("fndFootingCount")||0,bracingMass:num("bracingMass")||0,mass:num("mass")||0,steelPrice:num("steelPrice")||0,coverPrice:num("coverPrice")||0,coverType:$("coverType").value,steelWaste:num("steelWaste")||0,coverWaste:num("coverWaste")||0,gutterPrice:num("gutterPrice")||0,fastenersRate:num("fastenersRate")||0,fastenerPrice:num("fastenerPrice")||0,coverOpeningDoor:(num("coverOpeningDoor")||0)+openingSchedule.doors,coverOpeningVent:(num("coverOpeningVent")||0)+openingSchedule.sideVents+openingSchedule.roofVents,coverOpeningOther:num("coverOpeningOther")||0,openingSchedule}}
 function memberSpecs(){const keys=["columns","rafters","eaves","ridges","purlins"];const out={};for(const k of keys){const p=$("profile_"+k),m=$("mass_"+k),name=p?.value?.trim()||"",item=name?findSectionProfile(name):null;out[k]={profile:name,massPerM:m&&m.value.trim()!==""?Number(m.value):null,section:item?{name:item.name,shape:item.shape||null,depth:item.depth??null,flangeWidth:item.flangeWidth??null,webThickness:item.webThickness??null,flangeThickness:item.flangeThickness??null}:null}}return out}
+function greenhouseAirVolume(bays,bayWidth,length,height,ridge){
+ const v=[bays,bayWidth,length,height,ridge].map(Number);
+ if(v.some(x=>!Number.isFinite(x)||x<=0)||!Number.isInteger(v[0]))return null;
+ const [n,w,L,h,r]=v;return L*(n*w*h+.5*n*w*r);
+}
+function calculateVentilationDemand(volume,ach,velocity){
+ const v=[volume,ach,velocity].map(Number);
+ if(v.some(x=>!Number.isFinite(x)||x<=0))return null;
+ const [V,a,s]=v,flowM3h=V*a,flowM3s=flowM3h/3600;
+ return {volumeM3:V,airChangesPerHour:a,flowM3h,flowM3s,idealOpeningAreaM2:flowM3s/s};
+}
 function greenhouseOpeningSchedule(doorCount,doorWidth,doorHeight,sideCount,sideLength,sideHeight,roofCount,roofLength,roofWidth){
  const groups=[[doorCount,doorWidth,doorHeight],[sideCount,sideLength,sideHeight],[roofCount,roofLength,roofWidth]];
  const areas=groups.map(g=>{
@@ -1951,7 +1970,7 @@ function shouldRestoreManualFootingCount(record,automaticCount){
 function newModel(){return {schemaVersion:"3.59.0",id:uid(),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),meta:{name:"",client:"",city:climateProfile?.city?.name||"شاهرود",country:climateProfile?.city?.country||"ایران",type:"چنددهانه",crop:""},geometry:{},climate:null,climateProfile:cloneClimateProfile(climateProfile),hydroponics:{},materials:{profiles:[],covering:[],equipment:[]},pricing:{},results:{},notes:""}}
 function collectModel(){
  const p=activeProject||newModel();p.schemaVersion="3.59.0";p.climateProfile=cloneClimateProfile(climateProfile);p.meta={name:$("metaName").value||$("project").value,client:$("metaClient").value,city:$("metaCity").value,country:$("metaCountry").value,type:$("metaType").value,crop:$("metaCrop").value};
- p.notes=$("metaNotes").value;p.openingSchedule=openingScheduleFromInputs();p.geometry={...geomResult,bracingBays:getSelectedBracingBays()};p.hydroponics={input:hydroInput(),last:hydroResult};calculateSupplementaryTakeoff();calculateFoundationTakeoff();p.results={...(p.results||{}),bracingBays:getSelectedBracingBays(),equipmentTakeoff:{input:equipmentInputs(),result:equipmentTakeoffLast},fabTakeoff:{input:fabInputs(),result:fabTakeoffLast},executionCosts:{input:executionCostInputs()},accessoryTakeoff:{input:accessoryTakeoffInputs(),result:accessoryTakeoffLast},foundationTakeoff:{manualFootingCount:$("fndFootingCount")?.dataset.manual==="1",input:foundationTakeoffInputs(),result:foundationTakeoffLast},structural:structuralLast,beam:beamLast,frameModel:$("frameModel").value,frameAnalysis:frameAnalysisLast,longTrussModel:$("longTrussModel").value,longTrussInput:{profile:$("longTrussProfile").value,groupProfiles:{columns:$("longTrussColumnProfile").value,rafters:$("longTrussRafterProfile").value,longitudinal:$("longTrussLongProfile").value,braces:$("longTrussBraceProfile").value,ties:$("longTrussTieProfile").value},area:num("longTrussA"),E:num("longTrussE"),Fy:num("longTrussFy"),force:num("longTrussForce")},longTrussAnalysis:longTrussAnalysisLast};return p;
+ p.notes=$("metaNotes").value;p.openingSchedule=openingScheduleFromInputs();p.geometry={...geomResult,bracingBays:getSelectedBracingBays()};p.hydroponics={input:hydroInput(),last:hydroResult};calculateSupplementaryTakeoff();calculateFoundationTakeoff();p.results={...(p.results||{}),ventilationInput:{ach:$("ventACH")?.value??"",velocity:$("ventVelocity")?.value??""},bracingBays:getSelectedBracingBays(),equipmentTakeoff:{input:equipmentInputs(),result:equipmentTakeoffLast},fabTakeoff:{input:fabInputs(),result:fabTakeoffLast},executionCosts:{input:executionCostInputs()},accessoryTakeoff:{input:accessoryTakeoffInputs(),result:accessoryTakeoffLast},foundationTakeoff:{manualFootingCount:$("fndFootingCount")?.dataset.manual==="1",input:foundationTakeoffInputs(),result:foundationTakeoffLast},structural:structuralLast,beam:beamLast,frameModel:$("frameModel").value,frameAnalysis:frameAnalysisLast,longTrussModel:$("longTrussModel").value,longTrussInput:{profile:$("longTrussProfile").value,groupProfiles:{columns:$("longTrussColumnProfile").value,rafters:$("longTrussRafterProfile").value,longitudinal:$("longTrussLongProfile").value,braces:$("longTrussBraceProfile").value,ties:$("longTrussTieProfile").value},area:num("longTrussA"),E:num("longTrussE"),Fy:num("longTrussFy"),force:num("longTrussForce")},longTrussAnalysis:longTrussAnalysisLast};return p;
 }
 function applyModel(p){
  activeProject=p;
@@ -1963,6 +1982,11 @@ function applyModel(p){
  for(const [k,id] of Object.entries({doorCount:"openingDoorCount",doorWidth:"openingDoorWidth",doorHeight:"openingDoorHeight",sideCount:"openingSideCount",sideLength:"openingSideLength",sideHeight:"openingSideHeight",roofCount:"openingRoofCount",roofLength:"openingRoofLength",roofWidth:"openingRoofWidth"}))if($(id))$(id).value=openingData[k]??"";
  if(p.geometry){const g=p.geometry;for(const [k,id] of Object.entries({project:"project",bays:"bays",bayWidth:"bayWidth",length:"length",spacing:"spacing",height:"height",slope:"slope",ridge:"ridge",mass:"mass",bracingMass:"bracingMass",footingDepth:"fndFootingDepth",footingLength:"fndFootingLength",footingWidth:"fndFootingWidth",steelPrice:"steelPrice",coverPrice:"coverPrice",coverType:"coverType",steelWaste:"steelWaste",coverWaste:"coverWaste",coverOpeningDoor:"coverOpeningDoor",coverOpeningVent:"coverOpeningVent",coverOpeningOther:"coverOpeningOther",gutterPrice:"gutterPrice",fastenersRate:"fastenersRate",fastenerPrice:"fastenerPrice"})){if(g[k]!==undefined)$(id).value=g[k]}for(const k of ["columns","rafters","eaves","ridges","purlins"]){const spec=g.memberSpecs?.[k]||{};if($("profile_"+k))$("profile_"+k).value=spec.profile||"";if($("mass_"+k))$("mass_"+k).value=spec.massPerM??""}calculateGeometry()}
  applyEquipmentInputs(p.results?.equipmentTakeoff?.input||{});
+ const ventInput=p.results?.ventilationInput||{};
+ if($("ventACH"))$("ventACH").value=ventInput.ach??"";
+ if($("ventVelocity"))$("ventVelocity").value=ventInput.velocity??"";
+ if(ventInput.ach&&ventInput.velocity)calculateVentilationPreliminary();else if($("ventilationOutput"))$("ventilationOutput").innerHTML="";
+
  applyFabInputs(p.results?.fabTakeoff?.input||{});
  const executionData=p.results?.executionCosts?.input||{};for(const id of executionCostFieldIds)if($(id))$(id).value=executionData[id]??"";renderExecutionCost();
  const accessoryData=p.results?.accessoryTakeoff?.input||{};
@@ -1998,6 +2022,15 @@ function removeEquipmentRow(i){if(equipmentItems.length>1)equipmentItems.splice(
 function renderEquipmentRows(){const body=$("equipmentRows");if(!body)return;body.innerHTML=equipmentItems.map((r,i)=>'<tr><td><input aria-label="نام تجهیز" placeholder="مثلاً فن تخلیه" value="'+esc(r.name)+'" oninput="equipmentItems['+i+'].name=this.value"></td><td><input aria-label="مشخصات تجهیز" placeholder="ظرفیت/ابعاد/مدل" value="'+esc(r.spec)+'" oninput="equipmentItems['+i+'].spec=this.value"></td><td><input aria-label="تعداد تجهیز" type="number" min="0" step=".01" value="'+esc(r.quantity)+'" oninput="equipmentItems['+i+'].quantity=this.value"></td><td><input aria-label="واحد تجهیز" value="'+esc(r.unit||"عدد")+'" oninput="equipmentItems['+i+'].unit=this.value"></td><td><input aria-label="قیمت واحد تجهیز" type="number" min="0" step="1" value="'+esc(r.unitRate)+'" oninput="equipmentItems['+i+'].unitRate=this.value"></td><td>'+(equipmentNumber(r.quantity)!==null&&equipmentNumber(r.unitRate)!==null?fmt(equipmentNumber(r.quantity)*equipmentNumber(r.unitRate),0)+" تومان":"نامشخص")+'</td><td><button class="btn-red" onclick="removeEquipmentRow('+i+')" '+(equipmentItems.length===1?'disabled':'')+'>حذف</button></td></tr>').join("")}
 function equipmentInputs(){return {items:equipmentItems.map(x=>({...x}))}}
 function applyEquipmentInputs(d){equipmentItems=Array.isArray(d?.items)&&d.items.length?d.items.map(x=>({...x})): [{name:"",spec:"",quantity:"",unit:"عدد",unitRate:""}];renderEquipmentRows();calculateEquipmentTakeoff()}
+function calculateVentilationPreliminary(){
+ const g=geometryParams(),volume=greenhouseAirVolume(g.bays,g.bayWidth,g.length,g.height,g.ridge);
+ const ach=$("ventACH").value.trim(),velocity=$("ventVelocity").value.trim();
+ if(volume===null||ach===""||velocity===""){ $("ventilationOutput").innerHTML='<p class="status error">ابتدا هندسه معتبر و هر دو ورودی ACH و سرعت مبنا را وارد کنید.</p>';return null}
+ const result=calculateVentilationDemand(volume,Number(ach),Number(velocity));
+ if(!result){$("ventilationOutput").innerHTML='<p class="status error">ACH و سرعت مبنا باید اعداد مثبت و متناهی باشند.</p>';return null}
+ $("ventilationOutput").innerHTML='<div class="result"><h4>نتیجه محاسبه مقدماتی</h4><p>حجم هندسی تقریبی: <b>'+fmt(result.volumeM3,2)+' m³</b></p><p>دبی هوای هدف: <b>'+fmt(result.flowM3h,2)+' m³/h</b> · '+fmt(result.flowM3s,4)+' m³/s</p><p>سطح بازشوی ایده‌آل بر مبنای سرعت ورودی: <b>'+fmt(result.idealOpeningAreaM2,3)+' m²</b></p><p class="muted">این سطح، سطح هندسی ایده‌آل است و با سطح آزاد مؤثر یا سطح خالص دریچه طراحی‌شده برابر فرض نمی‌شود.</p></div>';
+ return result;
+}
 function calculateEquipmentTakeoff(){
  const rows=[],warnings=[];let knownTotal=0,pricedCount=0,missingRateCount=0,configuredCount=0;
  equipmentItems.forEach((r,i)=>{const q=equipmentNumber(r.quantity),rate=equipmentNumber(r.unitRate),configured=!!String(r.name||"").trim()||q!==null||rate!==null||!!String(r.spec||"").trim();if(!configured)return;configuredCount++;
