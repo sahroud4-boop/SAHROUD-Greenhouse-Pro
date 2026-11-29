@@ -106,7 +106,8 @@ function applyEquipmentLossCurves(systemCurve,components,waterDensityKgM3){
  }
  return {ok:true,points,components:clean};
 }
-\nroot.SAHROUDPumpSelection={validateCurve,interpolate,evaluatePumpOperatingPoint,buildSystemCurve,applyEquipmentLossCurves};
+
+root.SAHROUDPumpSelection={validateCurve,interpolate,evaluatePumpOperatingPoint,buildSystemCurve,applyEquipmentLossCurves};
 if(typeof module!=="undefined"&&module.exports)module.exports=root.SAHROUDPumpSelection;
 if(typeof document!=="undefined")document.addEventListener("DOMContentLoaded",function(){
  const hydro=document.getElementById("hydro");if(!hydro)return;
