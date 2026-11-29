@@ -14,14 +14,16 @@ assert.equal(pump.validateCurve([{q:0,eta:.4},{q:5,eta:1.1}],"efficiency").ok,fa
 assert.equal(pump.validateCurve([{q:0,npshr:-1},{q:5,npshr:2}],"npshr").ok,false,"negative NPSHr is rejected");
 assert.equal(pump.interpolate([{q:1,v:10},{q:3,v:20}],2),15);
 assert.equal(pump.interpolate([{q:1,v:10},{q:3,v:20}],4),null,"no extrapolation");
-const point=pump.evaluatePumpOperatingPoint(goodPump,[{q:0,h:5},{q:5,h:12},{q:10,h:22},{q:15,h:35}],pump.validateCurve([{q:0,eta:.4},{q:15,eta:.6}],"efficiency").points,pump.validateCurve([{q:0,npshr:1},{q:15,npshr:4}],"npshr").points);
+const point=pump.evaluatePumpOperatingPoint(goodPump,[{q:0,h:5},{q:5,h:12},{q:10,h:22},{q:15,h:35}],pump.validateCurve([{q:0,eta:.4},{q:15,eta:.6}],"efficiency").points,pump.validateCurve([{q:0,npshr:1},{q:15,npshr:4}],"npshr").points,1000);
 assert.equal(point.ok,true);
 assert.ok(point.flowM3h>10&&point.flowM3h<15);
 assert.ok(point.headM>0);
 assert.ok(point.shaftPowerKW>point.hydraulicPowerKW);
+const noDensity=pump.evaluatePumpOperatingPoint(goodPump,[{q:0,h:5},{q:5,h:12},{q:10,h:22},{q:15,h:35}],null,null);
+assert.equal(noDensity.hydraulicPowerKW,null,"power is withheld when water density is not supplied");
 assert.equal(pump.evaluatePumpOperatingPoint(goodPump,[{q:0,h:50},{q:5,h:55},{q:10,h:60}],null,null).ok,false,"no intersection is reported");
 assert.equal(pump.evaluatePumpOperatingPoint(goodPump,[{q:20,h:50},{q:25,h:55}],null,null).ok,false,"non-overlapping ranges are rejected");
-assert.equal(pump.evaluatePumpOperatingPoint(goodPump,[{q:0,h:5},{q:5,h:12},{q:10,h:22},{q:15,h:35}],pump.validateCurve([{q:11,eta:.6},{q:15,eta:.5}],"efficiency").points,null).ok,false,"efficiency curve is not extrapolated");
+assert.equal(pump.evaluatePumpOperatingPoint(goodPump,[{q:0,h:5},{q:5,h:12},{q:10,h:22},{q:15,h:35}],pump.validateCurve([{q:11,eta:.6},{q:15,eta:.5}],"efficiency").points,null,1000).ok,false,"efficiency curve is not extrapolated");
 const zone={sourcePressureHeadM:20,headerSegments:[{id:"H1",lengthM:20,diameterMm:50,frictionFactor:.025,minorLossK:1,elevationRiseM:0},{id:"H2",lengthM:20,diameterMm:40,frictionFactor:.025,minorLossK:1,elevationRiseM:0}],laterals:[{id:"L1",tapIndex:1,emitterCount:20,spacingM:.3,diameterMm:16,frictionFactor:.03,minorLossKPerSegment:.1,nominalFlowLph:2,nominalPressureHeadM:10,pressureExponent:.5,elevationRiseM:0},{id:"L2",tapIndex:2,emitterCount:20,spacingM:.3,diameterMm:16,frictionFactor:.03,minorLossKPerSegment:.1,nominalFlowLph:2,nominalPressureHeadM:10,pressureExponent:.5,elevationRiseM:0}]};
 const system=pump.buildSystemCurve(zone,10,30,9,context.solveDriplineZonePressure);
 assert.equal(system.ok,true,system.error);
