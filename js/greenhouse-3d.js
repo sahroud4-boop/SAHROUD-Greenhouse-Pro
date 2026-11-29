@@ -48,7 +48,7 @@
  function build(p){
   clearRoot();
   const bays=Math.max(1,Math.floor(Number(p.bays)||1)),bw=Number(p.bayWidth)||1,L=Number(p.length)||1,H=Number(p.height)||1,R=Number(p.ridge)||0,width=bays*bw;
-  const ys=Array.isArray(p.frameYs)&&p.frameYs.length?p.frameYs:[...Array(Math.max(2,Math.ceil(L/Math.max(.1,p.spacing||5))+1))].map((_,i)=>Math.min(L,i*(p.spacing||5)))];
+  const ys=Array.isArray(p.frameYs)&&p.frameYs.length?p.frameYs.slice():[...Array(Math.max(2,Math.ceil(L/Math.max(.1,p.spacing||5))+1))].map((_,i)=>Math.min(L,i*(p.spacing||5)))];
   if(ys[ys.length-1]<L-1e-6)ys.push(L);
   const steel=mat(0x087f5b,.48,.55),gold=mat(0xc58a32,.42,.58),purlin=mat(0x5c987c,.55,.35),brace=mat(0xc45b28,.5,.3),concrete=mat(0x9ba8a0,.92,0),line=mat(0x9bb4a6,.9,0);
   const cover=new THREE.MeshPhysicalMaterial({color:0x8ccfb1,transparent:true,opacity:.20,roughness:.22,metalness:.04,side:THREE.DoubleSide,depthWrite:false});
@@ -72,7 +72,7 @@
  function render(p){
   if(!loaded||!renderer||!p)return;lastModel=p;
   const k=keyOf(p),info=k!==lastKey?(lastKey=k,build(p)):{width:p.bays*p.bayWidth,L:p.length,H:p.height,R:p.ridge,maxDim:Math.max(p.bays*p.bayWidth,p.length,p.height+p.ridge,8)};
-  const target=new THREE.Vector3(0,(info.H+info.R)*.48,0),yaw=window.modelCamera?.yaw??.72,pitch=Math.max(-.12,Math.min(1.48,window.modelCamera?.pitch??.48)),zoom=window.modelCamera?.zoom??1,radius=info.maxDim*1.95/Math.max(.45,zoom);
+  const target=new THREE.Vector3(0,(info.H+info.R)*.48,0),yaw=(typeof modelCamera!=='undefined'?modelCamera.yaw:.72),pitch=Math.max(-.12,Math.min(1.48,(typeof modelCamera!=='undefined'?modelCamera.pitch:.48))),zoom=(typeof modelCamera!=='undefined'?modelCamera.zoom:1),radius=info.maxDim*1.95/Math.max(.45,zoom);
   camera.position.set(radius*Math.cos(pitch)*Math.sin(yaw),target.y+radius*Math.sin(pitch),radius*Math.cos(pitch)*Math.cos(yaw));camera.near=Math.max(.05,radius/500);camera.far=Math.max(1000,radius*20);camera.lookAt(target);camera.updateProjectionMatrix();renderer.render(scene,camera);
  }
  window.drawModel=function(p){lastModel=p||lastModel;if(loaded){try{render(lastModel);return}catch(e){console.warn("WebGL render failed; falling back.",e);failed=true}}originalDrawModel(p);loadThree()};
