@@ -37,6 +37,7 @@ jobs:
           print(f"Extracted {len(scripts[0])} characters of inline JavaScript")
           PY
           node --check /tmp/sahroud-inline.js
+          node --check js/greenhouse-3d.js
 
       - name: Run frame solver numerical regression tests
         run: node tests/frame-solver.test.cjs
