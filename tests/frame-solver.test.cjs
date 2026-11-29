@@ -41,13 +41,14 @@ function extractFunction(source, name) {
   throw new Error("unterminated function: " + name);
 }
 
-const names = ["frame2DStiffness", "frame2DTransform", "matVec", "transpose", "matMul", "solveLinearSystem", "analyzeFrame2D", "frameElasticExtremeFiberStress", "frameAxialForceScreen", "frameSectionDemandScreen", "frameSectionPropertiesForAxis", "frameEulerBucklingForAxis", "frameEulerBucklingMinimum", "validateSectionProfileData", "calculateIdealizedISection", "buildFabItemsFromGeometry", "fabricationMemberWeight"];
+const names = ["frame2DStiffness", "frame2DTransform", "matVec", "transpose", "matMul", "solveLinearSystem", "analyzeFrame2D", "frameElasticExtremeFiberStress", "frameAxialForceScreen", "frameSectionDemandScreen", "frameSectionPropertiesForAxis", "frameEulerBucklingForAxis", "frameEulerBucklingMinimum", "validateSectionProfileData", "calculateIdealizedISection", "buildFabItemsFromGeometry", "fabricationMemberWeight", "resolveColumnEmbedment"];
 const code = names.map(name => extractFunction(scriptMatch[1], name)).join("\n") +
-  "\nglobalThis.api = { analyzeFrame2D, frameElasticExtremeFiberStress, frameAxialForceScreen, frameSectionDemandScreen, frameSectionPropertiesForAxis, frameEulerBucklingForAxis, frameEulerBucklingMinimum, validateSectionProfileData, calculateIdealizedISection, buildFabItemsFromGeometry, fabricationMemberWeight };";
+  "\nglobalThis.api = { analyzeFrame2D, frameElasticExtremeFiberStress, frameAxialForceScreen, frameSectionDemandScreen, frameSectionPropertiesForAxis, frameEulerBucklingForAxis, frameEulerBucklingMinimum, validateSectionProfileData, calculateIdealizedISection, buildFabItemsFromGeometry, fabricationMemberWeight, resolveColumnEmbedment };";
 const context = vm.createContext({});
 vm.runInContext(code, context, { timeout: 5000 });
 const buildFabItemsFromGeometry = context.api.buildFabItemsFromGeometry;
 const fabricationMemberWeight = context.api.fabricationMemberWeight;
+const resolveColumnEmbedment = context.api.resolveColumnEmbedment;
 const fabSourceMembers = [
   { key: "columns", profile: "IPE-TEST", count: 12, unitLength: 5.15, massPerM: 15.8 },
   { key: "rafters", profile: "RHS-TEST", count: 24, unitLength: 6.2, massPerM: 22.4 },
@@ -74,7 +75,15 @@ assert.equal(fabricationMemberWeight(0, 5.15, 15.8), null, "zero quantity is not
 assert.equal(fabricationMemberWeight(1.5, 5.15, 15.8), null, "fractional piece count is rejected");
 
 assert.equal(buildFabItemsFromGeometry(null).length, 0, "missing geometry data safely yields no transfer rows");
+assert.equal(resolveColumnEmbedment(0.8, ""), 0, "unspecified embedment is not fabricated from footing depth");
+assert.equal(resolveColumnEmbedment(0.8, null), 0, "missing embedment remains zero in geometry and is clearly flagged as unspecified");
+assert.equal(resolveColumnEmbedment(0.8, "0.35"), 0.35, "explicit drawing embedment is used unchanged");
+assert.equal(resolveColumnEmbedment(0.8, "0.9"), null, "embedment cannot exceed a supplied footing depth");
+assert.equal(resolveColumnEmbedment(0.8, "-0.1"), null, "negative embedment is rejected");
+assert.equal(resolveColumnEmbedment(0.8, "not-a-number"), null, "non-numeric embedment is rejected");
+assert.equal(resolveColumnEmbedment(0, "0.35"), 0.35, "explicit embedment can be recorded while footing depth remains unentered");
 console.log("PASS: geometry-to-fabrication transfer eligibility and no-guessed-purchase-data regression");
+console.log("PASS: explicit column embedment validation; no assumed 150 mm embedment");
 
 const analyze = context.api.analyzeFrame2D;
 const stressScreen = context.api.frameElasticExtremeFiberStress;
