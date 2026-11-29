@@ -111,6 +111,18 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
   <div id="ventilationOutput"></div>
   <p class="muted">سطح بازشوی معادل از Q/v محاسبه می‌شود و سطح آزاد مؤثر دریچه نیست؛ ضرایب تخلیه، توری حشرات، افت فشار، باد، اختلاف دما و منحنی عملکرد فن در این تخمین منظور نشده‌اند. برای انتخاب فن یا سطح نهایی دریچه، تحلیل تأسیسات و دیتاشیت سازنده لازم است.</p>
  </div>
+  <div class="divider"></div>
+  <h4>برآورد تهویه مکانیکی و پد تبخیری</h4>
+  <p class="muted">دبی فن باید از کاتالوگ سازنده در فشار استاتیک کاری متناظر وارد شود، نه ظرفیت هوادهی آزاد. مدل و منبع کاتالوگ و فشار کاری ثبت می‌شود. سرعت عبور از پد و نرخ گردش آب نیز فقط از دیتاشیت یا طراحی تأسیسات وارد شوند.</p>
+  <div class="g3">
+   <div><label>دبی هر فن در فشار کاری (m³/h)</label><input id="ventFanFlow" type="number" min="0" step="1" placeholder="از منحنی فن"></div>
+   <div><label>فشار استاتیک کاری فن (Pa)</label><input id="ventFanPressure" type="number" min="0" step="1" placeholder="از محاسبه افت فشار"></div>
+   <div><label>مدل فن و منبع کاتالوگ</label><input id="ventFanSource" placeholder="سازنده، مدل، شماره صفحه/پیوند"></div>
+   <div><label>سرعت عبور هوا از پد (m/s)</label><input id="ventPadVelocity" type="number" min="0" step=".1" placeholder="دیتاشیت پد"></div>
+   <div><label>نرخ گردش آب پد (L/min/m²)</label><input id="ventPadWaterRate" type="number" min="0" step=".1" placeholder="دیتاشیت/طراح"></div>
+  </div>
+  <button class="btn-soft" onclick="calculateMechanicalVentilation()">محاسبه تعداد فن و سطح پد</button>
+  <div id="mechanicalVentilationOutput"></div>
   <h3>فهرست تجهیزات</h3><div class="notice" id="climateContextEquipment">پروفایل اقلیمی برای این پروژه ثبت نشده است.</div>
   <p class="muted">فن‌های تخلیه، پد سلولزی، دریچه و پنجره، موتور گیربکس، ترموستات، تابلو و سایر اقلام را فقط در صورت وجود در طرح وارد کنید. ظرفیت، ابعاد و توضیحات برای شناسایی قلم است؛ محاسبه ظرفیت تهویه، افت فشار، انتخاب فن/پد یا طراحی کنترلر در این صفحه انجام نمی‌شود.</p>
   <div class="toolbar"><button onclick="addEquipmentRow()">افزودن قلم تجهیزات</button><button class="btn-soft" onclick="calculateEquipmentTakeoff()">محاسبه متره تجهیزات</button><button class="btn-soft" onclick="exportEquipmentCSV()">خروجی CSV تجهیزات</button><button class="btn-soft" onclick="runEquipmentSelfTest()">آزمون فرمول‌ها</button></div>
@@ -1512,6 +1524,17 @@ function calculateVentilationDemand(volume,ach,velocity){
  const [V,a,s]=v,flowM3h=V*a,flowM3s=flowM3h/3600;
  return {volumeM3:V,airChangesPerHour:a,flowM3h,flowM3s,idealOpeningAreaM2:flowM3s/s};
 }
+function sizeMechanicalVentilation(requiredFlowM3h,fanFlowAtOperatingPressure,operatingStaticPressurePa,fanCatalogSource,padFaceVelocity,padWaterRate){
+ const q=Number(requiredFlowM3h),fan=Number(fanFlowAtOperatingPressure),pressure=Number(operatingStaticPressurePa),source=String(fanCatalogSource??"").trim();
+ if(!Number.isFinite(q)||q<=0||!Number.isFinite(fan)||fan<=0||!Number.isFinite(pressure)||pressure<0||!source)return null;
+ const padText=padFaceVelocity==null||String(padFaceVelocity).trim()===""?"":String(padFaceVelocity).trim();
+ const waterText=padWaterRate==null||String(padWaterRate).trim()===""?"":String(padWaterRate).trim();
+ let padAreaM2=null,waterCirculationLMin=null;
+ if(padText!==""){const velocity=Number(padText);if(!Number.isFinite(velocity)||velocity<=0)return null;padAreaM2=(q/3600)/velocity;
+  if(waterText!==""){const rate=Number(waterText);if(!Number.isFinite(rate)||rate<=0)return null;waterCirculationLMin=padAreaM2*rate;}
+ }else if(waterText!=="")return null;
+ return {requiredFlowM3h:q,fanFlowAtOperatingPressureM3h:fan,operatingStaticPressurePa:pressure,fanCount:Math.ceil(q/fan),catalogSource:source,padAreaM2,waterCirculationLMin};
+}
 function greenhouseOpeningSchedule(doorCount,doorWidth,doorHeight,sideCount,sideLength,sideHeight,roofCount,roofLength,roofWidth){
  const groups=[[doorCount,doorWidth,doorHeight],[sideCount,sideLength,sideHeight],[roofCount,roofLength,roofWidth]];
  const areas=groups.map(g=>{
@@ -1970,7 +1993,7 @@ function shouldRestoreManualFootingCount(record,automaticCount){
 function newModel(){return {schemaVersion:"3.59.0",id:uid(),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),meta:{name:"",client:"",city:climateProfile?.city?.name||"شاهرود",country:climateProfile?.city?.country||"ایران",type:"چنددهانه",crop:""},geometry:{},climate:null,climateProfile:cloneClimateProfile(climateProfile),hydroponics:{},materials:{profiles:[],covering:[],equipment:[]},pricing:{},results:{},notes:""}}
 function collectModel(){
  const p=activeProject||newModel();p.schemaVersion="3.59.0";p.climateProfile=cloneClimateProfile(climateProfile);p.meta={name:$("metaName").value||$("project").value,client:$("metaClient").value,city:$("metaCity").value,country:$("metaCountry").value,type:$("metaType").value,crop:$("metaCrop").value};
- p.notes=$("metaNotes").value;p.openingSchedule=openingScheduleFromInputs();p.geometry={...geomResult,bracingBays:getSelectedBracingBays()};p.hydroponics={input:hydroInput(),last:hydroResult};calculateSupplementaryTakeoff();calculateFoundationTakeoff();p.results={...(p.results||{}),ventilationInput:{ach:$("ventACH")?.value??"",velocity:$("ventVelocity")?.value??""},bracingBays:getSelectedBracingBays(),equipmentTakeoff:{input:equipmentInputs(),result:equipmentTakeoffLast},fabTakeoff:{input:fabInputs(),result:fabTakeoffLast},executionCosts:{input:executionCostInputs()},accessoryTakeoff:{input:accessoryTakeoffInputs(),result:accessoryTakeoffLast},foundationTakeoff:{manualFootingCount:$("fndFootingCount")?.dataset.manual==="1",input:foundationTakeoffInputs(),result:foundationTakeoffLast},structural:structuralLast,beam:beamLast,frameModel:$("frameModel").value,frameAnalysis:frameAnalysisLast,longTrussModel:$("longTrussModel").value,longTrussInput:{profile:$("longTrussProfile").value,groupProfiles:{columns:$("longTrussColumnProfile").value,rafters:$("longTrussRafterProfile").value,longitudinal:$("longTrussLongProfile").value,braces:$("longTrussBraceProfile").value,ties:$("longTrussTieProfile").value},area:num("longTrussA"),E:num("longTrussE"),Fy:num("longTrussFy"),force:num("longTrussForce")},longTrussAnalysis:longTrussAnalysisLast};return p;
+ p.notes=$("metaNotes").value;p.openingSchedule=openingScheduleFromInputs();p.geometry={...geomResult,bracingBays:getSelectedBracingBays()};p.hydroponics={input:hydroInput(),last:hydroResult};calculateSupplementaryTakeoff();calculateFoundationTakeoff();p.results={...(p.results||{}),ventilationInput:{ach:$("ventACH")?.value??"",velocity:$("ventVelocity")?.value??"",fanFlow:$("ventFanFlow")?.value??"",fanPressure:$("ventFanPressure")?.value??"",fanSource:$("ventFanSource")?.value??"",padVelocity:$("ventPadVelocity")?.value??"",padWaterRate:$("ventPadWaterRate")?.value??""},bracingBays:getSelectedBracingBays(),equipmentTakeoff:{input:equipmentInputs(),result:equipmentTakeoffLast},fabTakeoff:{input:fabInputs(),result:fabTakeoffLast},executionCosts:{input:executionCostInputs()},accessoryTakeoff:{input:accessoryTakeoffInputs(),result:accessoryTakeoffLast},foundationTakeoff:{manualFootingCount:$("fndFootingCount")?.dataset.manual==="1",input:foundationTakeoffInputs(),result:foundationTakeoffLast},structural:structuralLast,beam:beamLast,frameModel:$("frameModel").value,frameAnalysis:frameAnalysisLast,longTrussModel:$("longTrussModel").value,longTrussInput:{profile:$("longTrussProfile").value,groupProfiles:{columns:$("longTrussColumnProfile").value,rafters:$("longTrussRafterProfile").value,longitudinal:$("longTrussLongProfile").value,braces:$("longTrussBraceProfile").value,ties:$("longTrussTieProfile").value},area:num("longTrussA"),E:num("longTrussE"),Fy:num("longTrussFy"),force:num("longTrussForce")},longTrussAnalysis:longTrussAnalysisLast};return p;
 }
 function applyModel(p){
  activeProject=p;
@@ -1986,6 +2009,9 @@ function applyModel(p){
  if($("ventACH"))$("ventACH").value=ventInput.ach??"";
  if($("ventVelocity"))$("ventVelocity").value=ventInput.velocity??"";
  if(ventInput.ach&&ventInput.velocity)calculateVentilationPreliminary();else if($("ventilationOutput"))$("ventilationOutput").innerHTML="";
+ for(const [key,id] of Object.entries({fanFlow:"ventFanFlow",fanPressure:"ventFanPressure",fanSource:"ventFanSource",padVelocity:"ventPadVelocity",padWaterRate:"ventPadWaterRate"}))if($(id))$(id).value=ventInput[key]??"";
+ if(ventInput.ach&&ventInput.fanFlow&&ventInput.fanPressure&&ventInput.fanSource)calculateMechanicalVentilation();else if($("mechanicalVentilationOutput"))$("mechanicalVentilationOutput").innerHTML="";
+
 
  applyFabInputs(p.results?.fabTakeoff?.input||{});
  const executionData=p.results?.executionCosts?.input||{};for(const id of executionCostFieldIds)if($(id))$(id).value=executionData[id]??"";renderExecutionCost();
@@ -2029,6 +2055,17 @@ function calculateVentilationPreliminary(){
  const result=calculateVentilationDemand(volume,Number(ach),Number(velocity));
  if(!result){$("ventilationOutput").innerHTML='<p class="status error">ACH و سرعت مبنا باید اعداد مثبت و متناهی باشند.</p>';return null}
  $("ventilationOutput").innerHTML='<div class="result"><h4>نتیجه محاسبه مقدماتی</h4><p>حجم هندسی تقریبی: <b>'+fmt(result.volumeM3,2)+' m³</b></p><p>دبی هوای هدف: <b>'+fmt(result.flowM3h,2)+' m³/h</b> · '+fmt(result.flowM3s,4)+' m³/s</p><p>سطح بازشوی ایده‌آل بر مبنای سرعت ورودی: <b>'+fmt(result.idealOpeningAreaM2,3)+' m²</b></p><p class="muted">این سطح، سطح هندسی ایده‌آل است و با سطح آزاد مؤثر یا سطح خالص دریچه طراحی‌شده برابر فرض نمی‌شود.</p></div>';
+ return result;
+}
+function calculateMechanicalVentilation(){
+ const g=geometryParams(),volume=greenhouseAirVolume(g.bays,g.bayWidth,g.length,g.height,g.ridge),ach=$("ventACH").value.trim();
+ const fanFlow=$("ventFanFlow").value.trim(),pressure=$("ventFanPressure").value.trim(),source=$("ventFanSource").value;
+ if(volume===null||ach===""||Number(ach)<=0){$("mechanicalVentilationOutput").innerHTML='<p class="status error">برای برآورد فن، ابتدا هندسه معتبر و ACH مثبت وارد کنید.</p>';return null}
+ const requiredFlow=volume*Number(ach),result=sizeMechanicalVentilation(requiredFlow,fanFlow,pressure,source,$("ventPadVelocity").value,$("ventPadWaterRate").value);
+ if(!result){$("mechanicalVentilationOutput").innerHTML='<p class="status error">دبی فن، فشار استاتیک کاری و منبع کاتالوگ را معتبر وارد کنید. برای پد نیز نرخ آب بدون سرعت پد پذیرفته نمی‌شود.</p>';return null}
+ const pad=result.padAreaM2===null?'سطح پد: نامشخص؛ سرعت عبور از پد ثبت نشده':('سطح خالص محاسباتی پد: <b>'+fmt(result.padAreaM2,2)+' m²</b>');
+ const water=result.waterCirculationLMin===null?'':'<p>دبی گردش آب محاسباتی: <b>'+fmt(result.waterCirculationLMin,2)+' L/min</b> (گردش، نه مصرف آب)</p>';
+ $("mechanicalVentilationOutput").innerHTML='<div class="result"><h4>برآورد مکانیکی مقدماتی</h4><p>دبی هدف: <b>'+fmt(result.requiredFlowM3h,1)+' m³/h</b></p><p>ظرفیت هر فن در فشار '+fmt(result.operatingStaticPressurePa,0)+' Pa: <b>'+fmt(result.fanFlowAtOperatingPressureM3h,1)+' m³/h</b></p><p>تعداد نظری فن: <b>'+result.fanCount+'</b></p><p>'+pad+'</p>'+water+'<p class="muted">منبع ثبت‌شده: '+esc(result.catalogSource)+'</p><p class="muted">تعداد فن، گردکردن دبی کل به ظرفیت هر فن است؛ افزونگی، افت عملکرد ناشی از نصب، توری، لوور، توزیع جریان و منحنی کامل سامانه باید جداگانه بررسی شوند. سطح پد و گردش آب نیز برآورد مقدماتی‌اند.</p></div>';
  return result;
 }
 function calculateEquipmentTakeoff(){
