@@ -1615,7 +1615,7 @@ function sizeMechanicalVentilation(requiredFlowM3h,fanFlowAtOperatingPressure,op
 }
 function sizeFilterBank(totalFlowM3h,filterRatedFlowM3h,cleanPressureDropBar,dirtyPressureDropBar,availablePressureDropBar){
  const q=Number(totalFlowM3h),rated=Number(filterRatedFlowM3h),clean=Number(cleanPressureDropBar),dirty=Number(dirtyPressureDropBar),available=availablePressureDropBar==null||String(availablePressureDropBar).trim()===""?null:Number(availablePressureDropBar);
- if(!Number.isFinite(q)||q<=0||!Number.isFinite(rated)||rated<=0||![clean,dirty].every(Number.isFinite)||clean<0||dirty<0||dirty<clean)return null;
+ if([totalFlowM3h,filterRatedFlowM3h,cleanPressureDropBar,dirtyPressureDropBar].some(v=>v==null||String(v).trim()==="")||!Number.isFinite(q)||q<=0||!Number.isFinite(rated)||rated<=0||![clean,dirty].every(Number.isFinite)||clean<0||dirty<0||dirty<clean)return null;
  if(available!==null&&(!Number.isFinite(available)||available<0))return null;
  const requiredUnits=Math.ceil(q/rated),flowPerUnitM3h=q/requiredUnits;
  return {totalFlowM3h:q,filterRatedFlowM3h:rated,requiredUnits,flowPerUnitM3h,cleanPressureDropBar:clean,dirtyPressureDropBar:dirty,availablePressureDropBar:available,cleanPressureMarginBar:available===null?null:available-clean,dirtyPressureMarginBar:available===null?null:available-dirty,cleanWithinBudget:available===null?null:clean<=available,dirtyWithinBudget:available===null?null:dirty<=available};
