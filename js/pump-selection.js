@@ -19,7 +19,7 @@ function interpolate(points,q){
  }
  return points[points.length-1].v;
 }
-function evaluatePumpOperatingPoint(pumpPoints,systemPoints,efficiencyPoints,npshrPoints){
+function evaluatePumpOperatingPoint(pumpPoints,systemPoints,efficiencyPoints,npshrPoints,waterDensityKgM3){
  const pump=validateCurve(pumpPoints,"pump"),system=validateCurve(systemPoints,"system");
  if(!pump.ok)return {ok:false,status:"منحنی پمپ نامعتبر",error:pump.error};
  if(!system.ok)return {ok:false,status:"منحنی سیستم نامعتبر",error:system.error};
@@ -44,8 +44,8 @@ function evaluatePumpOperatingPoint(pumpPoints,systemPoints,efficiencyPoints,nps
  const head=interpolate(pump.points,q),eta=efficiencyPoints?interpolate(efficiencyPoints,q):null,npshr=npshrPoints?interpolate(npshrPoints,q):null;
  if(efficiencyPoints&&eta===null)return {ok:false,status:"منحنی راندمان خارج از دامنه",error:"نقطه کار بیرون از محدوده منحنی راندمان است؛ راندمان برون‌یابی نشد."};
  if(npshrPoints&&npshr===null)return {ok:false,status:"منحنی NPSHr خارج از دامنه",error:"نقطه کار بیرون از محدوده منحنی NPSHr است؛ برون‌یابی نشد."};
- const hydraulicPowerKW=1000*9.80665*(q/3600)*head/1000;
- return {ok:true,status:"نقطه کار درون محدوده منحنی‌ها یافت شد",flowM3h:q,headM:head,systemHeadM:interpolate(system.points,q),efficiency:eta,npshrM:npshr,hydraulicPowerKW,shaftPowerKW:eta?hydraulicPowerKW/eta:null,pumpCurve:pump.points,systemCurve:system.points};
+ const density=Number(waterDensityKgM3),hydraulicPowerKW=Number.isFinite(density)&&density>0?density*9.80665*(q/3600)*head/1000:null;
+ return {ok:true,status:"نقطه کار درون محدوده منحنی‌ها یافت شد",flowM3h:q,headM:head,systemHeadM:interpolate(system.points,q),efficiency:eta,npshrM:npshr,hydraulicPowerKW,shaftPowerKW:eta&&hydraulicPowerKW!==null?hydraulicPowerKW/eta:null,pumpCurve:pump.points,systemCurve:system.points};
 }
 function buildSystemCurve(zoneModel,minHead,maxHead,samples,solver){
  const min=Number(minHead),max=Number(maxHead),n=Number(samples);
@@ -74,13 +74,14 @@ if(typeof document!=="undefined")document.addEventListener("DOMContentLoaded",fu
  '<label>منحنی پمپ (JSON؛ دبی m³/h و هد m)</label><textarea id="pumpCurveJson" rows="5" dir="ltr" spellcheck="false" placeholder=\'[{"q":0,"h":32},{"q":5,"h":29},{"q":10,"h":23},{"q":15,"h":14}]\'></textarea>'+
  '<div class="g2"><div><label>منحنی راندمان (اختیاری؛ eta بین ۰ و ۱)</label><textarea id="pumpEfficiencyJson" rows="3" dir="ltr" spellcheck="false" placeholder=\'[{"q":2,"eta":0.45},{"q":8,"eta":0.72},{"q":14,"eta":0.58}]\'></textarea></div><div><label>منحنی NPSHr (اختیاری؛ m)</label><textarea id="pumpNpshrJson" rows="3" dir="ltr" spellcheck="false" placeholder=\'[{"q":2,"npshr":1.2},{"q":8,"npshr":2.1},{"q":14,"npshr":3.8}]\'></textarea></div></div>'+
  '<label>سازنده، مدل پمپ و مرجع دقیق کاتالوگ</label><input id="pumpCatalogSource" placeholder="سازنده / مدل / شماره منحنی یا صفحه کاتالوگ">'+
+ '<label>چگالی آب (kg/m³؛ از دمای کار/داده معتبر)</label><input id="pumpWaterDensity" type="number" min="0.01" step=".1" placeholder="ورودی طراح؛ برای توان هیدرولیکی">'+
  '<div class="g3"><div><label>هد منبع حداقل (m)</label><input id="pumpSystemMinHead" type="number" min="0.01" step=".1" placeholder="هد پایین sweep"></div><div><label>هد منبع حداکثر (m)</label><input id="pumpSystemMaxHead" type="number" min="0.02" step=".1" placeholder="هد بالای sweep"></div><div><label>تعداد نمونه (۵ تا ۱۰۰)</label><input id="pumpSystemSamples" type="number" min="5" max="100" step="1" value="15"></div></div>'+
  '<div class="toolbar"><button type="button" id="pumpRunBtn">محاسبه منحنی سیستم و نقطه کار</button><button type="button" class="btn-soft" id="pumpCsvBtn">خروجی CSV منحنی‌ها</button></div><div id="pumpSelectionOutput"></div>'+
  '<div class="notice">این تحلیل به مدل هیدرولیکی زون خطی چندلتراله فعلی محدود است. هدر شاخه‌ای پیچیده، حلقه، افت فیلتر و شیرها و منحنی شبکه خارج از مدل لحاظ نمی‌شوند. NPSHr به‌تنهایی تأیید کاویتاسیون نیست؛ برای بررسی آن NPSHa معتبرِ مکش، تراز، فشار جو، دمای آب و افت خط مکش لازم است. توان محور فقط در صورت ورود منحنی راندمان گزارش می‌شود.</div>';
  hydro.appendChild(card);
  const $=id=>document.getElementById(id),saved=()=>{try{return typeof activeProject!=="undefined"?activeProject?.hydroponics?.input||{}:{}}catch(e){return {}}};
- const p=saved();for(const id of ["pumpCurveJson","pumpEfficiencyJson","pumpNpshrJson","pumpCatalogSource","pumpSystemMinHead","pumpSystemMaxHead","pumpSystemSamples"])if(p[id]!==undefined&&$(id))$(id).value=p[id];
- let last=null;
+ const p=saved();for(const id of ["pumpCurveJson","pumpEfficiencyJson","pumpNpshrJson","pumpCatalogSource","pumpWaterDensity","pumpSystemMinHead","pumpSystemMaxHead","pumpSystemSamples"])if(p[id]!==undefined&&$(id))$(id).value=p[id];
+ let last=null,lastSystemCurve=null;
  function run(){
   const out=$("pumpSelectionOutput"),source=$("pumpCatalogSource").value.trim();
   if(!source){out.innerHTML='<p class="status error">مرجع کاتالوگ سازنده الزامی است.</p>';return null}
@@ -92,16 +93,16 @@ if(typeof document!=="undefined")document.addEventListener("DOMContentLoaded",fu
   if(ve&&!ve.ok||vn&&!vn.ok){out.innerHTML='<p class="status error">'+(ve&&!ve.ok?ve.error:vn.error)+'</p>';return null}
   const sc=buildSystemCurve(zone,$("pumpSystemMinHead").value,$("pumpSystemMaxHead").value,$("pumpSystemSamples").value,root.solveDriplineZonePressure);
   if(!sc.ok){out.innerHTML='<p class="status error">'+sc.error+'</p>';return null}
-  last=evaluatePumpOperatingPoint(pump,sc.points,ve?.points||null,vn?.points||null);
+  lastSystemCurve=sc.points;last=evaluatePumpOperatingPoint(pump,sc.points,ve?.points||null,vn?.points||null,$("pumpWaterDensity").value);
   const fmt=n=>Number(n).toLocaleString("fa-IR",{maximumFractionDigits:3});
   const rows=sc.points.map(x=>'<tr><td>'+fmt(x.q)+'</td><td>'+fmt(x.h)+'</td></tr>').join("");
   if(!last.ok){out.innerHTML='<div class="result"><p class="status error">'+last.error+'</p><h4>منحنی سیستم محاسبه‌شده</h4><div class="tablewrap"><table><thead><tr><th>دبی (m³/h)</th><th>هد منبع (m)</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';return null}
   const optional=(last.efficiency===null?'راندمان: منحنی وارد نشده':('راندمان: '+fmt(last.efficiency*100)+'%'))+' · '+(last.npshrM===null?'NPSHr: منحنی وارد نشده':'NPSHr: '+fmt(last.npshrM)+' m');
-  out.innerHTML='<div class="result"><h4>نقطه کار محاسبه‌شده</h4><p><b>دبی: '+fmt(last.flowM3h)+' m³/h</b> · <b>هد: '+fmt(last.headM)+' m</b></p><p>'+optional+'</p><p>توان هیدرولیکی: '+fmt(last.hydraulicPowerKW)+' kW · توان محور: '+(last.shaftPowerKW===null?'نامشخص؛ منحنی راندمان وارد نشده':fmt(last.shaftPowerKW)+' kW')+'</p><p class="muted">مرجع: '+source.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</p><h4>منحنی سیستم</h4><div class="tablewrap"><table><thead><tr><th>دبی (m³/h)</th><th>هد منبع (m)</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
-  try{if(typeof activeProject!=="undefined"&&activeProject){activeProject.hydroponics=activeProject.hydroponics||{};activeProject.hydroponics.input=activeProject.hydroponics.input||{};for(const id of ["pumpCurveJson","pumpEfficiencyJson","pumpNpshrJson","pumpCatalogSource","pumpSystemMinHead","pumpSystemMaxHead","pumpSystemSamples"])activeProject.hydroponics.input[id]=$(id).value; if(typeof saveProject==="function")saveProject()}}catch(e){}
+  out.innerHTML='<div class="result"><h4>نقطه کار محاسبه‌شده</h4><p><b>دبی: '+fmt(last.flowM3h)+' m³/h</b> · <b>هد: '+fmt(last.headM)+' m</b></p><p>'+optional+'</p><p>توان هیدرولیکی: '+(last.hydraulicPowerKW===null?'نامشخص؛ چگالی آب وارد نشده':fmt(last.hydraulicPowerKW)+' kW')+' · توان محور: '+(last.shaftPowerKW===null?'نامشخص؛ چگالی آب یا منحنی راندمان وارد نشده':fmt(last.shaftPowerKW)+' kW')+'</p><p class="muted">مرجع: '+source.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</p><h4>منحنی سیستم</h4><div class="tablewrap"><table><thead><tr><th>دبی (m³/h)</th><th>هد منبع (m)</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+  try{if(typeof activeProject!=="undefined"&&activeProject){activeProject.hydroponics=activeProject.hydroponics||{};activeProject.hydroponics.input=activeProject.hydroponics.input||{};for(const id of ["pumpCurveJson","pumpEfficiencyJson","pumpNpshrJson","pumpCatalogSource","pumpWaterDensity","pumpSystemMinHead","pumpSystemMaxHead","pumpSystemSamples"])activeProject.hydroponics.input[id]=$(id).value; if(typeof saveProject==="function")saveProject()}}catch(e){}
   return last;
  }
  $("pumpRunBtn").addEventListener("click",run);
- $("pumpCsvBtn").addEventListener("click",()=>{if(!last||!last.systemCurve)return;const rows=[["Flow_m3h","SystemHead_m"],...last.systemCurve.map(p=>[p.q,p.h])];const csv="\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n");const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="SAHROUD_Pump_System_Curve.csv";a.click();URL.revokeObjectURL(url)});
+ $("pumpCsvBtn").addEventListener("click",()=>{if(!lastSystemCurve)return;const rows=[["Flow_m3h","SystemHead_m"],...lastSystemCurve.map(p=>[p.q,p.h])];const csv="\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n");const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="SAHROUD_Pump_System_Curve.csv";a.click();URL.revokeObjectURL(url)});
 });
 })(typeof globalThis!=="undefined"?globalThis:this);
