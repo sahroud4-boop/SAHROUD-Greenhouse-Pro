@@ -41,12 +41,16 @@ jobs:
           PY
           node --check /tmp/sahroud-inline.js
           node --check js/greenhouse-3d.js
+          node --check js/irrigation-network.js
 
       - name: Run frame solver numerical regression tests
         run: node tests/frame-solver.test.cjs
 
       - name: Run pump selection numerical regression tests
         run: node tests/pump-selection.test.cjs
+
+      - name: Run looped irrigation network numerical regression tests
+        run: node tests/irrigation-network.test.cjs
 
       - name: Run pump NPSHa numerical regression tests
         run: node tests/pump-npsh.test.cjs
