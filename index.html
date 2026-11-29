@@ -360,6 +360,12 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
  </div>
  <div class="toolbar"><button onclick="calculateBranchedWaterNetwork()">تحلیل مسیر بحرانی و متره لوله</button></div><div id="branchedWaterOutput"></div>
  <div class="notice">این ابزار شبکه درختی کامل، حلقه‌ها، تغییر تدریجی دبی در امتداد لوله، افت فشار فیلتر/شیرهای کنترلی، اختلاف واقعی شاخه‌ها یا توزیع فشار همه قطره‌چکان‌ها را حل نمی‌کند. دبی شاخه‌ها باید با دبی کل سازگار باشد. طول متره خط اصلی و شاخه‌ها جدا گزارش می‌شود؛ اتصالات و پرت فقط با متره مستقل افزوده شوند.</div>
+ <h4 style="margin-top:22px">حل‌گر شبکه درختی با شاخه‌های غیرهمسان</h4>
+ <p class="muted">برای هر قطعه، گره مبدأ/مقصد، طول، قطر داخلی واقعی، ضریب اصطکاک دارسی، مجموع K و افزایش تراز را وارد کنید. گره مصرف‌کننده و دبی و هد فشار موردنیاز نیز جدا ثبت می‌شود. ساختار باید یک درخت جهت‌دار از منبع باشد؛ حلقه، گره جداافتاده یا چند والد پذیرفته نمی‌شود.</p>
+ <label>تعریف شبکه (JSON)</label>
+ <textarea id="treeNetworkJson" rows="12" dir="ltr" style="text-align:left;font-family:monospace" spellcheck="false" placeholder='{"sourceNodeId":"S","availableSourceHeadM":0,"pipes":[{"id":"P1","from":"S","to":"A","lengthM":30,"diameterMm":50,"frictionFactor":0.025,"minorLossK":2,"elevationRiseM":0},{"id":"P2","from":"A","to":"T1","lengthM":20,"diameterMm":25,"frictionFactor":0.03,"minorLossK":3,"elevationRiseM":1}],"terminals":[{"nodeId":"T1","flowLMin":12,"requiredPressureHeadM":10}]}'></textarea>
+ <div class="toolbar"><button onclick="calculateIrrigationTree()">حل شبکه درختی و کنترل فشار</button><button class="btn-soft" onclick="loadTreeNetworkExample()">بارگذاری نمونه آموزشی</button></div><div id="treeNetworkOutput"></div>
+ <div class="notice">این حل‌گر فقط شبکه درختی با جریان پایا و دبی مصرف‌کننده‌های مشخص را تحلیل می‌کند. ضرایب f و K، قطر داخلی و ارتفاع باید از طراحی/کاتالوگ واقعی وارد شوند. شیرهای کنترل، فیلترها، افت وابسته به دبی قطره‌چکان، نشت، ضربه قوچ، حلقه‌ها و تحلیل گذرا مدل نشده‌اند؛ نتیجه، طراحی نهایی پمپ یا شبکه اجرایی نیست.</div>
  <h4 style="margin-top:18px">تخمین قطر داخلی بر مبنای سرعت طراحی ورودی</h4><div class="g2">
   <div><label>سرعت طراحی انتخابی (m/s)</label><input id="waterDesignVelocity" type="number" min="0" step=".01" placeholder="ورودی طراح"></div>
   <div><label>قطر داخلی محاسباتی (mm)</label><div id="waterDiameterOutput" class="result">پس از ورود دبی و سرعت محاسبه می‌شود.</div></div>
@@ -1692,6 +1698,71 @@ function sizeBranchedWaterPath(totalFlowLMin,branchCount,branchFlowLMin,mainDiam
  const hydraulicPowerKw=totalHeadM>0?1000*9.80665*q*totalHeadM/1000:null;
  return {totalFlowLMin:qTotal,branchCount:nBranches,branchFlowLMin:qBranch,distributedBranchFlowLMin:qBranch*nBranches,unallocatedFlowLMin:qTotal-qBranch*nBranches,main,branch,mainLossM,branchLossM,elevationDifferenceM:elevation,terminalPressureHeadM:hTerminal,totalHeadM,hydraulicPowerKw,shaftPowerKw:hydraulicPowerKw===null||eta===null?null:hydraulicPowerKw/eta,pumpEfficiency:eta,mainPipeTakeoffM:lMain,branchPipeTakeoffM:lBranch*nBranches,totalBranchPipeTakeoffM:lBranch*nBranches};
 }
+function solveIrrigationTreeNetwork(model){
+ if(!model||typeof model!=="object"||!Array.isArray(model.pipes)||!Array.isArray(model.terminals)||!model.pipes.length||!model.terminals.length)return null;
+ const root=String(model.sourceNodeId??"").trim(),available=model.availableSourceHeadM==null?0:Number(model.availableSourceHeadM);
+ if(!root||!Number.isFinite(available)||available<0)return null;
+ const nodes=new Set([root]),edges=new Map(),incoming=new Map(),pipeIds=new Set();
+ for(const p of model.pipes){
+  if(!p||typeof p!=="object")return null;
+  const id=String(p.id??"").trim(),from=String(p.from??"").trim(),to=String(p.to??"").trim();
+  const vals=[p.lengthM,p.diameterMm,p.frictionFactor,p.minorLossK,p.elevationRiseM??0].map(Number);
+  if(!id||!from||!to||from===to||pipeIds.has(id)||vals.some(x=>!Number.isFinite(x))||vals[0]<0||vals[1]<=0||vals[2]<0||vals[3]<0)return null;
+  if(to===root||incoming.has(to))return null;
+  pipeIds.add(id);nodes.add(from);nodes.add(to);incoming.set(to,id);
+  if(!edges.has(from))edges.set(from,[]);
+  edges.get(from).push({id,from,to,lengthM:vals[0],diameterMm:vals[1],frictionFactor:vals[2],minorLossK:vals[3],elevationRiseM:vals[4]});
+ }
+ if(incoming.has(root))return null;
+ const terminalMap=new Map();
+ for(const t of model.terminals){
+  const node=String(t?.nodeId??"").trim(),q=Number(t?.flowLMin),h=Number(t?.requiredPressureHeadM);
+  if(!node||!nodes.has(node)||!Number.isFinite(q)||q<=0||!Number.isFinite(h)||h<0||terminalMap.has(node))return null;
+  terminalMap.set(node,{nodeId:node,flowLMin:q,requiredPressureHeadM:h});
+ }
+ const visited=new Set(),active=new Set(),pipeResults=[],terminalResults=[];
+ const walk=(node,headLoss,elevation,path)=>{
+  if(active.has(node)||visited.has(node))return null;
+  active.add(node);visited.add(node);
+  let downstream=terminalMap.get(node)?.flowLMin||0;
+  for(const edge of edges.get(node)||[]){
+   const child=walk(edge.to,headLoss,elevation,path.concat(edge.id));
+   if(!child)return null;
+   const flow=child.flowLMin,q=flow/60000,d=edge.diameterMm/1000,area=Math.PI*d*d/4,v=q/area,vh=v*v/(2*9.80665);
+   const major=edge.frictionFactor*(edge.lengthM/d)*vh,minor=edge.minorLossK*vh,loss=major+minor;
+   pipeResults.push({...edge,flowLMin:flow,velocityMs:v,majorLossM:major,minorLossM:minor,totalLossM:loss});
+   downstream+=flow;
+   child.pathLossM+=loss;child.pathElevationM+=edge.elevationRiseM;
+   for(const tr of child.terminals){tr.pathLossM+=loss;tr.pathElevationM+=edge.elevationRiseM;tr.pathPipeIds.unshift(edge.id)}
+   terminalResults.push(...child.terminals);
+  }
+  const own=terminalMap.get(node);
+  const here=own?[{...own,pathLossM:headLoss,pathElevationM:elevation,pathPipeIds:path}]:[];
+  active.delete(node);
+  return {flowLMin:downstream,terminals:here};
+ };
+ const walkNode=(node)=>{
+  if(active.has(node)||visited.has(node))return null;
+  active.add(node);visited.add(node);
+  let flow=terminalMap.get(node)?.flowLMin||0,terms=[];
+  if(terminalMap.has(node))terms.push({...terminalMap.get(node),pathLossM:0,pathElevationM:0,pathPipeIds:[]});
+  for(const edge of edges.get(node)||[]){
+   const child=walkNode(edge.to);if(!child)return null;
+   const q=child.flowLMin/60000,d=edge.diameterMm/1000,v=q/(Math.PI*d*d/4),vh=v*v/(2*9.80665);
+   const major=edge.frictionFactor*(edge.lengthM/d)*vh,minor=edge.minorLossK*vh,loss=major+minor;
+   pipeResults.push({...edge,flowLMin:child.flowLMin,velocityMs:v,majorLossM:major,minorLossM:minor,totalLossM:loss});
+   flow+=child.flowLMin;
+   for(const t of child.terminals)terms.push({...t,pathLossM:t.pathLossM+loss,pathElevationM:t.pathElevationM+edge.elevationRiseM,pathPipeIds:[edge.id,...t.pathPipeIds]});
+  }
+  active.delete(node);return {flowLMin:flow,terminals:terms};
+ };
+ const solved=walkNode(root);
+ if(!solved||visited.size!==nodes.size||solved.terminals.length!==terminalMap.size||solved.flowLMin<=0)return null;
+ const terminals=solved.terminals.map(t=>({...t,requiredSourceHeadM:t.pathLossM+t.pathElevationM+t.requiredPressureHeadM,residualPressureHeadM:available-t.pathLossM-t.pathElevationM}));
+ const critical=[...terminals].sort((a,b)=>b.requiredSourceHeadM-a.requiredSourceHeadM)[0];
+ const requiredHead=critical.requiredSourceHeadM,additionalPumpHead=Math.max(0,requiredHead-available),hydraulicPowerKw=additionalPumpHead>0?1000*9.80665*(solved.flowLMin/60000)*additionalPumpHead/1000:0;
+ return {sourceNodeId:root,totalFlowLMin:solved.flowLMin,availableSourceHeadM:available,requiredSourceHeadM:requiredHead,additionalPumpHeadM:additionalPumpHead,criticalTerminalNodeId:critical.nodeId,hydraulicPowerKw,pipeResults:pipeResults.sort((a,b)=>a.id.localeCompare(b.id)),terminals};
+}
 function sizeWaterTank(consumptionLPerHour,autonomyHours,deadVolumeL,freeboardL,emergencyReserveL){
  const v=[consumptionLPerHour,autonomyHours,deadVolumeL,freeboardL,emergencyReserveL].map(x=>x==null||String(x).trim()===""?null:Number(x));
  if(v.some(x=>x===null||!Number.isFinite(x)||x<0)||v[0]<=0||v[1]<=0)return null;
@@ -2153,7 +2224,7 @@ function shouldRestoreManualFootingCount(record,automaticCount){
  const saved=record?.input?.fndFootingCount;
  return saved!==undefined&&saved!==null&&String(saved).trim()!==""&&Number.isFinite(Number(saved))&&Number(saved)!==Number(automaticCount);
 }
-function newModel(){return {schemaVersion:"3.59.0",id:uid(),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),meta:{name:"",client:"",city:climateProfile?.city?.name||"شاهرود",country:climateProfile?.city?.country||"ایران",type:"چنددهانه",crop:""},geometry:{},climate:null,climateProfile:cloneClimateProfile(climateProfile),hydroponics:{},materials:{profiles:[],covering:[],equipment:[]},pricing:{},results:{},notes:""}}
+function newModel(){return {schemaVersion:"3.60.0",id:uid(),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),meta:{name:"",client:"",city:climateProfile?.city?.name||"شاهرود",country:climateProfile?.city?.country||"ایران",type:"چنددهانه",crop:""},geometry:{},climate:null,climateProfile:cloneClimateProfile(climateProfile),hydroponics:{},materials:{profiles:[],covering:[],equipment:[]},pricing:{},results:{},notes:""}}
 function collectModel(){
  const p=activeProject||newModel();p.schemaVersion="3.59.0";p.climateProfile=cloneClimateProfile(climateProfile);p.meta={name:$("metaName").value||$("project").value,client:$("metaClient").value,city:$("metaCity").value,country:$("metaCountry").value,type:$("metaType").value,crop:$("metaCrop").value};
  p.notes=$("metaNotes").value;p.openingSchedule=openingScheduleFromInputs();p.geometry={...geomResult,bracingBays:getSelectedBracingBays()};p.hydroponics={input:hydroInput(),last:hydroResult,waterQuality:Object.fromEntries(["waterQualityRawEC","waterQualityRawPH","waterQualityHardness","waterQualityTDS","waterQualityRawTemp","waterQualityRawDate","waterQualityRawSource","waterQualityNutrientEC","waterQualityNutrientPH","waterQualityDrainEC","waterQualityDrainPH","waterQualityNutrientDate","waterQualityNotes"].map(id=>[id,$(id)?.value??""]))};calculateSupplementaryTakeoff();calculateFoundationTakeoff();p.results={...(p.results||{}),ventilationInput:{ach:$("ventACH")?.value??"",velocity:$("ventVelocity")?.value??"",fanFlow:$("ventFanFlow")?.value??"",fanPressure:$("ventFanPressure")?.value??"",fanSource:$("ventFanSource")?.value??"",padVelocity:$("ventPadVelocity")?.value??"",padWaterRate:$("ventPadWaterRate")?.value??""},bracingBays:getSelectedBracingBays(),equipmentTakeoff:{input:equipmentInputs(),result:equipmentTakeoffLast},fabTakeoff:{input:fabInputs(),result:fabTakeoffLast},executionCosts:{input:executionCostInputs()},accessoryTakeoff:{input:accessoryTakeoffInputs(),result:accessoryTakeoffLast},foundationTakeoff:{manualFootingCount:$("fndFootingCount")?.dataset.manual==="1",input:foundationTakeoffInputs(),result:foundationTakeoffLast},structural:structuralLast,beam:beamLast,frameModel:$("frameModel").value,frameAnalysis:frameAnalysisLast,longTrussModel:$("longTrussModel").value,longTrussInput:{profile:$("longTrussProfile").value,groupProfiles:{columns:$("longTrussColumnProfile").value,rafters:$("longTrussRafterProfile").value,longitudinal:$("longTrussLongProfile").value,braces:$("longTrussBraceProfile").value,ties:$("longTrussTieProfile").value},area:num("longTrussA"),E:num("longTrussE"),Fy:num("longTrussFy"),force:num("longTrussForce")},longTrussAnalysis:longTrussAnalysisLast};return p;
@@ -2474,6 +2545,16 @@ function calculateBranchedWaterNetwork(){
  if(!r){$("branchedWaterOutput").innerHTML='<p class="status error">ورودی‌ها نامعتبرند؛ تعداد شاخه باید صحیح و مثبت، دبی‌ها و قطرها مثبت، افت‌ها و طول‌ها نامنفی و مجموع دبی شاخه‌ها حداکثر برابر دبی خط اصلی باشد.</p>';return null}
  const fmtSeg=x=>'<tr><td>سرعت جریان</td><td>'+fmt(x.velocityMs,3)+' m/s</td></tr><tr><td>افت اصطکاکی مستقیم</td><td>'+fmt(x.majorLossM,3)+' m</td></tr><tr><td>افت موضعی</td><td>'+fmt(x.minorLossM,3)+' m</td></tr>';
  $("branchedWaterOutput").innerHTML='<div class="result"><h4>خط اصلی (دبی کل)</h4><table><tbody>'+fmtSeg(r.main)+'</tbody></table><h4>شاخه بحرانی (دبی هر شاخه)</h4><table><tbody>'+fmtSeg(r.branch)+'</tbody></table><h4>جمع مسیر و متره</h4><table><tbody><tr><td>افت کل خط اصلی</td><td>'+fmt(r.mainLossM,3)+' m</td></tr><tr><td>افت کل شاخه</td><td>'+fmt(r.branchLossM,3)+' m</td></tr><tr><td>اختلاف ارتفاع</td><td>'+fmt(r.elevationDifferenceM,3)+' m</td></tr><tr><td>هد فشار لازم مصرف‌کننده</td><td>'+fmt(r.terminalPressureHeadM,3)+' m</td></tr><tr><td><b>هد موردنیاز مسیر بحرانی</b></td><td><b>'+fmt(r.totalHeadM,3)+' m</b></td></tr><tr><td>توان هیدرولیکی</td><td>'+(r.hydraulicPowerKw===null?"هد محاسباتی غیرمثبت؛ توان پمپاژ گزارش نمی‌شود":fmt(r.hydraulicPowerKw,4)+" kW")+'</td></tr><tr><td>توان محور با بازده واردشده</td><td>'+(r.shaftPowerKw===null?"قابل محاسبه نیست":fmt(r.shaftPowerKw,4)+" kW")+'</td></tr><tr><td>طول متره خط اصلی</td><td>'+fmt(r.mainPipeTakeoffM,2)+' m</td></tr><tr><td>طول متره کل شاخه‌ها</td><td>'+fmt(r.totalBranchPipeTakeoffM,2)+' m</td></tr><tr><td>طول کل لوله</td><td><b>'+fmt(r.mainPipeTakeoffM+r.totalBranchPipeTakeoffM,2)+' m</b></td></tr><tr><td>دبی تخصیص‌نیافته</td><td>'+fmt(r.unallocatedFlowLMin,2)+' L/min</td></tr></tbody></table></div>';
+ return r;
+}
+function loadTreeNetworkExample(){ $("treeNetworkJson").value=JSON.stringify({sourceNodeId:"S",availableSourceHeadM:0,pipes:[{id:"P-main",from:"S",to:"J",lengthM:30,diameterMm:50,frictionFactor:.025,minorLossK:2,elevationRiseM:0},{id:"P-east",from:"J",to:"E",lengthM:18,diameterMm:32,frictionFactor:.03,minorLossK:3,elevationRiseM:1.2},{id:"P-west",from:"J",to:"W",lengthM:24,diameterMm:25,frictionFactor:.03,minorLossK:4,elevationRiseM:.5}],terminals:[{nodeId:"E",flowLMin:18,requiredPressureHeadM:10},{nodeId:"W",flowLMin:12,requiredPressureHeadM:12}]},null,2); }
+function calculateIrrigationTree(){
+ let model;try{model=JSON.parse($("treeNetworkJson").value)}catch(e){$("treeNetworkOutput").innerHTML='<p class="status error">ساختار JSON معتبر نیست: '+esc(e.message)+'</p>';return null}
+ const r=solveIrrigationTreeNetwork(model);
+ if(!r){$("treeNetworkOutput").innerHTML='<p class="status error">شبکه نامعتبر است: شناسه‌ها، پیوستگی درخت، یکتایی والدها، نبود حلقه، قطرها، f و K و داده مصرف‌کننده‌ها را بررسی کنید.</p>';return null}
+ const pipeRows=r.pipeResults.map(p=>'<tr><td>'+esc(p.id)+'</td><td>'+esc(p.from)+' → '+esc(p.to)+'</td><td>'+fmt(p.flowLMin,2)+'</td><td>'+fmt(p.velocityMs,3)+'</td><td>'+fmt(p.majorLossM,3)+'</td><td>'+fmt(p.minorLossM,3)+'</td><td>'+fmt(p.lengthM,2)+'</td></tr>').join("");
+ const terminalRows=r.terminals.map(t=>'<tr><td>'+esc(t.nodeId)+'</td><td>'+fmt(t.flowLMin,2)+'</td><td>'+fmt(t.pathLossM,3)+'</td><td>'+fmt(t.pathElevationM,3)+'</td><td>'+fmt(t.requiredPressureHeadM,2)+'</td><td>'+fmt(t.residualPressureHeadM,3)+'</td><td>'+fmt(t.requiredSourceHeadM,3)+'</td></tr>').join("");
+ $("treeNetworkOutput").innerHTML='<div class="result"><h4>نتیجه شبکه درختی</h4><p>دبی کل تجمیعی: <b>'+fmt(r.totalFlowLMin,2)+' L/min</b> · گره بحرانی: <b>'+esc(r.criticalTerminalNodeId)+'</b></p><p>هد لازم در مبدأ: <b>'+fmt(r.requiredSourceHeadM,3)+' m</b> · هد افزوده موردنیاز پمپ نسبت به هد موجود: <b>'+fmt(r.additionalPumpHeadM,3)+' m</b></p><p>توان هیدرولیکی بر مبنای هد افزوده: '+fmt(r.hydraulicPowerKw,4)+' kW</p><h4>قطعات لوله</h4><div class="tablewrap"><table><thead><tr><th>شناسه</th><th>مسیر</th><th>دبی L/min</th><th>سرعت m/s</th><th>افت عمده m</th><th>افت موضعی m</th><th>طول m</th></tr></thead><tbody>'+pipeRows+'</tbody></table></div><h4>فشار مصرف‌کننده‌ها</h4><div class="tablewrap"><table><thead><tr><th>گره</th><th>دبی L/min</th><th>افت مسیر m</th><th>افزایش تراز m</th><th>هد لازم m</th><th>هد باقیمانده m</th><th>هد لازم منبع m</th></tr></thead><tbody>'+terminalRows+'</tbody></table></div></div>';
  return r;
 }
 function calculateWaterTank(){
