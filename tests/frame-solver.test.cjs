@@ -46,6 +46,8 @@ const code = names.map(name => extractFunction(scriptMatch[1], name)).join("\n")
   "\nglobalThis.api = { analyzeFrame2D, frameElasticExtremeFiberStress, frameAxialForceScreen, frameSectionDemandScreen, frameSectionPropertiesForAxis, frameEulerBucklingForAxis, frameEulerBucklingMinimum, validateSectionProfileData, calculateIdealizedISection, buildFabItemsFromGeometry, fabricationMemberWeight, resolveColumnEmbedment, greenhouseCoverSurfaceBreakdown, greenhouseOpeningSchedule, greenhouseAirVolume, calculateVentilationDemand, sizeMechanicalVentilation, requiredPipeInnerDiameterMm, sizeWaterDistribution, sizeWaterTank, hydroponicDrainageBalance, sizeFilterBank, calculateIrrigationZoneFlow, calculateFertigationInjection, sizeBranchedWaterPath, solveIrrigationTreeNetwork, calculateIrrigationTreeTakeoff };";
 const context = vm.createContext({});
 vm.runInContext(code, context, { timeout: 5000 });
+const driplineSource = fs.readFileSync(path.join(__dirname, "..", "js", "dripline-pressure.js"), "utf8");
+vm.runInContext(driplineSource, context, { timeout: 5000 });
 const buildFabItemsFromGeometry = context.api.buildFabItemsFromGeometry;
 const fabricationMemberWeight = context.api.fabricationMemberWeight;
 const resolveColumnEmbedment = context.api.resolveColumnEmbedment;
@@ -606,3 +608,27 @@ assert.equal(treeTakeoff({pipes:[{id:"x",lengthM:2,diameterMm:20,unitPricePerM:-
 console.log("PASS: irrigation pipe diameter takeoff, explicit fittings schedule, optional pricing");
 assert.equal(takeoff.pipes.find(p=>p.internalDiameterMm===25).cost,null,"unpriced pipe length does not inherit another segment price");
 assert.equal(takeoff.pipes.find(p=>p.internalDiameterMm===25).unpricedLengthM,24,"unpriced pipe length remains visible");
+
+const dripline=context.solveDriplinePressureProfile;
+const drip=dripline(6,1,16,.025,.2,12,2,10,.5,0,5,15);
+assert.ok(drip,"valid dripline inputs solve");
+assert.equal(drip.lengthM,5,"lateral length uses emitter intervals");
+assert.equal(drip.emitters.length,6,"one result per emitter");
+assert.ok(drip.emitters[0].pressureHeadM>drip.emitters[5].pressureHeadM,"pressure falls along level lateral");
+assert.ok(drip.emitters[0].flowLph>drip.emitters[5].flowLph,"emitter flow responds to local pressure");
+assert.ok(drip.segmentFlowsLph[0]>drip.segmentFlowsLph[4],"upstream segment carries accumulated downstream flow");
+assert.ok(drip.flowUniformityRatio>0&&drip.flowUniformityRatio<=1,"flow ratio remains bounded");
+assert.ok(dripline(6,1,16,.025,.2,12,2,10,.5,3).minPressureHeadM<drip.minPressureHeadM,"uphill elevation reduces pressure");
+assert.ok(dripline(6,1,16,.025,.2,12,2,10,.5,-3).minPressureHeadM>drip.minPressureHeadM,"downhill elevation increases pressure");
+assert.equal(dripline(6,1,16,.025,.2,12,2,10,.5,0,13,15).allEmittersWithinCatalogPressureRange,false,"catalog pressure range is checked");
+assert.equal(dripline(6,1,16,.025,.2,12,2,10,.5,0,5,null),null,"pressure limits must be paired");
+assert.equal(dripline(1,1,16,.025,.2,12,2,10,.5,0),null,"single emitter is rejected");
+assert.equal(dripline(6,0,16,.025,.2,12,2,10,.5,0),null,"zero spacing rejected");
+assert.equal(dripline(6,1,0,.025,.2,12,2,10,.5,0),null,"zero diameter rejected");
+assert.equal(dripline(6,1,16,-.01,.2,12,2,10,.5,0),null,"negative friction rejected");
+assert.equal(dripline(6,1,16,.025,.2,0,2,10,.5,0),null,"zero inlet pressure rejected");
+assert.equal(dripline(6,1,16,.025,.2,12,2,0,.5,0),null,"zero reference pressure rejected");
+assert.equal(dripline(6,1,16,.025,.2,12,2,10,-.1,0),null,"negative exponent rejected");
+assert.equal(dripline(6,1,16,.025,.2,12,2,10,.5,0,16,10),null,"reversed pressure range rejected");
+assert.equal(dripline(6,1,16,.025,.2,12,2,10,.5,100),null,"nonpositive local pressure rejected");
+console.log("PASS: pressure-dependent dripline, segment flow, elevation and catalog limit tests");
