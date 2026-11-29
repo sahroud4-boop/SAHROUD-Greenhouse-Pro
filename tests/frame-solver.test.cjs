@@ -41,9 +41,9 @@ function extractFunction(source, name) {
   throw new Error("unterminated function: " + name);
 }
 
-const names = ["frame2DStiffness", "frame2DTransform", "matVec", "transpose", "matMul", "solveLinearSystem", "analyzeFrame2D", "frameElasticExtremeFiberStress", "frameAxialForceScreen", "frameSectionDemandScreen", "frameSectionPropertiesForAxis", "frameEulerBucklingForAxis", "frameEulerBucklingMinimum", "validateSectionProfileData", "calculateIdealizedISection", "buildFabItemsFromGeometry", "fabricationMemberWeight", "resolveColumnEmbedment", "greenhouseCoverSurfaceBreakdown", "greenhouseOpeningSchedule", "greenhouseAirVolume", "calculateVentilationDemand"];
+const names = ["frame2DStiffness", "frame2DTransform", "matVec", "transpose", "matMul", "solveLinearSystem", "analyzeFrame2D", "frameElasticExtremeFiberStress", "frameAxialForceScreen", "frameSectionDemandScreen", "frameSectionPropertiesForAxis", "frameEulerBucklingForAxis", "frameEulerBucklingMinimum", "validateSectionProfileData", "calculateIdealizedISection", "buildFabItemsFromGeometry", "fabricationMemberWeight", "resolveColumnEmbedment", "greenhouseCoverSurfaceBreakdown", "greenhouseOpeningSchedule", "greenhouseAirVolume", "calculateVentilationDemand", "sizeMechanicalVentilation"];
 const code = names.map(name => extractFunction(scriptMatch[1], name)).join("\n") +
-  "\nglobalThis.api = { analyzeFrame2D, frameElasticExtremeFiberStress, frameAxialForceScreen, frameSectionDemandScreen, frameSectionPropertiesForAxis, frameEulerBucklingForAxis, frameEulerBucklingMinimum, validateSectionProfileData, calculateIdealizedISection, buildFabItemsFromGeometry, fabricationMemberWeight, resolveColumnEmbedment, greenhouseCoverSurfaceBreakdown, greenhouseOpeningSchedule, greenhouseAirVolume, calculateVentilationDemand };";
+  "\nglobalThis.api = { analyzeFrame2D, frameElasticExtremeFiberStress, frameAxialForceScreen, frameSectionDemandScreen, frameSectionPropertiesForAxis, frameEulerBucklingForAxis, frameEulerBucklingMinimum, validateSectionProfileData, calculateIdealizedISection, buildFabItemsFromGeometry, fabricationMemberWeight, resolveColumnEmbedment, greenhouseCoverSurfaceBreakdown, greenhouseOpeningSchedule, greenhouseAirVolume, calculateVentilationDemand, sizeMechanicalVentilation };";
 const context = vm.createContext({});
 vm.runInContext(code, context, { timeout: 5000 });
 const buildFabItemsFromGeometry = context.api.buildFabItemsFromGeometry;
@@ -53,6 +53,16 @@ const coverBreakdown = context.api.greenhouseCoverSurfaceBreakdown;
 const openingSchedule = context.api.greenhouseOpeningSchedule;
 const airVolume = context.api.greenhouseAirVolume;
 const ventilationDemand = context.api.calculateVentilationDemand;
+const mechanicalVentilation = context.api.sizeMechanicalVentilation;
+const mechanicalResult = mechanicalVentilation(24000, 8000, 150, "Catalog model X, page 4", 1.2, 2.5);
+assert.equal(mechanicalResult.fanCount, 3, "fan count uses rated flow at operating static pressure");
+assert.equal(mechanicalResult.padAreaM2, (24000 / 3600) / 1.2, "pad area uses airflow divided by face velocity");
+assert.equal(mechanicalResult.waterCirculationLMin, mechanicalResult.padAreaM2 * 2.5, "pad recirculation flow uses entered catalogue rate");
+assert.equal(mechanicalVentilation(24000, 8000, 150, "", 1.2, 2.5), null, "catalogue source is required");
+assert.equal(mechanicalVentilation(24000, 8000, -1, "Catalog", 1.2, ""), null, "negative static pressure is rejected");
+assert.equal(mechanicalVentilation(24000, 8000, 150, "Catalog", 0, ""), null, "zero pad face velocity is rejected");
+assert.equal(mechanicalVentilation(24000, 8000, 150, "Catalog", "", 2.5), null, "water circulation rate requires pad velocity");
+
 assert.equal(airVolume(2, 8, 30, 4, 2), 30 * (2 * 8 * 4 + .5 * 2 * 8 * 2), "air volume includes rectangular and roof-gable prism");
 const ventDemand = ventilationDemand(1000, 20, 1.5);
 assert.equal(ventDemand.flowM3h, 20000, "target airflow is volume times air changes per hour");
