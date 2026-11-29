@@ -41,14 +41,23 @@ function extractFunction(source, name) {
   throw new Error("unterminated function: " + name);
 }
 
-const names = ["frame2DStiffness", "frame2DTransform", "matVec", "transpose", "matMul", "solveLinearSystem", "analyzeFrame2D", "frameElasticExtremeFiberStress", "frameAxialForceScreen", "frameSectionDemandScreen", "frameSectionPropertiesForAxis", "frameEulerBucklingForAxis", "frameEulerBucklingMinimum", "validateSectionProfileData", "calculateIdealizedISection", "buildFabItemsFromGeometry", "fabricationMemberWeight", "resolveColumnEmbedment"];
+const names = ["frame2DStiffness", "frame2DTransform", "matVec", "transpose", "matMul", "solveLinearSystem", "analyzeFrame2D", "frameElasticExtremeFiberStress", "frameAxialForceScreen", "frameSectionDemandScreen", "frameSectionPropertiesForAxis", "frameEulerBucklingForAxis", "frameEulerBucklingMinimum", "validateSectionProfileData", "calculateIdealizedISection", "buildFabItemsFromGeometry", "fabricationMemberWeight", "resolveColumnEmbedment", "greenhouseCoverSurfaceBreakdown"];
 const code = names.map(name => extractFunction(scriptMatch[1], name)).join("\n") +
-  "\nglobalThis.api = { analyzeFrame2D, frameElasticExtremeFiberStress, frameAxialForceScreen, frameSectionDemandScreen, frameSectionPropertiesForAxis, frameEulerBucklingForAxis, frameEulerBucklingMinimum, validateSectionProfileData, calculateIdealizedISection, buildFabItemsFromGeometry, fabricationMemberWeight, resolveColumnEmbedment };";
+  "\nglobalThis.api = { analyzeFrame2D, frameElasticExtremeFiberStress, frameAxialForceScreen, frameSectionDemandScreen, frameSectionPropertiesForAxis, frameEulerBucklingForAxis, frameEulerBucklingMinimum, validateSectionProfileData, calculateIdealizedISection, buildFabItemsFromGeometry, fabricationMemberWeight, resolveColumnEmbedment, greenhouseCoverSurfaceBreakdown };";
 const context = vm.createContext({});
 vm.runInContext(code, context, { timeout: 5000 });
 const buildFabItemsFromGeometry = context.api.buildFabItemsFromGeometry;
 const fabricationMemberWeight = context.api.fabricationMemberWeight;
 const resolveColumnEmbedment = context.api.resolveColumnEmbedment;
+const coverBreakdown = context.api.greenhouseCoverSurfaceBreakdown;
+const coverAreas = coverBreakdown(2, 8, 30, 4, 2);
+assert.equal(coverAreas.roof, 2 * 2 * Math.hypot(4, 2) * 30, "roof cover uses actual sloped length across every span");
+assert.equal(coverAreas.sideWalls, 2 * 30 * 4, "longitudinal side walls are calculated independently");
+assert.equal(coverAreas.endRectangles, 2 * 16 * 4, "both rectangular end walls are itemized");
+assert.equal(coverAreas.gableTriangles, 2 * 16 * 2, "both triangular gables are itemized across spans");
+assert.equal(coverAreas.gross, coverAreas.roof + coverAreas.sideWalls + coverAreas.endRectangles + coverAreas.gableTriangles, "gross envelope is the sum of disjoint surface groups");
+assert.equal(coverBreakdown(0, 8, 30, 4, 2), null, "invalid greenhouse geometry is rejected for cover takeoff");
+
 const fabSourceMembers = [
   { key: "columns", profile: "IPE-TEST", count: 12, unitLength: 5.15, massPerM: 15.8 },
   { key: "rafters", profile: "RHS-TEST", count: 24, unitLength: 6.2, massPerM: 22.4 },
