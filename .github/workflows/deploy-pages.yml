@@ -45,6 +45,9 @@ jobs:
       - name: Run frame solver numerical regression tests
         run: node tests/frame-solver.test.cjs
 
+      - name: Run pump selection numerical regression tests
+        run: node tests/pump-selection.test.cjs
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
         with:
