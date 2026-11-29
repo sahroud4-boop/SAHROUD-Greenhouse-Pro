@@ -327,6 +327,33 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
  <div class="card"><h3>بررسی مقدماتی هیدرولیک</h3><div class="g3">
   <div><label>هد استاتیک و موردنیاز (m)</label><input id="hHead" type="number" min="0" step=".1" value="8"></div><div><label>بازده کل پمپ (0 تا 1)</label><input id="hEfficiency" type="number" min=".01" max="1" step=".01" value=".6"></div><div><label>ضریب اصطکاک دارسی (f)</label><input id="hFriction" type="number" min=".001" max="1" step=".001" value=".025"></div>
  </div><button onclick="calculateHydraulics()">محاسبه مقدماتی هد و توان</button><div id="hydraulicResults"></div><div class="notice">این محاسبه افت اصطکاکی مستقیم تقریبی است و در این نسخه افت موضعی، شبکه شاخه‌ای، تغییر دبی در طول مسیر و منحنی واقعی پمپ به‌طور کامل مدل نشده‌اند. انتخاب نهایی پمپ باید با منحنی سازنده انجام شود.</div></div>
+ <div class="card"><h3>طراحی مقدماتی شبکه آب، لوله و مخزن</h3>
+ <p class="muted">این محاسبه برای یک مسیر معادل با دبی ثابت است. دبی طراحی باید برای همان مدار مشخص وارد شود؛ گردش آب پد تبخیری و آبیاری هیدروپونیک را بدون بررسی هم‌زمانی مصرف با هم جمع نکنید. قطر محاسبه‌شده، قطر داخلی است و به‌تنهایی سایز اسمی لوله را تعیین نمی‌کند.</p>
+ <h4>مسیر لوله و نقطه کار مقدماتی پمپ</h4><div class="g3">
+  <div><label>دبی مدار (L/min)</label><input id="waterFlow" type="number" min="0" step=".1" placeholder="دبی همان مدار"></div>
+  <div><label>قطر داخلی واقعی لوله (mm)</label><input id="waterDiameter" type="number" min="0" step=".1" placeholder="از دیتاشیت لوله"></div>
+  <div><label>طول مسیر معادل مستقیم (m)</label><input id="waterLength" type="number" min="0" step=".1" placeholder="طول مسیر"></div>
+  <div><label>ضریب اصطکاک دارسی f</label><input id="waterFriction" type="number" min="0" step=".001" placeholder="مستند به جنس/رژیم جریان"></div>
+  <div><label>مجموع ضریب افت موضعی K</label><input id="waterMinorK" type="number" min="0" step=".1" placeholder="از اتصالات و شیرآلات"></div>
+  <div><label>ارتفاع استاتیک (m)</label><input id="waterStaticHead" type="number" min="0" step=".1" placeholder="اختلاف تراز"></div>
+  <div><label>هد فشار لازم در مصرف‌کننده (m)</label><input id="waterTerminalHead" type="number" min="0" step=".1" placeholder="طبق تجهیز"></div>
+  <div><label>بازده کل پمپ (0 تا 1، اختیاری)</label><input id="waterEfficiency" type="number" min=".01" max="1" step=".01" placeholder="از منحنی/دیتاشیت"></div>
+ </div>
+ <div class="toolbar"><button onclick="calculateWaterNetwork()">محاسبه سرعت، افت و هد کل</button></div><div id="waterNetworkOutput"></div>
+ <h4 style="margin-top:18px">تخمین قطر داخلی بر مبنای سرعت طراحی ورودی</h4><div class="g2">
+  <div><label>سرعت طراحی انتخابی (m/s)</label><input id="waterDesignVelocity" type="number" min="0" step=".01" placeholder="ورودی طراح"></div>
+  <div><label>قطر داخلی محاسباتی (mm)</label><div id="waterDiameterOutput" class="result">پس از ورود دبی و سرعت محاسبه می‌شود.</div></div>
+ </div>
+ <h4 style="margin-top:18px">ظرفیت مخزن با تفکیک حجم‌ها</h4><p class="muted">مصرف ساعتی و زمان خودمختاری را برای همان منبع/مدار وارد کنید. حجم مرده، فضای خالی و ذخیره اضطراری جداگانه به ظرفیت اسمی افزوده می‌شوند؛ حجم مفید عملیاتی برابر مصرف در زمان خودمختاری است.</p>
+ <div class="g3">
+  <div><label>مصرف طراحی (L/h)</label><input id="waterConsumption" type="number" min="0" step=".1" placeholder="برآورد مستند مصرف"></div>
+  <div><label>زمان خودمختاری (h)</label><input id="waterAutonomy" type="number" min="0" step=".1" placeholder="ساعت"></div>
+  <div><label>حجم مرده (L)</label><input id="waterDead" type="number" min="0" step=".1" placeholder="ورودی مخزن"></div>
+  <div><label>فضای خالی بالای آب (L)</label><input id="waterFreeboard" type="number" min="0" step=".1" placeholder="ورودی هندسی"></div>
+  <div><label>ذخیره اضطراری (L)</label><input id="waterReserve" type="number" min="0" step=".1" placeholder="معیار بهره‌بردار"></div>
+ </div><div class="toolbar"><button onclick="calculateWaterTank()">محاسبه حجم مفید و ظرفیت اسمی</button></div><div id="waterTankOutput"></div>
+ <div class="notice">خروجی هد و توان، محاسبه مقدماتی مسیر معادل است و جایگزین تحلیل شبکه شاخه‌ای، افت فیلتر در حالت کثیف، شیرهای کنترلی، تغییر دبی، ضربه قوچ یا تطبیق منحنی پمپ و سامانه نیست. انتخاب پمپ فقط با نقطه کار روی منحنی سازنده و کنترل NPSH انجام شود. کیفیت آب (EC، pH، سختی و TDS) باید از آزمایش معتبر و حدود مجاز محصول/تجهیز ارزیابی شود؛ این نسخه برای آن حدود فرضی تعیین نمی‌کند.</div>
+ </div>
 </section>
 
 <!-- STRUCTURE -->
@@ -1535,6 +1562,28 @@ function sizeMechanicalVentilation(requiredFlowM3h,fanFlowAtOperatingPressure,op
  }else if(waterText!=="")return null;
  return {requiredFlowM3h:q,fanFlowAtOperatingPressureM3h:fan,operatingStaticPressurePa:pressure,fanCount:Math.ceil(q/fan),catalogSource:source,padAreaM2,waterCirculationLMin};
 }
+function requiredPipeInnerDiameterMm(flowLMin,designVelocityMs){
+ const q=Number(flowLMin),v=Number(designVelocityMs);
+ if(!Number.isFinite(q)||q<=0||!Number.isFinite(v)||v<=0)return null;
+ return Math.sqrt((4*(q/60000))/(Math.PI*v))*1000;
+}
+function sizeWaterDistribution(flowLMin,diameterInnerMm,lengthM,frictionFactor,minorLossK,staticHeadM,terminalPressureHeadM,pumpEfficiency){
+ const values=[flowLMin,diameterInnerMm,lengthM,frictionFactor,minorLossK,staticHeadM,terminalPressureHeadM].map(Number);
+ const [qLMin,dMm,L,f,K,z,hTerminal]=values,eta=pumpEfficiency==null||String(pumpEfficiency).trim()===""?null:Number(pumpEfficiency);
+ if(values.some(x=>!Number.isFinite(x))||qLMin<=0||dMm<=0||L<0||f<0||K<0||z<0||hTerminal<0)return null;
+ if(eta!==null&&(!Number.isFinite(eta)||eta<=0||eta>1))return null;
+ const q=qLMin/60000,d=dMm/1000,area=Math.PI*d*d/4,velocity=q/area,g=9.80665;
+ const velocityHead=velocity*velocity/(2*g),majorLoss=f*(L/d)*velocityHead,minorLoss=K*velocityHead;
+ const totalHead=z+majorLoss+minorLoss+hTerminal;
+ const hydraulicPowerKw=1000*g*q*totalHead/1000;
+ return {flowLMin:qLMin,flowM3s:q,innerDiameterMm:dMm,velocityMs:velocity,lengthM:L,frictionFactor:f,minorLossK:K,staticHeadM:z,terminalPressureHeadM:hTerminal,majorLossM:majorLoss,minorLossM:minorLoss,totalHeadM:totalHead,hydraulicPowerKw,shaftPowerKw:eta===null?null:hydraulicPowerKw/eta,pumpEfficiency:eta};
+}
+function sizeWaterTank(consumptionLPerHour,autonomyHours,deadVolumeL,freeboardL,emergencyReserveL){
+ const v=[consumptionLPerHour,autonomyHours,deadVolumeL,freeboardL,emergencyReserveL].map(x=>x==null||String(x).trim()===""?null:Number(x));
+ if(v.some(x=>x===null||!Number.isFinite(x)||x<0)||v[0]<=0||v[1]<=0)return null;
+ const [rate,hours,dead,freeboard,reserve]=v,usefulVolumeL=rate*hours,nominalCapacityL=usefulVolumeL+dead+freeboard+reserve;
+ return {consumptionLPerHour:rate,autonomyHours:hours,usefulVolumeL,deadVolumeL:dead,freeboardL:freeboard,emergencyReserveL:reserve,nominalCapacityL};
+}
 function greenhouseOpeningSchedule(doorCount,doorWidth,doorHeight,sideCount,sideLength,sideHeight,roofCount,roofLength,roofWidth){
  const groups=[[doorCount,doorWidth,doorHeight],[sideCount,sideLength,sideHeight],[roofCount,roofLength,roofWidth]];
  const areas=groups.map(g=>{
@@ -2263,7 +2312,7 @@ function showSavedClimate(){if(!activeProject?.climate){status("climateStatus","
 
 /* Hydroponic quantity takeoff and simplified hydraulics */
 let hydroResult=null;
-function hydroInput(){const ids=["hRows","hChannels","hLength","hSupport","hDiameter","hFlow","hMainLength","hBranchLength","hTank","hElbows","hTees","hValves","hFilters","hChannelPrice","hPipePrice"];return Object.fromEntries(ids.map(id=>[id,num(id)]))}
+function hydroInput(){const ids=["hRows","hChannels","hLength","hSupport","hDiameter","hFlow","hMainLength","hBranchLength","hTank","hElbows","hTees","hValves","hFilters","hChannelPrice","hPipePrice","waterFlow","waterDiameter","waterLength","waterFriction","waterMinorK","waterStaticHead","waterTerminalHead","waterEfficiency","waterDesignVelocity","waterConsumption","waterAutonomy","waterDead","waterFreeboard","waterReserve"];return Object.fromEntries(ids.map(id=>[id,num(id)]))}
 function calculateHydro(){
  const v=hydroInput();if(!(v.hRows>0&&v.hChannels>0&&v.hLength>0&&v.hSupport>0&&v.hDiameter>0)){status("hydroStatus","تعداد ردیف، کانال، طول، فاصله پایه و قطر باید مثبت باشند.",true);return}
  const channels=v.hRows*v.hChannels,channelLength=channels*v.hLength,supports=channels*(Math.ceil(v.hLength/v.hSupport)+1),pipeLength=v.hMainLength+v.hBranchLength;
@@ -2273,6 +2322,19 @@ function calculateHydro(){
 }
 function renderHydro(r){$("hydroResults").innerHTML=`<div class="result"><h4>جدول متره سامانه</h4><table><thead><tr><th>شرح</th><th>مقدار</th><th>واحد</th></tr></thead><tbody>
 <tr><td>تعداد کل کانال</td><td>${fmt(r.channels,0)}</td><td>عدد</td></tr><tr><td>طول کل کانال</td><td>${fmt(r.channelLength)}</td><td>m</td></tr><tr><td>پایه نگهدارنده تخمینی</td><td>${fmt(r.supports,0)}</td><td>عدد</td></tr><tr><td>طول لوله اصلی و فرعی</td><td>${fmt(r.pipeLength)}</td><td>m</td></tr><tr><td>زانو / سه‌راهی / شیر</td><td>${fmt(r.elbows,0)} / ${fmt(r.tees,0)} / ${fmt(r.valves,0)}</td><td>عدد</td></tr><tr><td>فیلتر</td><td>${fmt(r.filters,0)}</td><td>عدد</td></tr><tr><td>مخزن</td><td>${fmt(r.tankVolume,0)}</td><td>لیتر</td></tr><tr><td>هزینه کانال</td><td>${r.channelCost===null?"قیمت وارد نشده":fmt(r.channelCost,0)}</td><td>تومان</td></tr><tr><td>هزینه لوله</td><td>${r.pipeCost===null?"قیمت وارد نشده":fmt(r.pipeCost,0)}</td><td>تومان</td></tr></tbody></table></div>`}
+function calculateWaterNetwork(){
+ const get=id=>$(id)?.value??"",result=sizeWaterDistribution(get("waterFlow"),get("waterDiameter"),get("waterLength"),get("waterFriction"),get("waterMinorK"),get("waterStaticHead"),get("waterTerminalHead"),get("waterEfficiency"));
+ if(!result){$("waterNetworkOutput").innerHTML='<p class="status error">همه ورودی‌های مسیر را معتبر وارد کنید؛ دبی و قطر باید مثبت و سایر مقادیر نامنفی باشند.</p>';return null}
+ const eta=result.pumpEfficiency===null?"ثبت نشده":fmt(result.pumpEfficiency,3),shaft=result.shaftPowerKw===null?"نیازمند بازده پمپ":fmt(result.shaftPowerKw,3)+" kW";
+ $("waterNetworkOutput").innerHTML='<div class="result"><table><tbody><tr><td>سرعت جریان</td><td>'+fmt(result.velocityMs,3)+' m/s</td></tr><tr><td>افت اصطکاکی مستقیم</td><td>'+fmt(result.majorLossM,3)+' m</td></tr><tr><td>افت موضعی</td><td>'+fmt(result.minorLossM,3)+' m</td></tr><tr><td>هد کل موردنیاز مقدماتی</td><td><b>'+fmt(result.totalHeadM,3)+' m</b></td></tr><tr><td>توان هیدرولیکی</td><td>'+fmt(result.hydraulicPowerKw,3)+' kW</td></tr><tr><td>بازده واردشده / توان محور</td><td>'+eta+' / '+shaft+'</td></tr></tbody></table><p class="muted">برای انتخاب پمپ، نقطه دبی و هد باید روی منحنی واقعی سازنده بررسی شود.</p></div>';
+ return result;
+}
+function calculateWaterTank(){
+ const get=id=>$(id)?.value??"",r=sizeWaterTank(get("waterConsumption"),get("waterAutonomy"),get("waterDead"),get("waterFreeboard"),get("waterReserve"));
+ if(!r){$("waterTankOutput").innerHTML='<p class="status error">مصرف و زمان خودمختاری باید مثبت و همه حجم‌های تکمیلی نامنفی و ثبت‌شده باشند.</p>';return null}
+ $("waterTankOutput").innerHTML='<div class="result"><table><tbody><tr><td>حجم مفید عملیاتی</td><td>'+fmt(r.usefulVolumeL,1)+' L</td></tr><tr><td>حجم مرده</td><td>'+fmt(r.deadVolumeL,1)+' L</td></tr><tr><td>فضای خالی</td><td>'+fmt(r.freeboardL,1)+' L</td></tr><tr><td>ذخیره اضطراری</td><td>'+fmt(r.emergencyReserveL,1)+' L</td></tr><tr><td><b>ظرفیت اسمی موردنیاز</b></td><td><b>'+fmt(r.nominalCapacityL,1)+' L</b></td></tr></tbody></table></div>';
+ return r;
+}
 function calculateHydraulics(){
  const Q=num("hFlow"),D=num("hDiameter"),L=num("hMainLength"),H=num("hHead"),eta=num("hEfficiency"),f=num("hFriction");
  if(!(Q>0&&D>0&&L>=0&&H>=0&&eta>0&&eta<=1&&f>0)){ $("hydraulicResults").textContent="ورودی‌های هیدرولیک معتبر نیستند.";return}

@@ -41,9 +41,9 @@ function extractFunction(source, name) {
   throw new Error("unterminated function: " + name);
 }
 
-const names = ["frame2DStiffness", "frame2DTransform", "matVec", "transpose", "matMul", "solveLinearSystem", "analyzeFrame2D", "frameElasticExtremeFiberStress", "frameAxialForceScreen", "frameSectionDemandScreen", "frameSectionPropertiesForAxis", "frameEulerBucklingForAxis", "frameEulerBucklingMinimum", "validateSectionProfileData", "calculateIdealizedISection", "buildFabItemsFromGeometry", "fabricationMemberWeight", "resolveColumnEmbedment", "greenhouseCoverSurfaceBreakdown", "greenhouseOpeningSchedule", "greenhouseAirVolume", "calculateVentilationDemand", "sizeMechanicalVentilation"];
+const names = ["frame2DStiffness", "frame2DTransform", "matVec", "transpose", "matMul", "solveLinearSystem", "analyzeFrame2D", "frameElasticExtremeFiberStress", "frameAxialForceScreen", "frameSectionDemandScreen", "frameSectionPropertiesForAxis", "frameEulerBucklingForAxis", "frameEulerBucklingMinimum", "validateSectionProfileData", "calculateIdealizedISection", "buildFabItemsFromGeometry", "fabricationMemberWeight", "resolveColumnEmbedment", "greenhouseCoverSurfaceBreakdown", "greenhouseOpeningSchedule", "greenhouseAirVolume", "calculateVentilationDemand", "sizeMechanicalVentilation", "requiredPipeInnerDiameterMm", "sizeWaterDistribution", "sizeWaterTank"];
 const code = names.map(name => extractFunction(scriptMatch[1], name)).join("\n") +
-  "\nglobalThis.api = { analyzeFrame2D, frameElasticExtremeFiberStress, frameAxialForceScreen, frameSectionDemandScreen, frameSectionPropertiesForAxis, frameEulerBucklingForAxis, frameEulerBucklingMinimum, validateSectionProfileData, calculateIdealizedISection, buildFabItemsFromGeometry, fabricationMemberWeight, resolveColumnEmbedment, greenhouseCoverSurfaceBreakdown, greenhouseOpeningSchedule, greenhouseAirVolume, calculateVentilationDemand, sizeMechanicalVentilation };";
+  "\nglobalThis.api = { analyzeFrame2D, frameElasticExtremeFiberStress, frameAxialForceScreen, frameSectionDemandScreen, frameSectionPropertiesForAxis, frameEulerBucklingForAxis, frameEulerBucklingMinimum, validateSectionProfileData, calculateIdealizedISection, buildFabItemsFromGeometry, fabricationMemberWeight, resolveColumnEmbedment, greenhouseCoverSurfaceBreakdown, greenhouseOpeningSchedule, greenhouseAirVolume, calculateVentilationDemand, sizeMechanicalVentilation, requiredPipeInnerDiameterMm, sizeWaterDistribution, sizeWaterTank };";
 const context = vm.createContext({});
 vm.runInContext(code, context, { timeout: 5000 });
 const buildFabItemsFromGeometry = context.api.buildFabItemsFromGeometry;
@@ -488,3 +488,29 @@ assert.ok(idealizedI(300, 150, 160, 12).error,
 assert.ok(idealizedI("x", 150, 8, 12).error,
   "non-numeric geometry must be rejected");
 console.log("PASS: idealized sharp-corner I-section geometric properties and invalid-dimension rejection");
+
+const pipeDiameter = context.api.requiredPipeInnerDiameterMm;
+const waterNetwork = context.api.sizeWaterDistribution;
+const waterTank = context.api.sizeWaterTank;
+near(pipeDiameter(60, 1.5), Math.sqrt((4*.001)/(Math.PI*1.5))*1000, 1e-10,
+  "pipe diameter helper returns required internal diameter from flow and design velocity");
+assert.equal(pipeDiameter(0, 1), null, "zero design flow is rejected for pipe sizing");
+assert.equal(pipeDiameter(10, 0), null, "zero design velocity is rejected for pipe sizing");
+const waterPath = waterNetwork(60, 50, 30, .025, 8, 4, 3, .7);
+assert.ok(waterPath, "valid equivalent water path calculates");
+const expectedVelocity = (60/60000)/(Math.PI*.05*.05/4);
+const expectedVelocityHead = expectedVelocity**2/(2*9.80665);
+near(waterPath.velocityMs, expectedVelocity, 1e-12, "water velocity uses actual internal diameter");
+near(waterPath.majorLossM, .025*(30/.05)*expectedVelocityHead, 1e-12, "Darcy-Weisbach straight-pipe loss");
+near(waterPath.minorLossM, 8*expectedVelocityHead, 1e-12, "minor losses use entered aggregate K");
+near(waterPath.totalHeadM, 4+3+waterPath.majorLossM+waterPath.minorLossM, 1e-12, "total head sums static, terminal, major and minor terms");
+near(waterPath.shaftPowerKw, waterPath.hydraulicPowerKw/.7, 1e-12, "shaft power uses entered pump efficiency");
+assert.equal(waterNetwork(60, 0, 30, .025, 8, 4, 3, .7), null, "zero internal diameter is rejected");
+assert.equal(waterNetwork(60, 50, -1, .025, 8, 4, 3, .7), null, "negative pipe length is rejected");
+assert.equal(waterNetwork(60, 50, 30, .025, 8, 4, 3, 1.2), null, "pump efficiency above one is rejected");
+const tank = waterTank(120, 10, 100, 80, 200);
+assert.equal(tank.usefulVolumeL, 1200, "tank useful volume follows consumption times autonomy");
+assert.equal(tank.nominalCapacityL, 1580, "nominal tank capacity includes dead volume, freeboard and reserve");
+assert.equal(waterTank(0, 10, 100, 80, 200), null, "zero water consumption is rejected");
+assert.equal(waterTank(120, 10, "", 80, 200), null, "tank sizing requires explicit dead-volume input");
+console.log("PASS: water-network hydraulics, internal pipe sizing, and separated useful/nominal tank capacity");
