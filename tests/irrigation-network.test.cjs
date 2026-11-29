@@ -44,5 +44,37 @@ const indexHtml=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
 assert.ok(indexHtml.includes('id="loopNetworkJson"'),"looped network editor is present");
 assert.ok(indexHtml.includes('loopNetworkJson:$("loopNetworkJson")?.value??""'),"looped network JSON is stored in project input");
 assert.ok(indexHtml.includes('function calculateLoopNetwork()'),"looped network calculation action is wired");
+assert.ok(indexHtml.includes("loadLoopNetworkEmitterExample"),"pressure-dependent emitter example is available in the UI");
 assert.ok(indexHtml.includes('<script src="js/irrigation-network.js"></script>'),"looped network solver module is loaded");
+// Pressure-dependent emitter model: q = q_nom * (P/P_nom)^x for each emitter.
+const pressureModel={
+ sourceNodeId:"S",sourceHydraulicGradeHeadM:25,
+ nodes:[{id:"S",elevationM:0},{id:"T",elevationM:0}],
+ pipes:[{id:"ST",from:"S",to:"T",lengthM:20,diameterMm:25,frictionFactor:.03,minorLossK:1}],
+ terminals:[{nodeId:"T",emitterCount:10,nominalFlowLph:10,nominalPressureHeadM:10,pressureExponent:.5,requiredPressureHeadM:8}]
+};
+const terminalLaw=solver.terminalDemandAtHead({mode:"pressure-dependent",emitterCount:10,nominalFlowLph:10,nominalPressureHeadM:10,pressureExponent:.5},10);
+const derivativeStep=1e-4;
+const lawPlus=solver.terminalDemandAtHead({mode:"pressure-dependent",emitterCount:10,nominalFlowLph:10,nominalPressureHeadM:10,pressureExponent:.5},10+derivativeStep);
+const lawMinus=solver.terminalDemandAtHead({mode:"pressure-dependent",emitterCount:10,nominalFlowLph:10,nominalPressureHeadM:10,pressureExponent:.5},10-derivativeStep);
+assert.ok(Math.abs(terminalLaw.derivativeM3sPerM-(lawPlus.flowM3s-lawMinus.flowM3s)/(2*derivativeStep))<1e-10,"emitter Jacobian derivative matches finite-difference derivative in m3/s per metre");
+const pressureResult=solver.solveLoopedIrrigationNetwork(pressureModel);
+assert.equal(pressureResult.ok,true,pressureResult.error);
+const emitterTerminal=pressureResult.terminals[0];
+const expectedLph=10*10*Math.pow(emitterTerminal.pressureHeadM/10,.5);
+assert.ok(Math.abs(emitterTerminal.flowLMin*60-expectedLph)<1e-7,"emitter flow follows catalog pressure law at solved pressure");
+assert.ok(emitterTerminal.flowLMin>0);
+assert.ok(Math.abs(pressureResult.sourceFlowLMin-emitterTerminal.flowLMin)<1e-3,"source mass balance includes pressure-dependent emitter flow");
+const higherPressureModel={...pressureModel,sourceHydraulicGradeHeadM:35};
+const higherPressure=solver.solveLoopedIrrigationNetwork(higherPressureModel);
+assert.equal(higherPressure.ok,true,higherPressure.error);
+assert.ok(higherPressure.terminals[0].flowLMin>emitterTerminal.flowLMin,"emitter flow increases when available pressure increases");
+const fixedFlowModel={...pressureModel,terminals:[{nodeId:"T",flowLMin:1.5,requiredPressureHeadM:8}]};
+const fixedFlow=solver.solveLoopedIrrigationNetwork(fixedFlowModel);
+assert.equal(fixedFlow.ok,true,fixedFlow.error);
+assert.ok(Math.abs(fixedFlow.terminals[0].flowLMin-1.5)<1e-8,"legacy fixed-flow terminals remain supported");
+const partialEmitter={...pressureModel,terminals:[{nodeId:"T",emitterCount:10,nominalFlowLph:10,requiredPressureHeadM:8}]};
+assert.equal(solver.solveLoopedIrrigationNetwork(partialEmitter).ok,false,"partial emitter specification is rejected");
+const invalidExponent={...pressureModel,terminals:[{...pressureModel.terminals[0],pressureExponent:0}]};
+assert.equal(solver.solveLoopedIrrigationNetwork(invalidExponent).ok,false,"nonpositive emitter pressure exponent is rejected");
 console.log("PASS: looped irrigation network mass balance, energy balance, pressure and validation tests");
