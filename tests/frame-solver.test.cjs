@@ -41,11 +41,32 @@ function extractFunction(source, name) {
   throw new Error("unterminated function: " + name);
 }
 
-const names = ["frame2DStiffness", "frame2DTransform", "matVec", "transpose", "matMul", "solveLinearSystem", "analyzeFrame2D", "frameElasticExtremeFiberStress", "frameAxialForceScreen", "frameSectionDemandScreen", "frameSectionPropertiesForAxis", "frameEulerBucklingForAxis", "frameEulerBucklingMinimum", "validateSectionProfileData", "calculateIdealizedISection"];
+const names = ["frame2DStiffness", "frame2DTransform", "matVec", "transpose", "matMul", "solveLinearSystem", "analyzeFrame2D", "frameElasticExtremeFiberStress", "frameAxialForceScreen", "frameSectionDemandScreen", "frameSectionPropertiesForAxis", "frameEulerBucklingForAxis", "frameEulerBucklingMinimum", "validateSectionProfileData", "calculateIdealizedISection", "buildFabItemsFromGeometry"];
 const code = names.map(name => extractFunction(scriptMatch[1], name)).join("\n") +
   "\nglobalThis.api = { analyzeFrame2D, frameElasticExtremeFiberStress, frameAxialForceScreen, frameSectionDemandScreen, frameSectionPropertiesForAxis, frameEulerBucklingForAxis, frameEulerBucklingMinimum, validateSectionProfileData, calculateIdealizedISection };";
 const context = vm.createContext({});
 vm.runInContext(code, context, { timeout: 5000 });
+const buildFabItemsFromGeometry = context.api.buildFabItemsFromGeometry;
+const fabSourceMembers = [
+  { key: "columns", profile: "IPE-TEST", count: 12, unitLength: 5.15 },
+  { key: "rafters", profile: "RHS-TEST", count: 24, unitLength: 6.2 },
+  { key: "eaves", profile: "IPE-EDGE", count: 2, unitLength: 20 },
+  { key: "ridges", profile: "", count: 1, unitLength: 20 },
+  { key: "purlins", profile: "Z-TEST", count: 2, unitLength: 20 },
+  { key: "braces", profile: "مهاربند", count: 8, unitLength: 4 },
+  { key: "columns", profile: "INVALID", count: 0, unitLength: 5 }
+];
+const importedFab = buildFabItemsFromGeometry(fabSourceMembers);
+assert.equal(importedFab.length, 4, "only the five supported member groups with valid profile, count and length transfer; blank profiles and braces are excluded");
+assert.deepEqual(importedFab.map(x => x.sourceKey), ["columns", "rafters", "eaves", "purlins"]);
+assert.equal(importedFab[0].pieces, "12");
+assert.equal(importedFab[0].cutLength, "5.15");
+assert.equal(importedFab[0].stockLength, "", "stock length must remain unset rather than guessed");
+assert.equal(importedFab[0].stockRate, "", "purchase rate must remain unset rather than guessed");
+assert.equal(importedFab[0].source, "geometry", "transferred rows are marked so repeat transfers can replace only generated rows");
+assert.equal(buildFabItemsFromGeometry(null).length, 0, "missing geometry data safely yields no transfer rows");
+console.log("PASS: geometry-to-fabrication transfer eligibility and no-guessed-purchase-data regression");
+
 const analyze = context.api.analyzeFrame2D;
 const stressScreen = context.api.frameElasticExtremeFiberStress;
 const axialScreen = context.api.frameAxialForceScreen;
