@@ -82,7 +82,7 @@ function validateLoopNetwork(model){
    return {ok:false,error:"شناسه/اتصال/ابعاد لوله نامعتبر است؛ طول و f و K نامنفی و قطر داخلی مثبت باشند."};
   const d=diameter/1000,A=Math.PI*d*d/4,coefficient=friction*(length/d)+K,R=coefficient/(2*G*A*A);
   if(!(Number.isFinite(R)&&R>0))return {ok:false,error:"مقاومت هیدرولیکی لوله "+id+" صفر یا نامعتبر است؛ طول، f و K را از داده واقعی بررسی کنید."};
-  const equipmentResult=validatePipeEquipment(p.equipment,id);if(!equipmentResult.ok)return equipmentResult;
+  const equipmentResult=validatePipeEquipment(p.equipment,id,model.waterDensityKgM3);if(!equipmentResult.ok)return equipmentResult;
   const edge={id,from,to,lengthM:length,diameterMm:diameter,frictionFactor:friction,minorLossK:K,R,areaM2:A,equipment:equipmentResult.items,waterDensityKgM3:equipmentResult.waterDensityKgM3};
   pipes.push(edge);pipeIds.add(id);adj.get(from).push(to);adj.get(to).push(from);
  }
