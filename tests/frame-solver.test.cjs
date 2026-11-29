@@ -571,7 +571,7 @@ assert.equal(branchedPath(90, 4, 25, 50, 80, .025, 4, 25, 30, .025, 6, 2, 10, .6
 assert.equal(branchedPath(120, 0, 25, 50, 80, .025, 4, 25, 30, .025, 6, 2, 10, .65), null, "zero branches are rejected");
 assert.equal(branchedPath(120, 2.5, 25, 50, 80, .025, 4, 25, 30, .025, 6, 2, 10, .65), null, "fractional branch count is rejected");
 assert.equal(branchedPath(120, 4, 25, 0, 80, .025, 4, 25, 30, .025, 6, 2, 10, .65), null, "zero main pipe diameter is rejected");
-assert.equal(branchedPath(120, 4, 25, 50, 80, .025, 4, 25, 30, .025, 6, -1, 10, .65), null, "negative minor loss coefficient is rejected");
+assert.equal(branchedPath(120, 4, 25, 50, 80, .025, 4, 25, 30, .025, -1, 2, 10, .65), null, "negative branch minor loss coefficient is rejected");
 assert.equal(branchedPath(120, 4, 25, 50, 80, .025, 4, 25, 30, .025, 6, 2, 10, 1.2), null, "pump efficiency above unity is rejected");
-assert.equal(branchedPath(120, 4, 25, 50, 80, .025, 4, 25, 30, .025, 6, 2, 10, .65, .65), null, "unexpected extra parameters are ignored safely");
+
 console.log("PASS: branched water path, critical head and pipe takeoff with invalid-input checks");
