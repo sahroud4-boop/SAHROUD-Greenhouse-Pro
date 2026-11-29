@@ -78,7 +78,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
  <div class="card">
   <h3>لیست برش پروفیل‌ها</h3>
   <p class="muted">برای هر ردیف، تعداد قطعه، طول برش و طول شاخه قابل تهیه را از نقشه و موجودی تأمین‌کننده وارد کنید. تعداد شاخه بر مبنای تقسیم ساده کل طول محاسبه می‌شود و بهینه‌سازی چیدمان برش/ته‌مانده انجام نمی‌شود؛ بنابراین خروجی، برآورد اولیه خرید است نه لیست برش بهینه.</p>
-  <div class="toolbar"><button onclick="addFabRow()">افزودن ردیف پروفیل</button><button class="btn-soft" onclick="calculateFabTakeoff()">محاسبه متره ساخت</button><button class="btn-soft" onclick="exportFabCSV()">خروجی CSV متره ساخت</button><button class="btn-soft" onclick="runFabSelfTest()">آزمون فرمول‌ها</button></div>
+  <div class="toolbar"><button onclick="addFabRow()">افزودن ردیف پروفیل</button><button class="btn-soft" onclick="transferGeometryToFab()">انتقال اعضای متره‌شده</button><button class="btn-soft" onclick="calculateFabTakeoff()">محاسبه متره ساخت</button><button class="btn-soft" onclick="exportFabCSV()">خروجی CSV متره ساخت</button><button class="btn-soft" onclick="runFabSelfTest()">آزمون فرمول‌ها</button></div>
   <div class="tablewrap"><table><thead><tr><th>نام/کد پروفیل</th><th>تعداد قطعه</th><th>طول برش (m)</th><th>طول شاخه خرید (m)</th><th>نرخ هر شاخه (تومان)</th><th></th></tr></thead><tbody id="fabRows"></tbody></table></div>
   <div id="fabOutput"></div><div class="status" id="fabStatus"></div>
  </div>
@@ -1976,6 +1976,21 @@ function runEquipmentSelfTest(){const saved=equipmentItems;equipmentItems=[{name
 /* Detailed fabrication takeoff: user-entered cutting and finishing data */
 const fabFieldIds=["fabWeldLength","fabWeldRate","fabPaintArea","fabPaintCoats","fabPaintCoverage","fabPaintRate","fabPaintWaste"];
 let fabItems=[{profile:"",pieces:"",cutLength:"",stockLength:"",stockRate:""}],fabTakeoffLast=null;
+function buildFabItemsFromGeometry(members){
+ const eligible=new Set(["columns","rafters","eaves","ridges","purlins"]);
+ return (Array.isArray(members)?members:[]).filter(m=>eligible.has(m.key)&&String(m.profile||"").trim()&&Number.isInteger(m.count)&&m.count>0&&Number.isFinite(m.unitLength)&&m.unitLength>0).map(m=>({profile:String(m.profile).trim(),pieces:String(m.count),cutLength:String(Number(m.unitLength.toFixed(4))),stockLength:"",stockRate:"",source:"geometry",sourceKey:m.key}));
+}
+function transferGeometryToFab(){
+ const result=calculateGeometry();
+ if(!result||!Array.isArray(result.members)){status("fabStatus","ابتدا هندسه معتبر پروژه را محاسبه کنید.",true);return null}
+ const imported=buildFabItemsFromGeometry(result.members);
+ if(!imported.length){status("fabStatus","هیچ عضو دارای مقطع مشخص و طول معتبر برای انتقال وجود ندارد؛ ابتدا مقاطع اعضا را در صفحه هندسه تعیین کنید.",true);return null}
+ fabItems=[...fabItems.filter(x=>x.source!=="geometry"),...imported];
+ renderFabRows();calculateFabTakeoff();
+ const skipped=result.members.filter(m=>!["columns","rafters","eaves","ridges","purlins"].includes(m.key)||!String(m.profile||"").trim()).map(m=>m.name);
+ status("fabStatus",imported.length+" گروه عضو از متره هندسی منتقل شد. طول شاخه خرید و نرخ شاخه عمداً خالی مانده‌اند تا از اطلاعات واقعی تأمین‌کننده تکمیل شوند."+(skipped.length?" گروه‌های فاقد مقطع/غیرقابل انتقال: "+skipped.join("، "):""));
+ return imported;
+}
 function addFabRow(item={profile:"",pieces:"",cutLength:"",stockLength:"",stockRate:""}){fabItems.push({...item});renderFabRows()}
 function removeFabRow(index){if(fabItems.length>1)fabItems.splice(index,1);renderFabRows()}
 function renderFabRows(){
