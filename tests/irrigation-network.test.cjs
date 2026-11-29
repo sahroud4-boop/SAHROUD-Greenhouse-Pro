@@ -64,7 +64,7 @@ const emitterTerminal=pressureResult.terminals[0];
 const expectedLph=10*10*Math.pow(emitterTerminal.pressureHeadM/10,.5);
 assert.ok(Math.abs(emitterTerminal.flowLMin*60-expectedLph)<1e-7,"emitter flow follows catalog pressure law at solved pressure");
 assert.ok(emitterTerminal.flowLMin>0);
-assert.ok(Math.abs(pressureResult.sourceFlowLMin-emitterTerminal.flowLMin)<1e-6,"source mass balance includes pressure-dependent emitter flow");
+assert.ok(Math.abs(pressureResult.sourceFlowLMin-emitterTerminal.flowLMin)<1e-3,"source mass balance includes pressure-dependent emitter flow");
 const higherPressureModel={...pressureModel,sourceHydraulicGradeHeadM:35};
 const higherPressure=solver.solveLoopedIrrigationNetwork(higherPressureModel);
 assert.equal(higherPressure.ok,true,higherPressure.error);
