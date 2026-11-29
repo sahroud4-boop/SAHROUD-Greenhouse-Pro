@@ -340,6 +340,26 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
   <div><label>بازده کل پمپ (0 تا 1، اختیاری)</label><input id="waterEfficiency" type="number" min=".01" max="1" step=".01" placeholder="از منحنی/دیتاشیت"></div>
  </div>
  <div class="toolbar"><button onclick="calculateWaterNetwork()">محاسبه سرعت، افت و هد کل</button></div><div id="waterNetworkOutput"></div>
+ <h4 style="margin-top:22px">تحلیل مسیر شاخه‌ای: خط اصلی و شاخه بحرانی</h4>
+ <p class="muted">مدل یک خط اصلی با دبی کل و چند شاخه هم‌ارز را بررسی می‌کند. برای هر شاخه، دبی و طول شاخه بحرانی وارد شود. افت خط اصلی با کل دبی و افت شاخه با دبی هر شاخه محاسبه می‌شود؛ مسیرهای واقعی با قطر، طول، اتصالات یا ارتفاع متفاوت باید جداگانه بررسی شوند.</p>
+ <div class="g3">
+ <div><label>دبی کل خط اصلی (L/min)</label><input id="branchTotalFlow" type="number" min="0" step=".1" placeholder="جمع دبی مصرف‌کننده‌های هم‌زمان"></div>
+ <div><label>تعداد شاخه‌های هم‌ارز</label><input id="branchCount" type="number" min="1" step="1" placeholder="تعداد شاخه فعال"></div>
+ <div><label>دبی هر شاخه (L/min)</label><input id="branchFlow" type="number" min="0" step=".1" placeholder="دبی شاخه بحرانی"></div>
+ <div><label>قطر داخلی خط اصلی (mm)</label><input id="branchMainDiameter" type="number" min="0" step=".1" placeholder="دیتاشیت لوله"></div>
+ <div><label>طول خط اصلی (m)</label><input id="branchMainLength" type="number" min="0" step=".1" placeholder="طول واقعی مسیر"></div>
+ <div><label>ضریب اصطکاک خط اصلی f</label><input id="branchMainFriction" type="number" min="0" step=".001" placeholder="دارسی-ویسباخ"></div>
+ <div><label>مجموع K خط اصلی</label><input id="branchMainK" type="number" min="0" step=".1" placeholder="اتصالات و شیرها"></div>
+ <div><label>قطر داخلی شاخه (mm)</label><input id="branchLateralDiameter" type="number" min="0" step=".1" placeholder="دیتاشیت لوله"></div>
+ <div><label>طول شاخه بحرانی (m)</label><input id="branchLateralLength" type="number" min="0" step=".1" placeholder="طول واقعی شاخه"></div>
+ <div><label>ضریب اصطکاک شاخه f</label><input id="branchLateralFriction" type="number" min="0" step=".001" placeholder="دارسی-ویسباخ"></div>
+ <div><label>مجموع K شاخه</label><input id="branchLateralK" type="number" min="0" step=".1" placeholder="اتصالات و قطره‌چکان‌ها"></div>
+ <div><label>اختلاف ارتفاع تا مصرف‌کننده (m)</label><input id="branchElevation" type="number" step=".1" placeholder="مثبت: بالاتر؛ منفی: پایین‌تر"></div>
+ <div><label>هد فشار لازم در مصرف‌کننده (m)</label><input id="branchTerminalHead" type="number" min="0" step=".1" placeholder="دیتاشیت تجهیز/قطره‌چکان"></div>
+ <div><label>بازده پمپ (0 تا 1، اختیاری)</label><input id="branchPumpEfficiency" type="number" min=".01" max="1" step=".01" placeholder="منحنی سازنده"></div>
+ </div>
+ <div class="toolbar"><button onclick="calculateBranchedWaterNetwork()">تحلیل مسیر بحرانی و متره لوله</button></div><div id="branchedWaterOutput"></div>
+ <div class="notice">این ابزار شبکه درختی کامل، حلقه‌ها، تغییر تدریجی دبی در امتداد لوله، افت فشار فیلتر/شیرهای کنترلی، اختلاف واقعی شاخه‌ها یا توزیع فشار همه قطره‌چکان‌ها را حل نمی‌کند. دبی شاخه‌ها باید با دبی کل سازگار باشد. طول متره خط اصلی و شاخه‌ها جدا گزارش می‌شود؛ اتصالات و پرت فقط با متره مستقل افزوده شوند.</div>
  <h4 style="margin-top:18px">تخمین قطر داخلی بر مبنای سرعت طراحی ورودی</h4><div class="g2">
   <div><label>سرعت طراحی انتخابی (m/s)</label><input id="waterDesignVelocity" type="number" min="0" step=".01" placeholder="ورودی طراح"></div>
   <div><label>قطر داخلی محاسباتی (mm)</label><div id="waterDiameterOutput" class="result">پس از ورود دبی و سرعت محاسبه می‌شود.</div></div>
@@ -1655,6 +1675,23 @@ function sizeWaterDistribution(flowLMin,diameterInnerMm,lengthM,frictionFactor,m
  const hydraulicPowerKw=1000*g*q*totalHead/1000;
  return {flowLMin:qLMin,flowM3s:q,innerDiameterMm:dMm,velocityMs:velocity,lengthM:L,frictionFactor:f,minorLossK:K,staticHeadM:z,terminalPressureHeadM:hTerminal,majorLossM:majorLoss,minorLossM:minorLoss,totalHeadM:totalHead,hydraulicPowerKw,shaftPowerKw:eta===null?null:hydraulicPowerKw/eta,pumpEfficiency:eta};
 }
+function sizeBranchedWaterPath(totalFlowLMin,branchCount,branchFlowLMin,mainDiameterMm,mainLengthM,mainFrictionFactor,mainMinorLossK,branchDiameterMm,branchLengthM,branchFrictionFactor,branchMinorLossK,elevationDifferenceM,terminalPressureHeadM,pumpEfficiency){
+ const raw=[totalFlowLMin,branchCount,branchFlowLMin,mainDiameterMm,mainLengthM,mainFrictionFactor,mainMinorLossK,branchDiameterMm,branchLengthM,branchFrictionFactor,branchMinorLossK,elevationDifferenceM,terminalPressureHeadM];
+ if(raw.some(v=>v==null||String(v).trim()===""))return null;
+ const v=raw.map(Number),[qTotal,nBranches,qBranch,dMain,lMain,fMain,kMain,dBranch,lBranch,fBranch,kBranch,elevation,hTerminal]=v;
+ const eta=pumpEfficiency==null||String(pumpEfficiency).trim()===""?null:Number(pumpEfficiency);
+ if(v.some(x=>!Number.isFinite(x))||qTotal<=0||!Number.isInteger(nBranches)||nBranches<=0||qBranch<=0||qBranch*nBranches>qTotal||dMain<=0||lMain<0||fMain<0||kMain<0||dBranch<=0||lBranch<0||fBranch<0||kBranch<0||hTerminal<0)return null;
+ if(eta!==null&&(!Number.isFinite(eta)||eta<=0||eta>1))return null;
+ const g=9.80665,segment=(flowLMin,diameterMm,lengthM,frictionFactor,minorLossK)=>{
+  const q=flowLMin/60000,d=diameterMm/1000,area=Math.PI*d*d/4,velocity=q/area,velocityHead=velocity*velocity/(2*g);
+  return {flowLMin,diameterMm,lengthM,frictionFactor,minorLossK,velocityMs:velocity,majorLossM:frictionFactor*(lengthM/d)*velocityHead,minorLossM:minorLossK*velocityHead};
+ };
+ const main=segment(qTotal,dMain,lMain,fMain,kMain),branch=segment(qBranch,dBranch,lBranch,fBranch,kBranch);
+ const mainLossM=main.majorLossM+main.minorLossM,branchLossM=branch.majorLossM+branch.minorLossM;
+ const totalHeadM=mainLossM+branchLossM+elevation+hTerminal,q=qTotal/60000;
+ const hydraulicPowerKw=totalHeadM>0?1000*9.80665*q*totalHeadM/1000:null;
+ return {totalFlowLMin:qTotal,branchCount:nBranches,branchFlowLMin:qBranch,distributedBranchFlowLMin:qBranch*nBranches,unallocatedFlowLMin:qTotal-qBranch*nBranches,main,branch,mainLossM,branchLossM,elevationDifferenceM:elevation,terminalPressureHeadM:hTerminal,totalHeadM,hydraulicPowerKw,shaftPowerKw:hydraulicPowerKw===null||eta===null?null:hydraulicPowerKw/eta,pumpEfficiency:eta,mainPipeTakeoffM:lMain,branchPipeTakeoffM:lBranch*nBranches,totalBranchPipeTakeoffM:lBranch*nBranches};
+}
 function sizeWaterTank(consumptionLPerHour,autonomyHours,deadVolumeL,freeboardL,emergencyReserveL){
  const v=[consumptionLPerHour,autonomyHours,deadVolumeL,freeboardL,emergencyReserveL].map(x=>x==null||String(x).trim()===""?null:Number(x));
  if(v.some(x=>x===null||!Number.isFinite(x)||x<0)||v[0]<=0||v[1]<=0)return null;
@@ -2391,7 +2428,7 @@ function showSavedClimate(){if(!activeProject?.climate){status("climateStatus","
 
 /* Hydroponic quantity takeoff and simplified hydraulics */
 let hydroResult=null;
-function hydroInput(){const ids=["hRows","hChannels","hLength","hSupport","hDiameter","hFlow","hMainLength","hBranchLength","hTank","hElbows","hTees","hValves","hFilters","hChannelPrice","hPipePrice","waterFlow","waterDiameter","waterLength","waterFriction","waterMinorK","waterStaticHead","waterTerminalHead","waterEfficiency","waterDesignVelocity","waterConsumption","waterAutonomy","waterDead","waterFreeboard","waterReserve","hydroAppliedVolume","hydroDrainFraction","hydroRecoveryFraction","hydroRawTankL","hydroNutrientTankL","hydroReturnTankL","filterDesignFlow","filterRatedFlow","filterCleanDrop","filterDirtyDrop","filterPressureBudget","irrigationPlants","irrigationEmittersPerPlant","irrigationEmitterFlow","fertigationIrrigationFlow","fertigationRatio","fertigationHours","fertigationTankVolume"];return Object.fromEntries(ids.map(id=>[id,num(id)]))}
+function hydroInput(){const ids=["hRows","hChannels","hLength","hSupport","hDiameter","hFlow","hMainLength","hBranchLength","hTank","hElbows","hTees","hValves","hFilters","hChannelPrice","hPipePrice","waterFlow","waterDiameter","waterLength","waterFriction","waterMinorK","waterStaticHead","waterTerminalHead","waterEfficiency","waterDesignVelocity","waterConsumption","waterAutonomy","waterDead","waterFreeboard","waterReserve","hydroAppliedVolume","hydroDrainFraction","hydroRecoveryFraction","hydroRawTankL","hydroNutrientTankL","hydroReturnTankL","filterDesignFlow","filterRatedFlow","filterCleanDrop","filterDirtyDrop","filterPressureBudget","irrigationPlants","irrigationEmittersPerPlant","irrigationEmitterFlow","fertigationIrrigationFlow","fertigationRatio","fertigationHours","fertigationTankVolume","branchTotalFlow","branchCount","branchFlow","branchMainDiameter","branchMainLength","branchMainFriction","branchMainK","branchLateralDiameter","branchLateralLength","branchLateralFriction","branchLateralK","branchElevation","branchTerminalHead","branchPumpEfficiency"];return Object.fromEntries(ids.map(id=>[id,num(id)]))}
 function calculateHydro(){
  const v=hydroInput();if(!(v.hRows>0&&v.hChannels>0&&v.hLength>0&&v.hSupport>0&&v.hDiameter>0)){status("hydroStatus","تعداد ردیف، کانال، طول، فاصله پایه و قطر باید مثبت باشند.",true);return}
  const channels=v.hRows*v.hChannels,channelLength=channels*v.hLength,supports=channels*(Math.ceil(v.hLength/v.hSupport)+1),pipeLength=v.hMainLength+v.hBranchLength;
@@ -2431,6 +2468,13 @@ function calculateWaterNetwork(){
  const eta=result.pumpEfficiency===null?"ثبت نشده":fmt(result.pumpEfficiency,3),shaft=result.shaftPowerKw===null?"نیازمند بازده پمپ":fmt(result.shaftPowerKw,3)+" kW";
  $("waterNetworkOutput").innerHTML='<div class="result"><table><tbody><tr><td>سرعت جریان</td><td>'+fmt(result.velocityMs,3)+' m/s</td></tr><tr><td>افت اصطکاکی مستقیم</td><td>'+fmt(result.majorLossM,3)+' m</td></tr><tr><td>افت موضعی</td><td>'+fmt(result.minorLossM,3)+' m</td></tr><tr><td>هد کل موردنیاز مقدماتی</td><td><b>'+fmt(result.totalHeadM,3)+' m</b></td></tr><tr><td>توان هیدرولیکی</td><td>'+fmt(result.hydraulicPowerKw,3)+' kW</td></tr><tr><td>بازده واردشده / توان محور</td><td>'+eta+' / '+shaft+'</td></tr></tbody></table><p class="muted">برای انتخاب پمپ، نقطه دبی و هد باید روی منحنی واقعی سازنده بررسی شود.</p></div>';
  return result;
+}
+function calculateBranchedWaterNetwork(){
+ const get=id=>$(id)?.value??"",r=sizeBranchedWaterPath(get("branchTotalFlow"),get("branchCount"),get("branchFlow"),get("branchMainDiameter"),get("branchMainLength"),get("branchMainFriction"),get("branchMainK"),get("branchLateralDiameter"),get("branchLateralLength"),get("branchLateralFriction"),get("branchLateralK"),get("branchElevation"),get("branchTerminalHead"),get("branchPumpEfficiency"));
+ if(!r){$("branchedWaterOutput").innerHTML='<p class="status error">ورودی‌ها نامعتبرند؛ تعداد شاخه باید صحیح و مثبت، دبی‌ها و قطرها مثبت، افت‌ها و طول‌ها نامنفی و مجموع دبی شاخه‌ها حداکثر برابر دبی خط اصلی باشد.</p>';return null}
+ const fmtSeg=x=>'<tr><td>سرعت جریان</td><td>'+fmt(x.velocityMs,3)+' m/s</td></tr><tr><td>افت اصطکاکی مستقیم</td><td>'+fmt(x.majorLossM,3)+' m</td></tr><tr><td>افت موضعی</td><td>'+fmt(x.minorLossM,3)+' m</td></tr>';
+ $("branchedWaterOutput").innerHTML='<div class="result"><h4>خط اصلی (دبی کل)</h4><table><tbody>'+fmtSeg(r.main)+'</tbody></table><h4>شاخه بحرانی (دبی هر شاخه)</h4><table><tbody>'+fmtSeg(r.branch)+'</tbody></table><h4>جمع مسیر و متره</h4><table><tbody><tr><td>افت کل خط اصلی</td><td>'+fmt(r.mainLossM,3)+' m</td></tr><tr><td>افت کل شاخه</td><td>'+fmt(r.branchLossM,3)+' m</td></tr><tr><td>اختلاف ارتفاع</td><td>'+fmt(r.elevationDifferenceM,3)+' m</td></tr><tr><td>هد فشار لازم مصرف‌کننده</td><td>'+fmt(r.terminalPressureHeadM,3)+' m</td></tr><tr><td><b>هد موردنیاز مسیر بحرانی</b></td><td><b>'+fmt(r.totalHeadM,3)+' m</b></td></tr><tr><td>توان هیدرولیکی</td><td>'+(r.hydraulicPowerKw===null?"هد محاسباتی غیرمثبت؛ توان پمپاژ گزارش نمی‌شود":fmt(r.hydraulicPowerKw,4)+" kW")+'</td></tr><tr><td>توان محور با بازده واردشده</td><td>'+(r.shaftPowerKw===null?"قابل محاسبه نیست":fmt(r.shaftPowerKw,4)+" kW")+'</td></tr><tr><td>طول متره خط اصلی</td><td>'+fmt(r.mainPipeTakeoffM,2)+' m</td></tr><tr><td>طول متره کل شاخه‌ها</td><td>'+fmt(r.totalBranchPipeTakeoffM,2)+' m</td></tr><tr><td>طول کل لوله</td><td><b>'+fmt(r.mainPipeTakeoffM+r.totalBranchPipeTakeoffM,2)+' m</b></td></tr><tr><td>دبی تخصیص‌نیافته</td><td>'+fmt(r.unallocatedFlowLMin,2)+' L/min</td></tr></tbody></table></div>';
+ return r;
 }
 function calculateWaterTank(){
  const get=id=>$(id)?.value??"",r=sizeWaterTank(get("waterConsumption"),get("waterAutonomy"),get("waterDead"),get("waterFreeboard"),get("waterReserve"));
