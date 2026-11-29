@@ -41,15 +41,24 @@ function extractFunction(source, name) {
   throw new Error("unterminated function: " + name);
 }
 
-const names = ["frame2DStiffness", "frame2DTransform", "matVec", "transpose", "matMul", "solveLinearSystem", "analyzeFrame2D", "frameElasticExtremeFiberStress", "frameAxialForceScreen", "frameSectionDemandScreen", "frameSectionPropertiesForAxis", "frameEulerBucklingForAxis", "frameEulerBucklingMinimum", "validateSectionProfileData", "calculateIdealizedISection", "buildFabItemsFromGeometry", "fabricationMemberWeight", "resolveColumnEmbedment", "greenhouseCoverSurfaceBreakdown"];
+const names = ["frame2DStiffness", "frame2DTransform", "matVec", "transpose", "matMul", "solveLinearSystem", "analyzeFrame2D", "frameElasticExtremeFiberStress", "frameAxialForceScreen", "frameSectionDemandScreen", "frameSectionPropertiesForAxis", "frameEulerBucklingForAxis", "frameEulerBucklingMinimum", "validateSectionProfileData", "calculateIdealizedISection", "buildFabItemsFromGeometry", "fabricationMemberWeight", "resolveColumnEmbedment", "greenhouseCoverSurfaceBreakdown", "greenhouseOpeningSchedule"];
 const code = names.map(name => extractFunction(scriptMatch[1], name)).join("\n") +
-  "\nglobalThis.api = { analyzeFrame2D, frameElasticExtremeFiberStress, frameAxialForceScreen, frameSectionDemandScreen, frameSectionPropertiesForAxis, frameEulerBucklingForAxis, frameEulerBucklingMinimum, validateSectionProfileData, calculateIdealizedISection, buildFabItemsFromGeometry, fabricationMemberWeight, resolveColumnEmbedment, greenhouseCoverSurfaceBreakdown };";
+  "\nglobalThis.api = { analyzeFrame2D, frameElasticExtremeFiberStress, frameAxialForceScreen, frameSectionDemandScreen, frameSectionPropertiesForAxis, frameEulerBucklingForAxis, frameEulerBucklingMinimum, validateSectionProfileData, calculateIdealizedISection, buildFabItemsFromGeometry, fabricationMemberWeight, resolveColumnEmbedment, greenhouseCoverSurfaceBreakdown, greenhouseOpeningSchedule };";
 const context = vm.createContext({});
 vm.runInContext(code, context, { timeout: 5000 });
 const buildFabItemsFromGeometry = context.api.buildFabItemsFromGeometry;
 const fabricationMemberWeight = context.api.fabricationMemberWeight;
 const resolveColumnEmbedment = context.api.resolveColumnEmbedment;
 const coverBreakdown = context.api.greenhouseCoverSurfaceBreakdown;
+const openingSchedule = context.api.greenhouseOpeningSchedule;
+const openingAreas = openingSchedule(2, 3, 3, 4, 10, 1.5, 2, 8, 1);
+assert.equal(openingAreas.doors, 18, "door schedule uses count times width times height");
+assert.equal(openingAreas.sideVents, 60, "side vent schedule area is calculated independently");
+assert.equal(openingAreas.roofVents, 16, "roof vent schedule area is calculated independently");
+assert.equal(openingAreas.total, 94, "opening schedule total sums non-overlapping groups");
+assert.equal(openingSchedule(1, 0, 2, 0, "", "", 0, "", ""), null, "configured openings require positive dimensions");
+assert.equal(openingSchedule(1.5, 2, 2, 0, "", "", 0, "", ""), null, "opening counts must be whole numbers");
+
 const coverAreas = coverBreakdown(2, 8, 30, 4, 2);
 assert.equal(coverAreas.roof, 2 * 2 * Math.hypot(4, 2) * 30, "roof cover uses actual sloped length across every span");
 assert.equal(coverAreas.sideWalls, 2 * 30 * 4, "longitudinal side walls are calculated independently");
