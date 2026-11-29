@@ -41,9 +41,9 @@ function extractFunction(source, name) {
   throw new Error("unterminated function: " + name);
 }
 
-const names = ["frame2DStiffness", "frame2DTransform", "matVec", "transpose", "matMul", "solveLinearSystem", "analyzeFrame2D", "frameElasticExtremeFiberStress", "frameAxialForceScreen", "frameSectionDemandScreen", "frameSectionPropertiesForAxis", "frameEulerBucklingForAxis", "frameEulerBucklingMinimum", "validateSectionProfileData", "calculateIdealizedISection", "buildFabItemsFromGeometry", "fabricationMemberWeight", "resolveColumnEmbedment", "greenhouseCoverSurfaceBreakdown", "greenhouseOpeningSchedule", "greenhouseAirVolume", "calculateVentilationDemand", "sizeMechanicalVentilation", "requiredPipeInnerDiameterMm", "sizeWaterDistribution", "sizeWaterTank", "hydroponicDrainageBalance", "sizeFilterBank", "calculateIrrigationZoneFlow", "calculateFertigationInjection", "sizeBranchedWaterPath"];
+const names = ["frame2DStiffness", "frame2DTransform", "matVec", "transpose", "matMul", "solveLinearSystem", "analyzeFrame2D", "frameElasticExtremeFiberStress", "frameAxialForceScreen", "frameSectionDemandScreen", "frameSectionPropertiesForAxis", "frameEulerBucklingForAxis", "frameEulerBucklingMinimum", "validateSectionProfileData", "calculateIdealizedISection", "buildFabItemsFromGeometry", "fabricationMemberWeight", "resolveColumnEmbedment", "greenhouseCoverSurfaceBreakdown", "greenhouseOpeningSchedule", "greenhouseAirVolume", "calculateVentilationDemand", "sizeMechanicalVentilation", "requiredPipeInnerDiameterMm", "sizeWaterDistribution", "sizeWaterTank", "hydroponicDrainageBalance", "sizeFilterBank", "calculateIrrigationZoneFlow", "calculateFertigationInjection", "sizeBranchedWaterPath", "solveIrrigationTreeNetwork"];
 const code = names.map(name => extractFunction(scriptMatch[1], name)).join("\n") +
-  "\nglobalThis.api = { analyzeFrame2D, frameElasticExtremeFiberStress, frameAxialForceScreen, frameSectionDemandScreen, frameSectionPropertiesForAxis, frameEulerBucklingForAxis, frameEulerBucklingMinimum, validateSectionProfileData, calculateIdealizedISection, buildFabItemsFromGeometry, fabricationMemberWeight, resolveColumnEmbedment, greenhouseCoverSurfaceBreakdown, greenhouseOpeningSchedule, greenhouseAirVolume, calculateVentilationDemand, sizeMechanicalVentilation, requiredPipeInnerDiameterMm, sizeWaterDistribution, sizeWaterTank, hydroponicDrainageBalance, sizeFilterBank, calculateIrrigationZoneFlow, calculateFertigationInjection, sizeBranchedWaterPath };";
+  "\nglobalThis.api = { analyzeFrame2D, frameElasticExtremeFiberStress, frameAxialForceScreen, frameSectionDemandScreen, frameSectionPropertiesForAxis, frameEulerBucklingForAxis, frameEulerBucklingMinimum, validateSectionProfileData, calculateIdealizedISection, buildFabItemsFromGeometry, fabricationMemberWeight, resolveColumnEmbedment, greenhouseCoverSurfaceBreakdown, greenhouseOpeningSchedule, greenhouseAirVolume, calculateVentilationDemand, sizeMechanicalVentilation, requiredPipeInnerDiameterMm, sizeWaterDistribution, sizeWaterTank, hydroponicDrainageBalance, sizeFilterBank, calculateIrrigationZoneFlow, calculateFertigationInjection, sizeBranchedWaterPath, solveIrrigationTreeNetwork };";
 const context = vm.createContext({});
 vm.runInContext(code, context, { timeout: 5000 });
 const buildFabItemsFromGeometry = context.api.buildFabItemsFromGeometry;
@@ -575,3 +575,20 @@ assert.equal(branchedPath(120, 4, 25, 50, 80, .025, 4, 25, 30, .025, -1, 2, 10, 
 assert.equal(branchedPath(120, 4, 25, 50, 80, .025, 4, 25, 30, .025, 6, 2, 10, 1.2), null, "pump efficiency above unity is rejected");
 
 console.log("PASS: branched water path, critical head and pipe takeoff with invalid-input checks");
+
+const treeSolver=context.api.solveIrrigationTreeNetwork;
+const treeModel={sourceNodeId:"S",availableSourceHeadM:0,pipes:[{id:"M",from:"S",to:"J",lengthM:30,diameterMm:50,frictionFactor:.025,minorLossK:2,elevationRiseM:0},{id:"A",from:"J",to:"T1",lengthM:18,diameterMm:32,frictionFactor:.03,minorLossK:3,elevationRiseM:1.2},{id:"B",from:"J",to:"T2",lengthM:24,diameterMm:25,frictionFactor:.03,minorLossK:4,elevationRiseM:.5}],terminals:[{nodeId:"T1",flowLMin:18,requiredPressureHeadM:10},{nodeId:"T2",flowLMin:12,requiredPressureHeadM:12}]};
+const tree=treeSolver(treeModel);
+assert.equal(tree.totalFlowLMin,30,"tree flow aggregates terminal demands at common main");
+assert.equal(tree.pipeResults.find(p=>p.id==="M").flowLMin,30,"main pipe carries sum of downstream terminal flows");
+assert.equal(tree.pipeResults.find(p=>p.id==="A").flowLMin,18,"nonuniform branch carries its own terminal demand");
+assert.equal(tree.criticalTerminalNodeId,tree.terminals.slice().sort((a,b)=>b.requiredSourceHeadM-a.requiredSourceHeadM)[0].nodeId,"critical terminal is selected by required source head");
+assert.ok(tree.requiredSourceHeadM>0,"required source head includes losses and terminal pressure");
+assert.equal(treeSolver({...treeModel,pipes:[...treeModel.pipes,{id:"dup",from:"S",to:"J",lengthM:1,diameterMm:20,frictionFactor:.02,minorLossK:0}]}),null,"duplicate parent is rejected");
+assert.equal(treeSolver({...treeModel,pipes:[...treeModel.pipes,{id:"cycle",from:"T1",to:"S",lengthM:1,diameterMm:20,frictionFactor:.02,minorLossK:0}]}),null,"cycle is rejected");
+assert.equal(treeSolver({...treeModel,pipes:[...treeModel.pipes,{id:"orphan",from:"X",to:"Y",lengthM:1,diameterMm:20,frictionFactor:.02,minorLossK:0}]}),null,"disconnected nodes are rejected");
+assert.equal(treeSolver({...treeModel,terminals:[...treeModel.terminals,{nodeId:"T1",flowLMin:1,requiredPressureHeadM:1}]}),null,"duplicate terminal node is rejected");
+assert.equal(treeSolver({...treeModel,pipes:treeModel.pipes.map((p,i)=>i===0?{...p,diameterMm:0}:p)}),null,"zero internal diameter is rejected");
+assert.equal(treeSolver({...treeModel,terminals:[{nodeId:"T1",flowLMin:-1,requiredPressureHeadM:1}]}),null,"negative terminal demand is rejected");
+assert.equal(treeSolver({...treeModel,pipes:treeModel.pipes.map((p,i)=>i===0?{...p,frictionFactor:NaN}:p)}),null,"nonfinite friction factor is rejected");
+console.log("PASS: nonuniform irrigation tree solver, flow aggregation, critical pressure path, and graph validation");
