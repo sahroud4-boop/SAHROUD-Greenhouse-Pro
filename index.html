@@ -1976,9 +1976,13 @@ function runEquipmentSelfTest(){const saved=equipmentItems;equipmentItems=[{name
 /* Detailed fabrication takeoff: user-entered cutting and finishing data */
 const fabFieldIds=["fabWeldLength","fabWeldRate","fabPaintArea","fabPaintCoats","fabPaintCoverage","fabPaintRate","fabPaintWaste"];
 let fabItems=[{profile:"",pieces:"",cutLength:"",stockLength:"",stockRate:""}],fabTakeoffLast=null;
+function fabricationMemberWeight(pieces,cutLength,massPerM){
+ const n=Number(pieces),l=Number(cutLength),m=Number(massPerM);
+ return Number.isInteger(n)&&n>0&&Number.isFinite(l)&&l>0&&Number.isFinite(m)&&m>0?n*l*m:null;
+}
 function buildFabItemsFromGeometry(members){
  const eligible=new Set(["columns","rafters","eaves","ridges","purlins"]);
- return (Array.isArray(members)?members:[]).filter(m=>eligible.has(m.key)&&String(m.profile||"").trim()&&Number.isInteger(m.count)&&m.count>0&&Number.isFinite(m.unitLength)&&m.unitLength>0).map(m=>({profile:String(m.profile).trim(),pieces:String(m.count),cutLength:String(Number(m.unitLength.toFixed(4))),stockLength:"",stockRate:"",source:"geometry",sourceKey:m.key}));
+ return (Array.isArray(members)?members:[]).filter(m=>eligible.has(m.key)&&String(m.profile||"").trim()&&Number.isInteger(m.count)&&m.count>0&&Number.isFinite(m.unitLength)&&m.unitLength>0).map(m=>({profile:String(m.profile).trim(),pieces:String(m.count),cutLength:String(Number(m.unitLength.toFixed(4))),stockLength:"",stockRate:"",massPerM:Number.isFinite(m.massPerM)&&m.massPerM>0?m.massPerM:null,source:"geometry",sourceKey:m.key}));
 }
 function transferGeometryToFab(){
  const result=calculateGeometry();
@@ -2001,15 +2005,17 @@ function fabNumber(v){if(v===null||v===undefined||String(v).trim()==="")return n
 function fabInputs(){return {items:fabItems.map(x=>({...x})),finish:Object.fromEntries(fabFieldIds.map(id=>[id,$(id)?.value??""]))}}
 function applyFabInputs(d){fabItems=Array.isArray(d?.items)&&d.items.length?d.items.map(x=>({...x})): [{profile:"",pieces:"",cutLength:"",stockLength:"",stockRate:""}];for(const id of fabFieldIds)if($(id))$(id).value=d?.finish?.[id]??"";renderFabRows();calculateFabTakeoff()}
 function calculateFabTakeoff(){
- const rows=[],warnings=[];let knownMaterialCost=0,hasMaterialCost=false,totalCut=0,totalStock=0,totalScrap=0;
+ const rows=[],warnings=[];let knownMaterialCost=0,hasMaterialCost=false,totalCut=0,totalStock=0,totalScrap=0,totalKnownMemberWeight=0,weightedRows=0,unweightedGeometryRows=0;
  fabItems.forEach((r,i)=>{
   const pieces=fabNumber(r.pieces),cut=fabNumber(r.cutLength),stock=fabNumber(r.stockLength),rate=fabNumber(r.stockRate);
+  const memberWeight=fabricationMemberWeight(pieces,cut,r.massPerM);
+  if(memberWeight!==null){totalKnownMemberWeight+=memberWeight;weightedRows++}else if(r.source==="geometry"&&pieces>0&&cut>0)unweightedGeometryRows++;
   const configured=[r.profile,pieces,cut,stock].some(x=>x!==null&&x!==""&&x!==undefined);
   if(!configured)return;
-  if(!String(r.profile||"").trim()||!(pieces>0)||!Number.isInteger(pieces)||!(cut>0)||!(stock>0)||cut>stock){warnings.push("ردیف "+(i+1)+": نام پروفیل، تعداد صحیح، طول برش و طول شاخه معتبر لازم است؛ طول برش نباید از طول شاخه بیشتر باشد.");rows.push({profile:r.profile||"ردیف "+(i+1),pieces,cut,stock,bars:null,cutTotal:null,purchaseLength:null,scrap:null,rate,cost:null});return}
+  if(!String(r.profile||"").trim()||!(pieces>0)||!Number.isInteger(pieces)||!(cut>0)||!(stock>0)||cut>stock){warnings.push("ردیف "+(i+1)+": نام پروفیل، تعداد صحیح، طول برش و طول شاخه معتبر لازم است؛ طول برش نباید از طول شاخه بیشتر باشد.");rows.push({profile:r.profile||"ردیف "+(i+1),pieces,cut,stock,bars:null,cutTotal:null,purchaseLength:null,scrap:null,rate,cost:null,massPerM:r.massPerM??null,weightKg:memberWeight});return}
   const cutTotal=pieces*cut,bars=Math.ceil(cutTotal/stock),purchaseLength=bars*stock,scrap=purchaseLength-cutTotal,cost=rate===null?null:bars*rate;
   totalCut+=cutTotal;totalStock+=purchaseLength;totalScrap+=scrap;if(cost!==null){knownMaterialCost+=cost;hasMaterialCost=true}
-  rows.push({profile:r.profile,pieces,cut,stock,bars,cutTotal,purchaseLength,scrap,rate,cost});
+  rows.push({profile:r.profile,pieces,cut,stock,bars,cutTotal,purchaseLength,scrap,rate,cost,massPerM:r.massPerM??null,weightKg:memberWeight});
   if(rate===null)warnings.push("نرخ خرید شاخه برای "+r.profile+" ثبت نشده است.");
  });
  const v=Object.fromEntries(fabFieldIds.map(id=>[id,fabNumber($(id)?.value)]));
@@ -2020,15 +2026,16 @@ function calculateFabTakeoff(){
  if(v.fabPaintArea!==null&&!(v.fabPaintCoats>0&&v.fabPaintCoverage>0))warnings.push("تعداد لایه و پوشش رنگ برای برآورد مصرف رنگ لازم است.");
  if(paintLitres!==null&&v.fabPaintRate===null)warnings.push("قیمت هر لیتر رنگ ثبت نشده است.");
  const costItems=[hasMaterialCost?knownMaterialCost:null,weldCost,paintCost].filter(Number.isFinite),knownTotal=costItems.length?costItems.reduce((a,b)=>a+b,0):null;
- fabTakeoffLast={rows,warnings,totalCut,totalStock,totalScrap,knownMaterialCost:hasMaterialCost?knownMaterialCost:null,weldCost,paintLitres,paintCost,knownTotal,finish:v,calculatedAt:new Date().toISOString()};
- $("fabOutput").innerHTML='<div class="stats"><div class="stat"><small>طول برش کل معتبر</small><strong>'+fmt(totalCut,3)+' m</strong></div><div class="stat"><small>طول خرید شاخه</small><strong>'+fmt(totalStock,3)+' m</strong></div><div class="stat"><small>ته‌مانده نظری</small><strong>'+fmt(totalScrap,3)+' m</strong></div><div class="stat"><small>هزینه خرید شاخه‌های دارای نرخ</small><strong>'+(hasMaterialCost?fmt(knownMaterialCost,0)+" تومان":"—")+'</strong></div></div><div class="tablewrap"><table><tr><th>پروفیل</th><th>تعداد قطعه</th><th>طول برش کل (m)</th><th>شاخه خرید</th><th>طول خرید (m)</th><th>ته‌مانده (m)</th><th>هزینه (تومان)</th></tr>'+rows.map(r=>'<tr><td>'+esc(r.profile)+'</td><td>'+(r.pieces??"—")+'</td><td>'+(r.cutTotal===null?"نامشخص":fmt(r.cutTotal,3))+'</td><td>'+(r.bars??"—")+'</td><td>'+(r.purchaseLength===null?"—":fmt(r.purchaseLength,3))+'</td><td>'+(r.scrap===null?"—":fmt(r.scrap,3))+'</td><td>'+(r.cost===null?"ثبت نشده":fmt(r.cost,0))+'</td></tr>').join("")+'</table></div>';
+ fabTakeoffLast={rows,warnings,totalCut,totalStock,totalScrap,totalKnownMemberWeight:weightedRows?totalKnownMemberWeight:null,weightedRows,unweightedGeometryRows,knownMaterialCost:hasMaterialCost?knownMaterialCost:null,weldCost,paintLitres,paintCost,knownTotal,finish:v,calculatedAt:new Date().toISOString()};
+ $("fabOutput").innerHTML='<div class="stats"><div class="stat"><small>طول برش کل معتبر</small><strong>'+fmt(totalCut,3)+' m</strong></div><div class="stat"><small>طول خرید شاخه</small><strong>'+fmt(totalStock,3)+' m</strong></div><div class="stat"><small>ته‌مانده نظری</small><strong>'+fmt(totalScrap,3)+' m</strong></div><div class="stat"><small>وزن خالص اعضای دارای جرم معتبر</small><strong>'+(weightedRows?fmt(totalKnownMemberWeight,1)+" kg":"—")+'</strong></div><div class="stat"><small>هزینه خرید شاخه‌های دارای نرخ</small><strong>'+(hasMaterialCost?fmt(knownMaterialCost,0)+" تومان":"—")+'</strong></div></div><div class="tablewrap"><table><tr><th>پروفیل</th><th>تعداد قطعه</th><th>طول برش کل (m)</th><th>جرم واحد (kg/m)</th><th>وزن خالص (kg)</th><th>شاخه خرید</th><th>طول خرید (m)</th><th>ته‌مانده (m)</th><th>هزینه (تومان)</th></tr>'+rows.map(r=>'<tr><td>'+esc(r.profile)+'</td><td>'+(r.pieces??"—")+'</td><td>'+(r.cutTotal===null?"نامشخص":fmt(r.cutTotal,3))+'</td><td>'+(r.massPerM===null||r.massPerM===undefined?"—":fmt(r.massPerM,3))+'</td><td>'+(r.weightKg===null?"—":fmt(r.weightKg,1))+'</td><td>'+(r.bars??"—")+'</td><td>'+(r.purchaseLength===null?"—":fmt(r.purchaseLength,3))+'</td><td>'+(r.scrap===null?"—":fmt(r.scrap,3))+'</td><td>'+(r.cost===null?"ثبت نشده":fmt(r.cost,0))+'</td></tr>').join("")+'</table></div>';
+
  $("fabFinishOutput").innerHTML='<div class="result"><h4>برآورد عملیات تکمیلی</h4><p>هزینه جوشکاری: '+(weldCost===null?"نیازمند طول و نرخ":fmt(weldCost,0)+" تومان")+' | مصرف نظری رنگ: '+(paintLitres===null?"نیازمند سطح/لایه/پوشش":fmt(paintLitres,2)+" L")+' | هزینه رنگ: '+(paintCost===null?"نیازمند نرخ":fmt(paintCost,0)+" تومان")+'</p><p><b>جمع هزینه‌های قابل محاسبه این صفحه:</b> '+(knownTotal===null?"نامشخص":fmt(knownTotal,0)+" تومان")+'</p></div>';
  if(warnings.length){$("fabOutput").innerHTML+='<div class="notice">'+warnings.map(esc).join("<br>")+'</div>'}
  status("fabStatus",warnings.length?"متره جزئی است؛ ردیف‌های ناقص را تکمیل کنید.":"مقادیر ثبت‌شده محاسبه شدند؛ طول خرید با روش ساده و بدون بهینه‌سازی برش است.",warnings.length>0);
  return fabTakeoffLast;
 }
 function exportFabCSV(){
- const d=calculateFabTakeoff(),rows=[["پروفیل","تعداد قطعه","طول برش واحد (m)","طول برش کل (m)","طول شاخه (m)","تعداد شاخه","طول خرید (m)","ته‌مانده نظری (m)","نرخ شاخه (تومان)","هزینه (تومان)"],...d.rows.map(r=>[r.profile,r.pieces,r.cut,r.cutTotal??"نامشخص",r.stock,r.bars??"نامشخص",r.purchaseLength??"نامشخص",r.scrap??"نامشخص",r.rate??"ثبت نشده",r.cost??"نامشخص"]),[],["شرح","مقدار"],["طول برش کل",d.totalCut],["طول خرید",d.totalStock],["ته‌مانده نظری",d.totalScrap],["هزینه جوش",d.weldCost??"نامشخص"],["مصرف رنگ (L)",d.paintLitres??"نامشخص"],["هزینه رنگ",d.paintCost??"نامشخص"],["جمع هزینه قابل محاسبه",d.knownTotal??"نامشخص"],...d.warnings.map(w=>["هشدار",w])];
+ const d=calculateFabTakeoff(),rows=[["پروفیل","تعداد قطعه","طول برش واحد (m)","طول برش کل (m)","جرم واحد (kg/m)","وزن خالص (kg)","طول شاخه (m)","تعداد شاخه","طول خرید (m)","ته‌مانده نظری (m)","نرخ شاخه (تومان)","هزینه (تومان)"],...d.rows.map(r=>[r.profile,r.pieces,r.cut,r.cutTotal??"نامشخص",r.massPerM??"ثبت نشده",r.weightKg??"نامشخص",r.stock,r.bars??"نامشخص",r.purchaseLength??"نامشخص",r.scrap??"نامشخص",r.rate??"ثبت نشده",r.cost??"نامشخص"]),[],["شرح","مقدار"],["طول برش کل",d.totalCut],["وزن خالص اعضای دارای جرم معتبر (kg)",d.totalKnownMemberWeight??"نامشخص"],["ردیف‌های فاقد جرم واحد",d.unweightedGeometryRows],["طول خرید",d.totalStock],["ته‌مانده نظری",d.totalScrap],["هزینه جوش",d.weldCost??"نامشخص"],["مصرف رنگ (L)",d.paintLitres??"نامشخص"],["هزینه رنگ",d.paintCost??"نامشخص"],["جمع هزینه قابل محاسبه",d.knownTotal??"نامشخص"],...d.warnings.map(w=>["هشدار",w])];
  download("SAHROUD_Fabrication_Takeoff.csv","\uFEFF"+rows.map(a=>a.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n"),"text/csv;charset=utf-8");status("fabStatus","خروجی CSV متره ساخت ساخته شد.");
 }
 function runFabSelfTest(){
