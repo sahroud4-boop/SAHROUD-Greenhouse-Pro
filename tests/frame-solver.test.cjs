@@ -41,9 +41,9 @@ function extractFunction(source, name) {
   throw new Error("unterminated function: " + name);
 }
 
-const names = ["frame2DStiffness", "frame2DTransform", "matVec", "transpose", "matMul", "solveLinearSystem", "analyzeFrame2D", "frameElasticExtremeFiberStress", "frameAxialForceScreen", "frameSectionDemandScreen", "frameSectionPropertiesForAxis", "frameEulerBucklingForAxis", "frameEulerBucklingMinimum", "validateSectionProfileData", "calculateIdealizedISection", "buildFabItemsFromGeometry", "fabricationMemberWeight", "resolveColumnEmbedment", "greenhouseCoverSurfaceBreakdown", "greenhouseOpeningSchedule", "greenhouseAirVolume", "calculateVentilationDemand", "sizeMechanicalVentilation", "requiredPipeInnerDiameterMm", "sizeWaterDistribution", "sizeWaterTank", "hydroponicDrainageBalance"];
+const names = ["frame2DStiffness", "frame2DTransform", "matVec", "transpose", "matMul", "solveLinearSystem", "analyzeFrame2D", "frameElasticExtremeFiberStress", "frameAxialForceScreen", "frameSectionDemandScreen", "frameSectionPropertiesForAxis", "frameEulerBucklingForAxis", "frameEulerBucklingMinimum", "validateSectionProfileData", "calculateIdealizedISection", "buildFabItemsFromGeometry", "fabricationMemberWeight", "resolveColumnEmbedment", "greenhouseCoverSurfaceBreakdown", "greenhouseOpeningSchedule", "greenhouseAirVolume", "calculateVentilationDemand", "sizeMechanicalVentilation", "requiredPipeInnerDiameterMm", "sizeWaterDistribution", "sizeWaterTank", "hydroponicDrainageBalance", "sizeFilterBank", "calculateIrrigationZoneFlow", "calculateFertigationInjection"];
 const code = names.map(name => extractFunction(scriptMatch[1], name)).join("\n") +
-  "\nglobalThis.api = { analyzeFrame2D, frameElasticExtremeFiberStress, frameAxialForceScreen, frameSectionDemandScreen, frameSectionPropertiesForAxis, frameEulerBucklingForAxis, frameEulerBucklingMinimum, validateSectionProfileData, calculateIdealizedISection, buildFabItemsFromGeometry, fabricationMemberWeight, resolveColumnEmbedment, greenhouseCoverSurfaceBreakdown, greenhouseOpeningSchedule, greenhouseAirVolume, calculateVentilationDemand, sizeMechanicalVentilation, requiredPipeInnerDiameterMm, sizeWaterDistribution, sizeWaterTank, hydroponicDrainageBalance };";
+  "\nglobalThis.api = { analyzeFrame2D, frameElasticExtremeFiberStress, frameAxialForceScreen, frameSectionDemandScreen, frameSectionPropertiesForAxis, frameEulerBucklingForAxis, frameEulerBucklingMinimum, validateSectionProfileData, calculateIdealizedISection, buildFabItemsFromGeometry, fabricationMemberWeight, resolveColumnEmbedment, greenhouseCoverSurfaceBreakdown, greenhouseOpeningSchedule, greenhouseAirVolume, calculateVentilationDemand, sizeMechanicalVentilation, requiredPipeInnerDiameterMm, sizeWaterDistribution, sizeWaterTank, hydroponicDrainageBalance, sizeFilterBank, calculateIrrigationZoneFlow, calculateFertigationInjection };";
 const context = vm.createContext({});
 vm.runInContext(code, context, { timeout: 5000 });
 const buildFabItemsFromGeometry = context.api.buildFabItemsFromGeometry;
@@ -527,3 +527,32 @@ assert.equal(drainageBalance(0, .2, .8), null, "zero applied volume is rejected"
 assert.equal(drainageBalance(1000, 1.1, .8), null, "drainage fraction above one is rejected");
 assert.equal(drainageBalance(1000, .2, -0.1), null, "negative recovery fraction is rejected");
 console.log("PASS: hydroponic drainage, recovery, discharge, and makeup-water balance");
+
+const filterBank = context.api.sizeFilterBank;
+const irrigationZone = context.api.calculateIrrigationZoneFlow;
+const fertigation = context.api.calculateFertigationInjection;
+const filters = filterBank(18, 7, .15, .45, .6);
+assert.equal(filters.requiredUnits, 3, "filter count rounds total flow up to whole rated units");
+assert.equal(filters.flowPerUnitM3h, 6, "filter parallel duty divides flow among required units");
+assert.equal(filters.cleanPressureMarginBar, .45, "clean filter pressure margin uses entered budget");
+assert.equal(filters.dirtyWithinBudget, true, "dirty filter drop is checked against available budget");
+assert.equal(filterBank(18, 7, .45, .15, .6), null, "dirty filter drop below clean drop is rejected");
+assert.equal(filterBank(18, 0, .15, .45, .6), null, "zero rated filter capacity is rejected");
+assert.equal(filterBank(18, 7, .15, .45, -1), null, "negative pressure budget is rejected");
+const zone = irrigationZone(500, 2, 2.0);
+assert.equal(zone.totalEmitters, 1000, "irrigation zone emitter count is plant count times emitters per plant");
+assert.equal(zone.totalFlowLph, 2000, "zone flow sums nominal emitter flow");
+assert.equal(zone.totalFlowM3h, 2, "zone flow converts litres per hour to cubic metres per hour");
+assert.equal(irrigationZone(1.5, 2, 2), null, "fractional plant count is rejected");
+assert.equal(irrigationZone(500, 0, 2), null, "zero emitters per plant is rejected");
+assert.equal(irrigationZone(500, 2, 0), null, "zero emitter flow is rejected");
+const fert = fertigation(2000, 3, 5, 40);
+assert.equal(fert.irrigationFlowM3h, 2, "fertigation flow converts to cubic metres per hour");
+assert.equal(fert.injectionRateLph, 6, "injection flow equals irrigation flow times stock ratio");
+assert.equal(fert.dailyStockUseL, 30, "daily stock use follows injection rate times operation hours");
+assert.ok(Math.abs(fert.tankRuntimeHours - (40/6)) < 1e-12, "tank runtime follows stock volume divided by injection rate");
+assert.equal(fertigation(0, 3, 5, 40), null, "zero irrigation flow is rejected");
+assert.equal(fertigation(2000, 0, 5, 40), null, "zero injection ratio is rejected");
+assert.equal(fertigation(2000, 3, 25, 40), null, "operation time above one day is rejected");
+assert.equal(fertigation(2000, 3, 5, -1), null, "negative stock tank volume is rejected");
+console.log("PASS: filtration, irrigation zone, and fertigation sizing with invalid-input checks");
