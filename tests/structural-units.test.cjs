@@ -17,3 +17,5 @@ assert.equal(u.validateLoadRecord({value:2,unit:"kg/m²"},"area-load").ok,false)
 assert.equal(u.validateLoadRecord({value:2,unit:"kN"},"area-load").ok,false);
 assert.equal(u.validateLoadRecord({value:"x",unit:"kN/m²"},"area-load").ok,false);
 console.log("PASS: structural unit parsing, dimensional compatibility and explicit SI conversions");
+
+// Keep this regression suite independent of browser globals.
