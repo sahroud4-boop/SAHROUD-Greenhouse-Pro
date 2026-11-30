@@ -41,10 +41,14 @@ jobs:
           PY
           node --check /tmp/sahroud-inline.js
           node --check js/greenhouse-3d.js
-          node --check js/structural-load-register.js\n          node --check js/structural-units.js
+          node --check js/structural-load-register.js
+          node --check js/structural-units.js
           node --check js/irrigation-network.js
 
-      - name: Run structural unit dimensional regression tests\n        run: node tests/structural-units.test.cjs\n\n      - name: Run frame solver numerical regression tests
+      - name: Run structural unit dimensional regression tests
+        run: node tests/structural-units.test.cjs
+
+      - name: Run frame solver numerical regression tests
         run: node tests/frame-solver.test.cjs
 
       - name: Run pump selection numerical regression tests
