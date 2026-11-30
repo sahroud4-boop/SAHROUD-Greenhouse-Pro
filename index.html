@@ -2642,8 +2642,8 @@ function auditStructuralInputs(){
  const sourceUrlOk=x=>{try{const u=new URL(String(x.url||""));return u.protocol==="http:"||u.protocol==="https:"}catch(_){return false}};
  const traceTypes=[["G","بار مرده D"],["Q","بار بهره‌برداری L"],["W","فشار/مکش باد W"],["S","بار برف S"]];
  for(const [type,label] of traceTypes){
-  const found=traceRows.filter(x=>x.type===type&&Number.isFinite(Number(x.value))&&String(x.unit||"").trim()&&String(x.reference||"").trim()&&String(x.edition||"").trim()&&String(x.scope||"").trim()&&String(x.date||"").trim()&&sourceUrlOk(x));
-  checks.push({label:"ردیابی منبع "+label,ok:found.length>0,detail:found.length?found.length+" رکورد دارای فیلدهای پایه و نشانی منبع؛ تأیید مهندسی نشده":"رکورد منبع کامل ثبت نشده است"});
+  const found=traceRows.filter(x=>x.type===type&&window.SAHROUDStructuralUnits?.validateLoadRecord(x,"area-load").ok&&String(x.reference||"").trim()&&String(x.edition||"").trim()&&String(x.scope||"").trim()&&String(x.date||"").trim()&&sourceUrlOk(x));
+  checks.push({label:"ردیابی منبع "+label,ok:found.length>0,detail:found.length?found.length+" رکورد با واحد بار سطحیِ قابل تشخیص و سابقه منبع؛ تأیید مهندسی نشده":"رکورد منبع کامل یا واحد هم‌بعد با بار سطحی ثبت نشده است"});
  }
  const passed=checks.filter(x=>x.ok).length;
  $("structuralAudit").innerHTML='<b>نتیجه کنترل داده‌ها: '+passed+' از '+checks.length+' مورد دارای ورودی</b><ul>'+checks.map(x=>'<li style="color:'+(x.ok?'var(--success,#16845b)':'var(--danger,#b45309)')+'">'+(x.ok?'✓ ':'! ')+esc(x.label)+' — '+esc(x.detail)+'</li>').join("")+'</ul><p><b>تذکر مهندسی:</b> این گزارش فقط کامل‌بودن اولیه ورودی‌ها را بررسی می‌کند؛ صحت منبع، انتخاب ضرایب، ترکیبات بار، توزیع باد/برف، تحلیل پایداری و انطباق آیین‌نامه‌ای را تأیید نمی‌کند. سرعت باد اقلیمی را به فشار W تبدیل نکنید و بار برف را بدون ضرایب شکل سقف وارد نکنید.</p>';
@@ -2919,6 +2919,6 @@ function exportFrameCombinations(){
 <script src="js/pump-selection.js"></script>
 <script src="js/pump-npsh.js"></script>
 <script src="js/greenhouse-3d.js"></script>
-<script src="js/structural-load-register.js"></script>
+<script src="js/structural-units.js"></script>\n<script src="js/structural-load-register.js"></script>
 </body>
 </html>

@@ -42,7 +42,11 @@ jobs:
           node --check /tmp/sahroud-inline.js
           node --check js/greenhouse-3d.js
           node --check js/structural-load-register.js
+          node --check js/structural-units.js
           node --check js/irrigation-network.js
+
+      - name: Run structural unit dimensional regression tests
+        run: node tests/structural-units.test.cjs
 
       - name: Run frame solver numerical regression tests
         run: node tests/frame-solver.test.cjs
