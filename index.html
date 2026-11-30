@@ -2639,9 +2639,10 @@ function auditStructuralInputs(){
  checks.push({label:"پهنه زلزله و رده خاک",ok:!!d.seismicZone&&!!d.soilDesignCategory,detail:(d.seismicZone||"پهنه زلزله ثبت نشده")+" / "+(d.soilDesignCategory||"رده خاک ثبت نشده")});
  checks.push({label:"منبع، دوره و شماره گزارش ورودی‌های طرح",ok:!!(d.notes||"").trim(),detail:(d.notes||"").trim()||"منبع مستند ثبت نشده"});
  let traceRows=[];try{const raw=JSON.parse(localStorage.getItem("sahroud.structuralLoadRegister.v1")||"[]");if(Array.isArray(raw))traceRows=raw}catch(_){}
+ const sourceUrlOk=x=>{try{const u=new URL(String(x.url||""));return u.protocol==="http:"||u.protocol==="https:"}catch(_){return false}};
  const traceTypes=[["G","بار مرده D"],["Q","بار بهره‌برداری L"],["W","فشار/مکش باد W"],["S","بار برف S"]];
  for(const [type,label] of traceTypes){
-  const found=traceRows.filter(x=>x.type===type&&Number.isFinite(Number(x.value))&&String(x.unit||"").trim()&&String(x.reference||"").trim()&&String(x.edition||"").trim()&&String(x.scope||"").trim()&&String(x.date||"").trim()&&/^https?:\\/\\//i.test(String(x.url||"")));
+  const found=traceRows.filter(x=>x.type===type&&Number.isFinite(Number(x.value))&&String(x.unit||"").trim()&&String(x.reference||"").trim()&&String(x.edition||"").trim()&&String(x.scope||"").trim()&&String(x.date||"").trim()&&sourceUrlOk(x));
   checks.push({label:"ردیابی منبع "+label,ok:found.length>0,detail:found.length?found.length+" رکورد دارای فیلدهای پایه و نشانی منبع؛ تأیید مهندسی نشده":"رکورد منبع کامل ثبت نشده است"});
  }
  const passed=checks.filter(x=>x.ok).length;
