@@ -41,6 +41,7 @@ jobs:
           PY
           node --check /tmp/sahroud-inline.js
           node --check js/greenhouse-3d.js
+          node --check js/structural-load-register.js
           node --check js/irrigation-network.js
 
       - name: Run frame solver numerical regression tests
