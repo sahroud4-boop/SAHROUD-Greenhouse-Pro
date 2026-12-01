@@ -21,7 +21,7 @@
    if(!String(r.torsionalRestraint||"").trim())errors.push(at+"شرح مهار پیچشی ثبت نشده است");
    if(!String(r.endCondition||"").trim())errors.push(at+"شرایط انتهایی/اتصال ثبت نشده است");
    if(!String(r.source||"").trim())errors.push(at+"منبع نقشه/جزئیات/دستور مهندس ثبت نشده است");
-   if(!r.date||!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(r.date)))errors.push(at+"تاریخ باید به شکل YYYY-MM-DD ثبت شود");
+   if(!r.date||!/^\d{4}-\d{2}-\d{2}$/.test(String(r.date)))errors.push(at+"تاریخ باید به شکل YYYY-MM-DD ثبت شود");
    if(r.restraints!==undefined&&!Array.isArray(r.restraints))errors.push(at+"restraints باید آرایه باشد");
    if(Array.isArray(r.restraints))r.restraints.forEach((p,j)=>{
     if(!positive(p.position_mm))errors.push(at+"محل مهار "+(j+1)+" باید مختصات مثبت mm داشته باشد");
