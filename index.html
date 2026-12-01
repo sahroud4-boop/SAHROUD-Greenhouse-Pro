@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SAHROUD Greenhouse Pro v3.69.0</title>
+<title>SAHROUD Greenhouse Pro v3.70.0</title>
 <meta name="description" content="سامانه یکپارچه مقدماتی طراحی، متره و برآورد گلخانه">
 <style>
 .climate-tabs button.active{background:var(--green);color:#fff}.climate-tab[hidden]{display:none!important}.climate-tab{padding-top:12px}
@@ -52,7 +52,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
 </head>
 <body>
 <header>
- <div class="brand"><div class="logo">S</div><div><h1>SAHROUD Greenhouse Pro</h1><p>سامانه مقدماتی طراحی هندسی، متره، هیدروپونیک و گزارش مهندسی · نسخه یکپارچه 3.69.0</p></div></div>
+ <div class="brand"><div class="logo">S</div><div><h1>SAHROUD Greenhouse Pro</h1><p>سامانه مقدماتی طراحی هندسی، متره، هیدروپونیک و گزارش مهندسی · نسخه یکپارچه 3.70.0</p></div></div>
  <div class="top-actions">
   <button class="btn-light" onclick="saveProject()">ذخیره پروژه</button>
   <button class="btn-light" onclick="exportBackup()">پشتیبان JSON</button>
@@ -263,13 +263,15 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
    <div><label>شعاع ژیراسیون rx (mm)</label><input id="profileRx" type="number" min="0" step="any"></div>
    <div><label>شعاع ژیراسیون ry (mm)</label><input id="profileRy" type="number" min="0" step="any"></div>
    <div><label>منبع / شماره دیتاشیت</label><input id="profileSource" placeholder="عنوان، ناشر، شماره صفحه"></div>
+   <div><label>نشانی اینترنتی منبع</label><input id="profileSourceUrl" type="url" placeholder="https://..."></div>
+   <div><label>تاریخ دیتاشیت / انتشار</label><input id="profileSourceDate" type="date"></div>
   </div>
   <div class="toolbar" style="margin-top:10px"><button class="btn-secondary" type="button" onclick="calculateAndFillIdealizedIProfile()">محاسبه خواص هندسی I ایده‌آل (گوشه تیز)</button><span class="muted">فقط مدل متقارن ایده‌آل؛ برای مقاطع نوردشده، دیتاشیت و شعاع فیله ملاک است.</span></div>
   <label>یادداشت و تاریخ اعتبار منبع</label><input id="profileNotes" placeholder="تاریخ انتشار/دریافت، لینک مرجع یا توضیح">
   <div class="toolbar" style="margin-top:12px"><button onclick="addSectionProfile()">افزودن به بانک مقاطع</button><button class="btn-soft" onclick="exportSectionProfiles()">خروجی بانک JSON</button><label class="btn btn-soft" for="profileImport">ورود بانک JSON</label><input id="profileImport" type="file" accept=".json,application/json" hidden onchange="importSectionProfiles(event)"></div>
   <div class="status" id="profileStatus"></div>
  </div>
- <div class="card"><h3>مقاطع ثبت‌شده</h3><div class="tablewrap"><table><thead><tr><th>مقطع</th><th>استاندارد</th><th>گرید</th><th>جرم (kg/m)</th><th>Fy (MPa)</th><th>E (MPa)</th><th>Ag</th><th>Ix</th><th>Iy</th><th>منبع</th><th>عملیات</th></tr></thead><tbody id="profileBankRows"></tbody></table></div><p class="muted" id="profileBankSummary">بانک خالی است.</p></div>
+ <div class="card"><h3>مقاطع ثبت‌شده</h3><div class="tablewrap"><table><thead><tr><th>مقطع</th><th>استاندارد</th><th>گرید</th><th>جرم (kg/m)</th><th>Fy (MPa)</th><th>E (MPa)</th><th>Ag</th><th>Ix</th><th>Iy</th><th>منبع</th><th>پیوند منبع</th><th>تاریخ منبع</th><th>عملیات</th></tr></thead><tbody id="profileBankRows"></tbody></table></div><p class="muted" id="profileBankSummary">بانک خالی است.</p></div>
  <div class="card"><h3>اتصال مقطع به گروه اعضا</h3><p>با واردکردن کد دقیق یک مقطع ثبت‌شده در فیلد مقطع اعضا در صفحه «هندسه و متره»، جرم واحد طول از بانک خوانده می‌شود. مقادیر دستی همچنان قابل استفاده‌اند.</p>
  <div class="toolbar"><button class="btn-soft" onclick="applyProfileBankToMembers()">تطبیق مقاطع واردشده با بانک</button><button class="btn-soft" onclick="showPage('geometry')">بازگشت به هندسه و متره</button></div>
  <div class="notice">ابعاد هندسی d، bf، tw و tf برای آماده‌سازی کنترل‌های آتی ذخیره می‌شوند؛ در این نسخه از آن‌ها ظرفیت برشی/خمشی یا طبقه‌بندی مقطع محاسبه نمی‌شود. Av فقط وقتی معتبر تلقی می‌شود که مستقیماً از دیتاشیت یا مرجع مستند وارد شده باشد. برای مقاطع قوطی، ناودانی، نبشی و شکل‌های پیچیده، این چهار بُعد به‌تنهایی هندسه کامل را تعریف نمی‌کنند.</div></div>
@@ -693,7 +695,7 @@ function validateSectionProfileData(p){
 function addSectionProfile(){
  const name=$("profileName").value.trim(),mass=profileField("profileMass");
  if(!name||mass===null||mass<=0){status("profileStatus","نام مقطع و جرم واحد طول مثبت الزامی است.",true);return}
- const item={id:"sp-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,6),name,standard:$("profileStandard").value.trim(),grade:$("profileGrade").value.trim(),mass,area:profileField("profileArea"),Fy:profileField("profileFy"),E:profileField("profileE"),Ix:profileField("profileIx"),Iy:profileField("profileIy"),Wx:profileField("profileWx"),Wy:profileField("profileWy"),bendingAxis:$("profileBendingAxis").value||null,Av:profileField("profileAv"),shape:$("profileShape").value||null,depth:profileField("profileDepth"),flangeWidth:profileField("profileFlangeWidth"),webThickness:profileField("profileWebThickness"),flangeThickness:profileField("profileFlangeThickness"),rx:profileField("profileRx"),ry:profileField("profileRy"),source:$("profileSource").value.trim(),notes:$("profileNotes").value.trim(),updatedAt:new Date().toISOString()};
+ const item={id:"sp-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,6),name,standard:$("profileStandard").value.trim(),grade:$("profileGrade").value.trim(),mass,area:profileField("profileArea"),Fy:profileField("profileFy"),E:profileField("profileE"),Ix:profileField("profileIx"),Iy:profileField("profileIy"),Wx:profileField("profileWx"),Wy:profileField("profileWy"),bendingAxis:$("profileBendingAxis").value||null,Av:profileField("profileAv"),shape:$("profileShape").value||null,depth:profileField("profileDepth"),flangeWidth:profileField("profileFlangeWidth"),webThickness:profileField("profileWebThickness"),flangeThickness:profileField("profileFlangeThickness"),rx:profileField("profileRx"),ry:profileField("profileRy"),source:$("profileSource").value.trim(),sourceUrl:$("profileSourceUrl").value.trim(),sourceDate:$("profileSourceDate").value||null,notes:$("profileNotes").value.trim(),updatedAt:new Date().toISOString()};
  const validation=validateSectionProfileData(item);if(validation){status("profileStatus",validation,true);return}
  const duplicate=sectionProfileBank.findIndex(p=>p.name.toLowerCase()===name.toLowerCase());
  if(duplicate>=0){if(!confirm("این کد مقطع وجود دارد. جایگزین شود؟"))return;sectionProfileBank[duplicate]=item}else sectionProfileBank.push(item);
