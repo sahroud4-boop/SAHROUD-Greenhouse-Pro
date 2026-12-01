@@ -1,7 +1,7 @@
 (function(root){"use strict";
 const RECORD_TO_CASE={G:"D",Q:"L",W:"W",S:"S"};
 function prepareFrameLoadInput(record,expectedCase){
- if(!record||RECORD_TO_CASE[record.type]!==expectedCase)return {ok:false,reason:"نوع رکورد با ورودی قاب متناظر نیست."};
+ if(!record||!["D","L","W","S"].includes(expectedCase)||RECORD_TO_CASE[record.type]!==expectedCase)return {ok:false,reason:"نوع رکورد با ورودی قاب متناظر نیست."};
  const units=root.SAHROUDStructuralUnits;if(!units)return {ok:false,reason:"ماژول کنترل واحد بارگذاری نشده است."};
  const checked=units.validateLoadRecord(record,"area-load");if(!checked.ok)return {ok:false,reason:checked.reason};
  const valueKnm2=units.convert(record.value,record.unit,"kN/m²");
