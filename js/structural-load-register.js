@@ -1,5 +1,5 @@
 /* SAHROUD structural load register — traceable inputs only; no inferred design loads. */
-(function(){
+(function(root){
  "use strict";
  const STORE="sahroud.structuralLoadRegister.v1";
  const TYPES=[
@@ -16,17 +16,31 @@
   const rows=read();
   $("sahroudLoadRegisterCount").textContent=rows.length+" رکورد";
   $("sahroudLoadRegisterUserCount").textContent=rows.filter(x=>x.status==="user").length+" ورودی کاربر";
-  host.innerHTML=rows.length?rows.map((x,i)=>'<tr><td>'+esc(x.name)+'</td><td>'+esc((TYPES.find(t=>t[0]===x.type)||["","—"])[1])+'</td><td>'+esc(x.value)+' '+esc(x.unit)+'</td><td>'+esc(x.reference)+'</td><td>'+esc(x.edition)+'</td><td><span class="badge">'+(x.status==="user"?"ورودی کاربر":"نیازمند بررسی فنی")+'</span></td><td><button class="btn-soft" data-del="'+i+'" type="button">حذف</button></td></tr>').join(""):'<tr><td colspan="7">هنوز هیچ مقدار باری ثبت نشده است. مقادیر خالی به‌صورت عمدی پیش‌فرض هستند.</td></tr>';
+  host.innerHTML=rows.length?rows.map((x,i)=>{
+   const targetCase=root.SAHROUDStructuralLoadCases?.recordToCase?.[x.type];
+   const transferable=!!(targetCase&&root.SAHROUDStructuralLoadCases?.prepareFrameLoadInput(x,targetCase)?.ok);
+   return '<tr><td>'+esc(x.name)+'</td><td>'+esc((TYPES.find(t=>t[0]===x.type)||["","—"])[1])+'</td><td>'+esc(x.value)+' '+esc(x.unit)+'</td><td>'+esc(x.reference)+'</td><td>'+esc(x.edition)+'</td><td><span class="badge">'+(x.status==="user"?"ورودی کاربر":"نیازمند بررسی فنی")+'</span></td><td><button class="btn-soft" data-use="'+esc(x.id)+'" type="button" '+(transferable?"":"disabled")+' title="انتقال صریح به ورودی مقدماتی قاب">انتقال به قاب</button> <button class="btn-soft" data-del="'+i+'" type="button">حذف</button></td></tr>';
+  }).join(""):'<tr><td colspan="7">هنوز هیچ مقدار باری ثبت نشده است. مقادیر خالی به‌صورت عمدی پیش‌فرض هستند.</td></tr>';
   host.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",()=>{const a=read();a.splice(Number(b.dataset.del),1);write(a);render()}));
+  host.querySelectorAll("[data-use]").forEach(b=>b.addEventListener("click",()=>applyToFrame(b.dataset.use)));
   const blocked=rows.some(x=>!Number.isFinite(x.value)||!x.unit||!x.reference||!x.edition||!x.scope||!x.date||!x.status);
   $("sahroudLoadRegisterGate").textContent=blocked||!rows.length?"ثبت بارها ناقص است؛ این دفتر فقط شناسنامه ورودی‌هاست و هیچ بار طراحی را خودکار به مدل قاب تزریق نمی‌کند.":"رکوردها از نظر فیلدهای پایه کامل‌اند؛ این وضعیت به معنی تأیید مهندسی نیست. کنترل منبع، سازگاری واحدها، انطباق آیین‌نامه‌ای و تبدیل بار به مدل قاب باید جداگانه بازبینی شود.";
+ }
+ function applyToFrame(id){
+  const record=read().find(x=>String(x.id)===String(id));if(!record)return;
+  const cases=root.SAHROUDStructuralLoadCases,caseType=cases?.recordToCase?.[record.type],prepared=cases?.prepareFrameLoadInput(record,caseType);
+  if(!prepared?.ok){$("sahroudLoadRegisterStatus").textContent=prepared?.reason||"انتقال بار انجام نشد.";return}
+  const targetId=({D:"sD",L:"sL",W:"sW",S:"sS"})[caseType],target=$(targetId);if(!target)return;
+  target.value=String(prepared.valueKnm2);
+  Object.assign(target.dataset,{sourceRecordId:prepared.recordId,sourceRecordName:prepared.name,sourceRecordReference:prepared.reference,sourceRecordEdition:prepared.edition,sourceRecordStatus:prepared.reviewStatus,sourceRecordUnit:prepared.unit,sourceRecordValue:String(prepared.valueKnm2)});
+  $("sahroudLoadRegisterStatus").textContent="رکورد «"+prepared.name+"» به ورودی "+caseType+" منتقل شد؛ مقدار با واحد kN/m² و پیوند منبع ثبت شد. وضعیت رکورد همچنان "+prepared.reviewStatus+" است و تأیید مهندسی محسوب نمی‌شود.";
  }
  function add(){
   const value=$("slrValue").value.trim(),url=$("slrUrl").value.trim();
   if(!value||!$("slrUnit").value.trim()||!$("slrReference").value.trim()||!$("slrEdition").value.trim()||!$("slrScope").value.trim()||!$("slrDate").value||!validUrl(url)){
    $("sahroudLoadRegisterStatus").textContent="مقدار، واحد، مرجع، ویرایش، دامنه کاربرد، تاریخ و نشانی معتبر http/https منبع الزامی است.";return;
   }
-  const n=Number(value);if(!Number.isFinite(n)||n<0){$("sahroudLoadRegisterStatus").textContent="مقدار باید عدد متناهی و نامنفی باشد؛ جهت بار در تعریف حالت بار جداگانه تعیین می‌شود.";return}
+  const n=Number(value);if(!Number.isFinite(n)||(n<0&&$("slrType").value!=="W")){$("sahroudLoadRegisterStatus").textContent="مقدار باید متناهی باشد؛ مقدار منفی فقط برای فشار/مکش باد W و با قرارداد علامت صریح مجاز است.";return}
   const rows=read();rows.push({id:"load-"+Date.now(),type:$("slrType").value,name:$("slrName").value.trim()||"بار ثبت‌شده",value:n,unit:$("slrUnit").value.trim(),reference:$("slrReference").value.trim(),edition:$("slrEdition").value.trim(),scope:$("slrScope").value.trim(),date:$("slrDate").value,url,status:$("slrStatus").value,notes:$("slrNotes").value.trim(),createdAt:new Date().toISOString()});
   write(rows);["slrValue","slrUnit","slrReference","slrEdition","slrScope","slrUrl","slrNotes"].forEach(id=>$(id).value="");$("sahroudLoadRegisterStatus").textContent="رکورد بار ذخیره شد؛ هنوز به حل‌گر قاب متصل نشده است.";render();
  }
@@ -46,4 +60,4 @@
   render();
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount);else mount();
-})();
+})(typeof globalThis!=="undefined"?globalThis:this);
