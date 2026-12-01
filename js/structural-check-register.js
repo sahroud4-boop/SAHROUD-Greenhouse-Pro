@@ -12,9 +12,18 @@
   const kx=Number(input.Kx),ky=Number(input.Ky);
   const profiles=columns.map(e=>bank.find(p=>p.name===e.section?.profile)).filter(Boolean);
   const eulerReady=columns.length>0&&validPositive(kx)&&validPositive(ky)&&profiles.length===columns.length&&profiles.every(p=>[p.area,p.E,p.Ix,p.Iy].every(validPositive));
+  const referencedProfiles=[...new Set(elements.map(e=>e.section?.profile).filter(Boolean))];
+  const referencedRecords=referencedProfiles.map(name=>({name,profile:bank.find(p=>p.name===name)||null}));
+  const missingProfileRecords=referencedRecords.filter(x=>!x.profile);
+  const incompleteProfileRecords=referencedRecords.filter(x=>x.profile&&[x.profile.area,x.profile.Fy,x.profile.E,x.profile.Ix,x.profile.Iy,x.profile.Wx,x.profile.Wy].some(v=>!validPositive(v)));
+  const untraceableProfileRecords=referencedRecords.filter(x=>x.profile&&(!String(x.profile.source||"").trim()||!String(x.profile.standard||"").trim()||!String(x.profile.grade||"").trim()));
+  const profileTraceStatus=!referencedRecords.length||missingProfileRecords.length||incompleteProfileRecords.length?"missing":untraceableProfileRecords.length?"missing":"review";
+  const profileTraceDetail=!referencedRecords.length?"در مدل تحلیل‌شده هنوز مقطع ثبت‌شده‌ای به اعضا متصل نیست":missingProfileRecords.length?"رکوردهای بانک مقاطع پیدا نشد: "+missingProfileRecords.map(x=>x.name).join("، "):incompleteProfileRecords.length?"خواص A، Fy، E، Ix، Iy، Wx و Wy برای این مقاطع کامل نیست: "+incompleteProfileRecords.map(x=>x.name).join("، "):untraceableProfileRecords.length?"برای این مقاطع مرجع منبع، استاندارد و گرید ماده ثبت نشده است: "+untraceableProfileRecords.map(x=>x.name).join("، "):"خواص اصلی و فیلدهای منبع/استاندارد/گرید ثبت شده‌اند؛ اصالت دیتاشیت و انطباق خواص همچنان نیازمند بررسی مهندس است";
+
   const checks=[
    {id:"frame",name:"تحلیل قاب دوبعدی",status:analysis&&members.length?"calculated":"missing",detail:analysis&&members.length?"حل خطی الاستیک قاب و خروجی اعضا موجود است":"مدل قاب باید تولید و تحلیل شود"},
    {id:"equilibrium",name:"تعادل کلی نیرو و لنگر",status:analysis?.equilibrium?(analysis.equilibrium.passed?"calculated":"review"):"missing",detail:analysis?.equilibrium?(analysis.equilibrium.passed?"باقیمانده تعادل در تلرانس حل‌گر است":"باقیمانده تعادل از تلرانس حل‌گر بیشتر است"):"نتیجه تحلیل و واکنش‌ها در دسترس نیست"},
+   {id:"section-data",name:"کامل‌بودن و ردیابی‌پذیری داده مقاطع",status:profileTraceStatus,detail:profileTraceDetail},
    {id:"elastic-demand",name:"تقاضای تنش الاستیک در طول اعضا",status:allElastic?"calculated":"missing",detail:allElastic?"غربالگری تنش نرمال با A، W و Fy و محور خمشی ثبت‌شده؛ نه کنترل مقاومت طراحی":"برای همه اعضا A، W، Fy و محور خمشی معتبر و متصل به مدل لازم است"},
    {id:"euler",name:"غربالگری کمانش اویلر ستون‌ها",status:eulerReady?"calculated":"missing",detail:eulerReady?"Pcr الاستیک دو محور با Kx و Ky ورودی و خواص مقطع بانک قابل محاسبه است":"مقطع معتبر ستون، Ag، E، Ix، Iy و ضرایب Kx/Ky مهندس لازم است"},
    {id:"shear-capacity",name:"مقاومت برشی مقطع",status:"absent",detail:"تنش برشی متوسط ممکن است گزارش شود؛ ظرفیت برشی و ضوابط طراحی پیاده‌سازی نشده است"},
