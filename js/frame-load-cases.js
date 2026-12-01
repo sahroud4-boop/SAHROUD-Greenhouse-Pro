@@ -10,10 +10,11 @@
    const components=row.loadAudit&&row.loadAudit.components;
    if(!Array.isArray(components)||!components.length)return {ok:false,error:"حداقل یک بار گسترده فاقد برچسب صریح G/S/Q/W است."};
    for(const c of components){
+    const qx=Number(c.qx),qy=Number(c.qy);
+    if(!Number.isFinite(qx)||!Number.isFinite(qy))return {ok:false,error:"مؤلفه بار محلی در حالت "+String(c.caseKey||"نامشخص")+" نامعتبر است."};
+    if(Math.abs(qx)<=1e-14&&Math.abs(qy)<=1e-14)continue;
     const key=String(c.caseKey||"");
     if(!Object.prototype.hasOwnProperty.call(cases,key))return {ok:false,error:"نوع حالت بار ناشناخته است: "+key};
-    const qx=Number(c.qx),qy=Number(c.qy);
-    if(!Number.isFinite(qx)||!Number.isFinite(qy))return {ok:false,error:"مؤلفه بار محلی در حالت "+key+" نامعتبر است."};
     cases[key].push({element:row.element,qx,qy,loadAudit:{source:"generated-surface-pressure",caseKey:key,component:c}});
    }
   }
