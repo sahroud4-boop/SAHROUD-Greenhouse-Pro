@@ -49,10 +49,14 @@ jobs:
           node --check js/irrigation-network.js
 
       - name: Validate structural check register syntax
-        run: node --check js/structural-check-register.js
+        run: |
+          node --check js/structural-check-register.js
+          node --check js/member-restraints.js
 
       - name: Run structural check register regression tests
-        run: node tests/structural-check-register.test.cjs
+        run: |
+          node tests/structural-check-register.test.cjs
+          node tests/member-restraints.test.cjs
 
       - name: Run structural unit dimensional regression tests
         run: node tests/structural-units.test.cjs

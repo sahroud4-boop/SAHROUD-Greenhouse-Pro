@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SAHROUD Greenhouse Pro v3.67.0</title>
+<title>SAHROUD Greenhouse Pro v3.68.0</title>
 <meta name="description" content="سامانه یکپارچه مقدماتی طراحی، متره و برآورد گلخانه">
 <style>
 .climate-tabs button.active{background:var(--green);color:#fff}.climate-tab[hidden]{display:none!important}.climate-tab{padding-top:12px}
@@ -52,7 +52,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
 </head>
 <body>
 <header>
- <div class="brand"><div class="logo">S</div><div><h1>SAHROUD Greenhouse Pro</h1><p>سامانه مقدماتی طراحی هندسی، متره، هیدروپونیک و گزارش مهندسی · نسخه یکپارچه 3.67.0</p></div></div>
+ <div class="brand"><div class="logo">S</div><div><h1>SAHROUD Greenhouse Pro</h1><p>سامانه مقدماتی طراحی هندسی، متره، هیدروپونیک و گزارش مهندسی · نسخه یکپارچه 3.68.0</p></div></div>
  <div class="top-actions">
   <button class="btn-light" onclick="saveProject()">ذخیره پروژه</button>
   <button class="btn-light" onclick="exportBackup()">پشتیبان JSON</button>
@@ -503,6 +503,12 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
  <p class="muted">این دفتر وضعیت واقعی هر کنترل را از مدل و داده‌های فعلی استخراج می‌کند. «محاسبه‌شده» فقط به معنی اجرای غربالگری عددی است و تأیید مقاومت یا ایمنی آیین‌نامه‌ای نیست.</p>
  <div class="toolbar"><button class="btn-soft" onclick="renderStructuralCheckRegister()">به‌روزرسانی وضعیت کنترل‌ها</button></div>
  <div id="structuralCheckRegisterOutput"></div>
+  <div class="divider"></div>
+  <h4>دفتر ثبت مهار و طول مهارنشده اعضا</h4>
+  <p class="muted">برای هر عضو قاب، شناسه را دقیقاً مطابق مدل وارد کنید. همه طول‌ها فقط بر حسب mm هستند. نقاط مهار، مهار جانبی/پیچشی، شرایط انتهایی، منبع و تاریخ باید از نقشه یا دستور مهندس ثبت شوند؛ این دفتر از پرلین یا مهاربند هندسی به‌تنهایی طول مهارنشده استنباط نمی‌کند.</p>
+  <textarea id="memberRestraintsJson" rows="9" spellcheck="false" placeholder='{"records":[{"memberId":"R1","memberType":"rafter","unbracedLengthX_mm":2500,"unbracedLengthY_mm":2500,"lateralTorsionalUnbracedLength_mm":2500,"lateralRestraint":"شرح و مرجع مهار جانبی","torsionalRestraint":"شرح و مرجع مهار پیچشی","endCondition":"شرایط انتهایی/اتصال","source":"شماره نقشه یا دستور مهندس","date":"2026-12-01","restraints":[{"position_mm":2500,"type":"نوع و جزئیات مهار"}]}]}'></textarea>
+  <div class="toolbar"><button class="btn-soft" onclick="validateMemberRestraintsInput()">اعتبارسنجی و به‌روزرسانی دفتر مهار</button><button class="btn-soft" onclick="downloadMemberRestraintsTemplate()">قالب نمونه JSON</button></div>
+  <div id="memberRestraintsOutput"></div>
  <div class="notice">کنترل‌های پیاده‌سازی‌نشده یا فاقد ورودی، هرگز قبول تلقی نمی‌شوند. برای استفاده اجرایی، همه موارد نیازمند بازبینی باید با نقشه، دیتاشیت، مرجع طراحی و نظر مهندس ذی‌صلاح تکمیل شوند.</div>
 </div>
 <div class="card" style="margin-top:14px">
@@ -1256,9 +1262,27 @@ function applyRecommendedProfile(role,index){
  $(id).value=sectionProfileBank.find(p=>p.name===candidate.name)?.name||"";
  applyFrameProfile(role);generateGreenhouseFrame();runFrameAnalysis();
 }
+function parseMemberRestraintsInput(){try{const v=JSON.parse($("memberRestraintsJson")?.value||'{"records":[]}');return v&&Array.isArray(v.records)?v:{records:[]}}catch(e){return {records:[],parseError:e.message}}}
+function validateMemberRestraintsInput(){
+ const host=$("memberRestraintsOutput");if(!host)return;
+ let raw;try{raw=JSON.parse($("memberRestraintsJson").value||'{"records":[]}')}catch(e){host.innerHTML='<p class="status error">JSON نامعتبر: '+esc(e.message)+'</p>';return}
+ const api=globalThis.SAHROUDMemberRestraints;if(!api){host.textContent="ماژول دفتر مهار بارگذاری نشده است.";return}
+ const model=(()=>{try{return JSON.parse($("frameModel")?.value||"{}")}catch(e){return {}}})();
+ const memberIds=(model.elements||[]).map(e=>String(e.id));
+ const result=api.assessMemberRestraints({...raw,memberIds});
+ host.innerHTML='<p class="status '+(result.ok?'':'error')+'">'+(result.ok?'ساختار ورودی معتبر است؛ این وضعیت تأیید کفایت مهار نیست.':result.errors.map(esc).join(" | "))+'</p><p class="muted">اعضای مدل: '+result.summary.members+' | رکوردهای مستند و معتبر: '+result.summary.documented+' | فاقد رکورد معتبر: '+result.summary.missing+'</p><div class="tablewrap"><table><tr><th>شناسه عضو</th><th>وضعیت</th><th>توضیح</th></tr>'+result.members.map(m=>'<tr><td>'+esc(m.memberId)+'</td><td>'+ (m.status==="review"?"نیازمند بازبینی":"نیازمند ورودی")+'</td><td>'+esc(m.detail)+'</td></tr>').join("")+'</table></div>';
+ if(typeof renderStructuralCheckRegister==="function")renderStructuralCheckRegister();
+ return result;
+}
+function downloadMemberRestraintsTemplate(){
+ const template={records:[]};
+ download("SAHROUD_Member_Restraints_Template.json",JSON.stringify(template,null,2),"application/json");
+}
 function renderStructuralCheckRegister(){
  const host=$("structuralCheckRegisterOutput");if(!host)return;
- const result=globalThis.SAHROUDStructuralCheckRegister?.assessStructuralChecks({analysis:frameAnalysisLast?.output||null,model:frameAnalysisLast?.model||null,sectionBank:sectionProfileBank,Kx:$("bucklingKx")?.value,Ky:$("bucklingKy")?.value});
+ const restraintInput=parseMemberRestraintsInput();
+  const memberIds=(frameAnalysisLast?.model?.elements||[]).map(e=>String(e.id));
+  const result=globalThis.SAHROUDStructuralCheckRegister?.assessStructuralChecks({analysis:frameAnalysisLast?.output||null,model:frameAnalysisLast?.model||null,sectionBank:sectionProfileBank,Kx:$("bucklingKx")?.value,Ky:$("bucklingKy")?.value,memberRestraints:restraintInput,memberIds});
  if(!result){host.textContent="ماژول دفتر وضعیت بارگذاری نشده است.";return}
  const labels=result.statusLabels,summary=result.summary;
  host.innerHTML='<div class="stats"><div class="stat"><small>کل کنترل‌ها</small><strong>'+summary.total+'</strong></div><div class="stat"><small>غربالگری محاسبه‌شده</small><strong>'+summary.calculated+'</strong></div><div class="stat"><small>نیازمند ورودی</small><strong>'+summary.missing+'</strong></div><div class="stat"><small>بازبینی / پیاده‌سازی</small><strong>'+(summary.review+summary.notImplemented)+'</strong></div></div><div class="tablewrap"><table><tr><th>کنترل</th><th>وضعیت</th><th>توضیح / داده لازم</th></tr>'+result.checks.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(labels[x.status])+'</td><td>'+esc(x.detail)+'</td></tr>').join('')+'</table></div><p class="notice">نتیجه: '+summary.calculated+' غربالگری محاسبه‌شده، '+summary.missing+' مورد نیازمند ورودی، '+summary.review+' مورد نیازمند بازبینی و '+summary.notImplemented+' کنترل پیاده‌سازی‌نشده. هیچ‌یک به معنی تأیید نهایی طراحی نیست.</p>';
@@ -2271,7 +2295,7 @@ function shouldRestoreManualFootingCount(record,automaticCount){
 function newModel(){return {schemaVersion:"3.67.0",id:uid(),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),meta:{name:"",client:"",city:climateProfile?.city?.name||"شاهرود",country:climateProfile?.city?.country||"ایران",type:"چنددهانه",crop:""},geometry:{},climate:null,climateProfile:cloneClimateProfile(climateProfile),hydroponics:{},materials:{profiles:[],covering:[],equipment:[]},pricing:{},results:{},notes:""}}
 function collectModel(){
  const p=activeProject||newModel();p.schemaVersion="3.67.0";p.climateProfile=cloneClimateProfile(climateProfile);p.meta={name:$("metaName").value||$("project").value,client:$("metaClient").value,city:$("metaCity").value,country:$("metaCountry").value,type:$("metaType").value,crop:$("metaCrop").value};
- p.notes=$("metaNotes").value;p.openingSchedule=openingScheduleFromInputs();p.geometry={...geomResult,bracingBays:getSelectedBracingBays()};p.hydroponics={input:hydroInput(),last:hydroResult,waterQuality:Object.fromEntries(["waterQualityRawEC","waterQualityRawPH","waterQualityHardness","waterQualityTDS","waterQualityRawTemp","waterQualityRawDate","waterQualityRawSource","waterQualityNutrientEC","waterQualityNutrientPH","waterQualityDrainEC","waterQualityDrainPH","waterQualityNutrientDate","waterQualityNotes"].map(id=>[id,$(id)?.value??""]))};calculateSupplementaryTakeoff();calculateFoundationTakeoff();p.results={...(p.results||{}),ventilationInput:{ach:$("ventACH")?.value??"",velocity:$("ventVelocity")?.value??"",fanFlow:$("ventFanFlow")?.value??"",fanPressure:$("ventFanPressure")?.value??"",fanSource:$("ventFanSource")?.value??"",padVelocity:$("ventPadVelocity")?.value??"",padWaterRate:$("ventPadWaterRate")?.value??""},bracingBays:getSelectedBracingBays(),equipmentTakeoff:{input:equipmentInputs(),result:equipmentTakeoffLast},fabTakeoff:{input:fabInputs(),result:fabTakeoffLast},executionCosts:{input:executionCostInputs()},accessoryTakeoff:{input:accessoryTakeoffInputs(),result:accessoryTakeoffLast},foundationTakeoff:{manualFootingCount:$("fndFootingCount")?.dataset.manual==="1",input:foundationTakeoffInputs(),result:foundationTakeoffLast},structural:structuralLast,beam:beamLast,frameModel:$("frameModel").value,frameAnalysis:frameAnalysisLast,longTrussModel:$("longTrussModel").value,longTrussInput:{profile:$("longTrussProfile").value,groupProfiles:{columns:$("longTrussColumnProfile").value,rafters:$("longTrussRafterProfile").value,longitudinal:$("longTrussLongProfile").value,braces:$("longTrussBraceProfile").value,ties:$("longTrussTieProfile").value},area:num("longTrussA"),E:num("longTrussE"),Fy:num("longTrussFy"),force:num("longTrussForce")},longTrussAnalysis:longTrussAnalysisLast};return p;
+ p.notes=$("metaNotes").value;p.openingSchedule=openingScheduleFromInputs();p.geometry={...geomResult,bracingBays:getSelectedBracingBays()};p.hydroponics={input:hydroInput(),last:hydroResult,waterQuality:Object.fromEntries(["waterQualityRawEC","waterQualityRawPH","waterQualityHardness","waterQualityTDS","waterQualityRawTemp","waterQualityRawDate","waterQualityRawSource","waterQualityNutrientEC","waterQualityNutrientPH","waterQualityDrainEC","waterQualityDrainPH","waterQualityNutrientDate","waterQualityNotes"].map(id=>[id,$(id)?.value??""]))};calculateSupplementaryTakeoff();calculateFoundationTakeoff();const memberRestraintsInput=parseMemberRestraintsInput();if(memberRestraintsInput.parseError)throw new Error("JSON دفتر مهار نامعتبر است: "+memberRestraintsInput.parseError);p.results={...(p.results||{}),memberRestraintsInput,ventilationInput:{ach:$("ventACH")?.value??"",velocity:$("ventVelocity")?.value??"",fanFlow:$("ventFanFlow")?.value??"",fanPressure:$("ventFanPressure")?.value??"",fanSource:$("ventFanSource")?.value??"",padVelocity:$("ventPadVelocity")?.value??"",padWaterRate:$("ventPadWaterRate")?.value??""},bracingBays:getSelectedBracingBays(),equipmentTakeoff:{input:equipmentInputs(),result:equipmentTakeoffLast},fabTakeoff:{input:fabInputs(),result:fabTakeoffLast},executionCosts:{input:executionCostInputs()},accessoryTakeoff:{input:accessoryTakeoffInputs(),result:accessoryTakeoffLast},foundationTakeoff:{manualFootingCount:$("fndFootingCount")?.dataset.manual==="1",input:foundationTakeoffInputs(),result:foundationTakeoffLast},structural:structuralLast,beam:beamLast,frameModel:$("frameModel").value,frameAnalysis:frameAnalysisLast,longTrussModel:$("longTrussModel").value,longTrussInput:{profile:$("longTrussProfile").value,groupProfiles:{columns:$("longTrussColumnProfile").value,rafters:$("longTrussRafterProfile").value,longitudinal:$("longTrussLongProfile").value,braces:$("longTrussBraceProfile").value,ties:$("longTrussTieProfile").value},area:num("longTrussA"),E:num("longTrussE"),Fy:num("longTrussFy"),force:num("longTrussForce")},longTrussAnalysis:longTrussAnalysisLast};return p;
 }
 function applyModel(p){
  activeProject=p;
@@ -2283,6 +2307,7 @@ function applyModel(p){
  for(const [k,id] of Object.entries({doorCount:"openingDoorCount",doorWidth:"openingDoorWidth",doorHeight:"openingDoorHeight",sideCount:"openingSideCount",sideLength:"openingSideLength",sideHeight:"openingSideHeight",roofCount:"openingRoofCount",roofLength:"openingRoofLength",roofWidth:"openingRoofWidth"}))if($(id))$(id).value=openingData[k]??"";
  if(p.geometry){const g=p.geometry;for(const [k,id] of Object.entries({project:"project",bays:"bays",bayWidth:"bayWidth",length:"length",spacing:"spacing",height:"height",slope:"slope",ridge:"ridge",mass:"mass",bracingMass:"bracingMass",footingDepth:"fndFootingDepth",footingLength:"fndFootingLength",footingWidth:"fndFootingWidth",steelPrice:"steelPrice",coverPrice:"coverPrice",coverType:"coverType",steelWaste:"steelWaste",coverWaste:"coverWaste",coverOpeningDoor:"coverOpeningDoor",coverOpeningVent:"coverOpeningVent",coverOpeningOther:"coverOpeningOther",gutterPrice:"gutterPrice",fastenersRate:"fastenersRate",fastenerPrice:"fastenerPrice"})){if(g[k]!==undefined)$(id).value=g[k]}for(const k of ["columns","rafters","eaves","ridges","purlins"]){const spec=g.memberSpecs?.[k]||{};if($("profile_"+k))$("profile_"+k).value=spec.profile||"";if($("mass_"+k))$("mass_"+k).value=spec.massPerM??""}calculateGeometry()}
  applyEquipmentInputs(p.results?.equipmentTakeoff?.input||{});
+  $("memberRestraintsJson").value=JSON.stringify(p.results?.memberRestraintsInput||{records:[]},null,2);validateMemberRestraintsInput();
  const ventInput=p.results?.ventilationInput||{};
  if($("ventACH"))$("ventACH").value=ventInput.ach??"";
  if($("ventVelocity"))$("ventVelocity").value=ventInput.velocity??"";
@@ -2960,6 +2985,7 @@ function exportFrameCombinations(){
 <script src="js/frame-load-distribution.js"></script>
 <script src="js/frame-load-cases.js"></script>
 <script src="js/structural-load-cases.js"></script>
-<script src="js/structural-check-register.js"></script>\n<script src="js/structural-load-register.js"></script>
+<script src="js/structural-check-register.js"></script>
+<script src="js/member-restraints.js"></script>\n<script src="js/structural-load-register.js"></script>
 </body>
 </html>
