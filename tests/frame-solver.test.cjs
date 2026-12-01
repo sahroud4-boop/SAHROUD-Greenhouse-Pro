@@ -649,3 +649,77 @@ assert.equal(solveZone({sourcePressureHeadM:20,headerSegments:[{id:"H1",lengthM:
 assert.equal(solveZone({sourcePressureHeadM:0,headerSegments:[{id:"H1",lengthM:20,diameterMm:50,frictionFactor:.025,minorLossK:1}],laterals:[{id:"L1",tapIndex:1,emitterCount:20,spacingM:.3,diameterMm:16,frictionFactor:.03,minorLossKPerSegment:.1,nominalFlowLph:2,nominalPressureHeadM:10,pressureExponent:.5}]}),null,"zero source pressure is rejected");
 assert.equal(solveZone({sourcePressureHeadM:20,headerSegments:[{id:"H1",lengthM:20,diameterMm:50,frictionFactor:.025,minorLossK:1},{id:"H1",lengthM:20,diameterMm:50,frictionFactor:.025,minorLossK:1}],laterals:[{id:"L1",tapIndex:1,emitterCount:20,spacingM:.3,diameterMm:16,frictionFactor:.03,minorLossKPerSegment:.1,nominalFlowLph:2,nominalPressureHeadM:10,pressureExponent:.5}]}),null,"duplicate header segment IDs are rejected");
 console.log("PASS: multi-lateral header pressure and flow distribution tests");
+
+
+// Regression: asymmetric left/right roof pressures on sloped rafters preserve
+// signed global resultants and satisfy force/moment equilibrium at the supports.
+const roofDistribution = require(path.join(__dirname, "..", "js", "frame-load-distribution.js"));
+const roofNodes = [
+  { x: 0, y: 0, z: 0 },       // left base
+  { x: 0, y: 3000, z: 0 },    // left eave
+  { x: 4000, y: 5000, z: 0 }, // ridge
+  { x: 8000, y: 3000, z: 0 }, // right eave
+  { x: 8000, y: 0, z: 0 }     // right base
+];
+const roofElements = [
+  { id: "COL-L", i: 0, j: 1, A: 2000, E: 200000, I: 8e7 },
+  { id: "RAF-L", i: 1, j: 2, A: 2000, E: 200000, I: 8e7 },
+  { id: "RAF-R", i: 2, j: 3, A: 2000, E: 200000, I: 8e7 },
+  { id: "COL-R", i: 4, j: 3, A: 2000, E: 200000, I: 8e7 }
+];
+const roofElementLoads = [];
+const expectedRoofResultant = { fx: 0, fy: 0, mz: 0 };
+function addRoofSurfacePressure(elementIndex, pressureKPa, mode) {
+  const element = roofElements[elementIndex];
+  const start = roofNodes[element.i], end = roofNodes[element.j];
+  const converted = roofDistribution.surfacePressureToMemberLoad({
+    pressureKPa, tributaryWidthM: 5, start, end, mode
+  });
+  assert.ok(converted, "sloped roof surface pressure must convert to a member load");
+  const existing = roofElementLoads.find(row => row.element === elementIndex);
+  if (existing) {
+    existing.qx += converted.local.qx;
+    existing.qy += converted.local.qy;
+  } else {
+    roofElementLoads.push({
+      element: elementIndex, qx: converted.local.qx, qy: converted.local.qy
+    });
+  }
+  expectedRoofResultant.fx += converted.resultantN.fx;
+  expectedRoofResultant.fy += converted.resultantN.fy;
+  const cx = (start.x + end.x) / 2, cy = (start.y + end.y) / 2;
+  expectedRoofResultant.mz += cx * converted.resultantN.fy - cy * converted.resultantN.fx;
+}
+// Unequal vertical roof pressures plus inward pressure on the left and suction on the right.
+addRoofSurfacePressure(1, 0.60, "vertical-horizontal-projection");
+addRoofSurfacePressure(2, 0.90, "vertical-horizontal-projection");
+addRoofSurfacePressure(1, 0.25, "normal-inward");
+addRoofSurfacePressure(2, -0.15, "normal-inward");
+const asymmetricRoof = analyze({
+  nodes: roofNodes,
+  elements: roofElements,
+  restraints: [
+    { node: 0, dofs: [true, true, true] },
+    { node: 4, dofs: [true, true, true] }
+  ],
+  loads: [],
+  elementLoads: roofElementLoads
+});
+assert.equal(asymmetricRoof.equilibrium.passed, true,
+  "asymmetric sloped-roof loading must satisfy global equilibrium");
+near(asymmetricRoof.equilibrium.applied.fx, expectedRoofResultant.fx, 1e-6,
+  "equivalent nodal loads preserve asymmetric global Fx resultant");
+near(asymmetricRoof.equilibrium.applied.fy, expectedRoofResultant.fy, 1e-6,
+  "equivalent nodal loads preserve asymmetric global Fy resultant");
+near(asymmetricRoof.equilibrium.applied.mz, expectedRoofResultant.mz, 1e-3,
+  "equivalent nodal loads preserve asymmetric global moment resultant");
+near(asymmetricRoof.equilibrium.residual.fx, 0, 1e-6,
+  "asymmetric roof support force residual in X");
+near(asymmetricRoof.equilibrium.residual.fy, 0, 1e-6,
+  "asymmetric roof support force residual in Y");
+near(asymmetricRoof.equilibrium.residual.mz, 0, 1e-3,
+  "asymmetric roof support moment residual");
+assert.ok(roofElementLoads.some(row => row.element === 1 && row.qy !== 0) &&
+  roofElementLoads.some(row => row.element === 2 && row.qy !== 0),
+  "left and right roof members retain independent nonzero local loads");
+console.log("PASS: asymmetric sloped-roof pressure conversion, signed suction, and global force/moment equilibrium");
