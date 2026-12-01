@@ -11,6 +11,11 @@ assert.equal(r.checks.find(x=>x.id==="section-data").status,"missing");
 const traceable={...p,Fy:240,Wx:90000,Wy:45000,source:"Manufacturer datasheet PDF",standard:"EN 10210-2",grade:"S235"};
 r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[traceable],Kx:1,Ky:1});
 assert.equal(r.checks.find(x=>x.id==="section-data").status,"review");
+const plateGeometry={summary:{total:1,review:1,missing:0}};
+r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[traceable],Kx:1,Ky:1,plateGeometry});
+assert.equal(r.checks.find(x=>x.id==="local-buckling").status,"review");
+assert.match(r.checks.find(x=>x.id==="local-buckling").detail,/طبقه‌بندی/);
+
 assert.match(r.checks.find(x=>x.id==="section-data").detail,/اصالت دیتاشیت/);
 const missingSource={...traceable,source:""};
 r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[missingSource],Kx:1,Ky:1});
