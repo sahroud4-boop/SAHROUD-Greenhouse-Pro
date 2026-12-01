@@ -45,6 +45,7 @@ jobs:
           node --check js/structural-units.js
           node --check js/structural-load-cases.js
           node --check js/frame-load-distribution.js
+          node --check js/frame-load-cases.js
           node --check js/irrigation-network.js
 
       - name: Run structural unit dimensional regression tests
@@ -58,6 +59,9 @@ jobs:
 
       - name: Run frame surface-load distribution regression tests
         run: node tests/frame-load-distribution.test.cjs
+
+      - name: Run explicit frame load-case regression tests
+        run: node tests/frame-load-cases.test.cjs
 
       - name: Run pump selection numerical regression tests
         run: node tests/pump-selection.test.cjs
