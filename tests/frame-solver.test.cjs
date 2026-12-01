@@ -41,9 +41,9 @@ function extractFunction(source, name) {
   throw new Error("unterminated function: " + name);
 }
 
-const names = ["frame2DStiffness", "frame2DTransform", "matVec", "transpose", "matMul", "solveLinearSystem", "analyzeFrame2D", "frameElasticExtremeFiberStress", "frameAxialForceScreen", "frameSectionDemandScreen", "frameSectionPropertiesForAxis", "frameEulerBucklingForAxis", "frameEulerBucklingMinimum", "validateSectionProfileData", "calculateIdealizedISection", "buildFabItemsFromGeometry", "fabricationMemberWeight", "resolveColumnEmbedment", "greenhouseCoverSurfaceBreakdown", "greenhouseOpeningSchedule", "greenhouseAirVolume", "calculateVentilationDemand", "sizeMechanicalVentilation", "requiredPipeInnerDiameterMm", "sizeWaterDistribution", "sizeWaterTank", "hydroponicDrainageBalance", "sizeFilterBank", "calculateIrrigationZoneFlow", "calculateFertigationInjection", "sizeBranchedWaterPath", "solveIrrigationTreeNetwork", "calculateIrrigationTreeTakeoff"];
+const names = ["frame2DStiffness", "frame2DTransform", "matVec", "transpose", "matMul", "solveLinearSystem", "analyzeFrame2D", "frameElasticExtremeFiberStress", "frameAxialForceScreen", "frameSectionDemandScreen", "frameCandidateMemberScreen", "frameSectionPropertiesForAxis", "frameEulerBucklingForAxis", "frameEulerBucklingMinimum", "validateSectionProfileData", "calculateIdealizedISection", "buildFabItemsFromGeometry", "fabricationMemberWeight", "resolveColumnEmbedment", "greenhouseCoverSurfaceBreakdown", "greenhouseOpeningSchedule", "greenhouseAirVolume", "calculateVentilationDemand", "sizeMechanicalVentilation", "requiredPipeInnerDiameterMm", "sizeWaterDistribution", "sizeWaterTank", "hydroponicDrainageBalance", "sizeFilterBank", "calculateIrrigationZoneFlow", "calculateFertigationInjection", "sizeBranchedWaterPath", "solveIrrigationTreeNetwork", "calculateIrrigationTreeTakeoff"];
 const code = names.map(name => extractFunction(scriptMatch[1], name)).join("\n") +
-  "\nglobalThis.api = { analyzeFrame2D, frameElasticExtremeFiberStress, frameAxialForceScreen, frameSectionDemandScreen, frameSectionPropertiesForAxis, frameEulerBucklingForAxis, frameEulerBucklingMinimum, validateSectionProfileData, calculateIdealizedISection, buildFabItemsFromGeometry, fabricationMemberWeight, resolveColumnEmbedment, greenhouseCoverSurfaceBreakdown, greenhouseOpeningSchedule, greenhouseAirVolume, calculateVentilationDemand, sizeMechanicalVentilation, requiredPipeInnerDiameterMm, sizeWaterDistribution, sizeWaterTank, hydroponicDrainageBalance, sizeFilterBank, calculateIrrigationZoneFlow, calculateFertigationInjection, sizeBranchedWaterPath, solveIrrigationTreeNetwork, calculateIrrigationTreeTakeoff };";
+  "\nglobalThis.api = { analyzeFrame2D, frameElasticExtremeFiberStress, frameAxialForceScreen, frameSectionDemandScreen, frameCandidateMemberScreen, frameSectionPropertiesForAxis, frameEulerBucklingForAxis, frameEulerBucklingMinimum, validateSectionProfileData, calculateIdealizedISection, buildFabItemsFromGeometry, fabricationMemberWeight, resolveColumnEmbedment, greenhouseCoverSurfaceBreakdown, greenhouseOpeningSchedule, greenhouseAirVolume, calculateVentilationDemand, sizeMechanicalVentilation, requiredPipeInnerDiameterMm, sizeWaterDistribution, sizeWaterTank, hydroponicDrainageBalance, sizeFilterBank, calculateIrrigationZoneFlow, calculateFertigationInjection, sizeBranchedWaterPath, solveIrrigationTreeNetwork, calculateIrrigationTreeTakeoff };";
 const context = vm.createContext({});
 vm.runInContext(code, context, { timeout: 5000 });
 const driplineSource = fs.readFileSync(path.join(__dirname, "..", "js", "dripline-pressure.js"), "utf8");
@@ -176,6 +176,21 @@ assert.ok(Math.abs(demand.normalAt_mm - 1500) < 1e-9, "critical normal stress lo
 assert.ok(Math.abs(demand.maxShearStress_MPa - 15) < 1e-9, "shear stress uses the section shear area");
 assert.equal(demand.shearAt_mm, 0, "critical shear location is retained");
 assert.ok(demand.interactionRatio < 1, "von Mises interaction is evaluated at common stations");
+
+const candidateScreen = context.api.frameCandidateMemberScreen({
+  length_mm: 3000,
+  local_end_forces_N_Nmm: [-100000, 15000, 0, -100000, -15000, 0],
+  uniform_load_local_N_per_mm: { qx: 0, qy: -10 }
+}, { A: 1000, W: 100000, Fy: 250, Av: 1000 });
+assert.ok(Math.abs(candidateScreen.ratio - 0.85) < 1e-12,
+  "candidate ranking uses the full-member internal normal-stress peak, not end forces only");
+assert.equal(candidateScreen.criticalAt_mm, 1500,
+  "candidate ranking retains the interior critical station");
+assert.ok(candidateScreen.interactionRatio < 1,
+  "candidate ranking exposes full-member von Mises screening when Av is available");
+assert.ok(Math.abs(candidateScreen.axialRatio - 0.4) < 1e-12,
+  "candidate axial screening uses maximum absolute axial force over A Fy");
+
 const offGridCritical = sectionDemandScreen({
   length_mm: 3000,
   local_end_forces_N_Nmm: [0, 1375, 0, 0, -1625, 0],
