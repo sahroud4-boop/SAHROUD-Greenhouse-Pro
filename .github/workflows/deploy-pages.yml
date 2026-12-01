@@ -48,6 +48,12 @@ jobs:
           node --check js/frame-load-cases.js
           node --check js/irrigation-network.js
 
+      - name: Validate structural check register syntax
+        run: node --check js/structural-check-register.js
+
+      - name: Run structural check register regression tests
+        run: node tests/structural-check-register.test.cjs
+
       - name: Run structural unit dimensional regression tests
         run: node tests/structural-units.test.cjs
 
