@@ -678,7 +678,9 @@ function validateSectionProfileData(p){
  if(!(Number.isFinite(Number(p.mass))&&Number(p.mass)>0))return "جرم واحد طول باید عددی مثبت باشد.";
  const shapes=["i","channel","rhs","shs","chs","angle","tee","other"];
  if(p.shape!=null&&p.shape!==""&&!shapes.includes(p.shape))return "نوع شکل مقطع در فایل ورودی ناشناخته است.";
- if(p.bendingAxis!=null&&p.bendingAxis!==""&&!["x","y"].includes(p.bendingAxis))return "محور خمشی باید X یا Y باشد.";
+ if(p.bendingAxis!=null&&p.bendingAxis!==""&& !["x","y"].includes(p.bendingAxis))return "محور خمشی باید X یا Y باشد.";
+ if(p.sourceUrl!=null&&p.sourceUrl!==""){try{const u=new URL(p.sourceUrl);if(!["http:","https:"].includes(u.protocol))return "نشانی منبع باید HTTP یا HTTPS باشد."}catch(e){return "نشانی اینترنتی منبع معتبر نیست."}}
+ if(p.sourceDate!=null&&p.sourceDate!==""&&!/^\d{4}-\d{2}-\d{2}$/.test(String(p.sourceDate)))return "تاریخ منبع باید با قالب YYYY-MM-DD ثبت شود.";
  const numeric=["area","Fy","E","Ix","Iy","Wx","Wy","Av","depth","flangeWidth","webThickness","flangeThickness","rx","ry"];
  for(const key of numeric){
   if(p[key]===null||p[key]===undefined||p[key]==="")continue;
