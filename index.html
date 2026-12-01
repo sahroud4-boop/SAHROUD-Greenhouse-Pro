@@ -1087,29 +1087,27 @@ function generateGreenhouseFrame(){
    restraints.push({node:base[j],dofs:[true,true,true]});
    elements.push({id:"ستون-"+(j+1),i:base[j],j:eave[j],A:colSection?.A||A,E:colSection?.E||E,I:colSection?.I||I,section:colSection?{A:colSection.A,W:colSection.W,Fy:colSection.Fy,profile:colSection.profile,bendingAxis:colSection.bendingAxis}:null});
   }
-  const tributary=p.spacing;
-  const toLocal=(qgx,qgy,c,ss)=>({qx:qgx*c+qgy*ss,qy:-qgx*ss+qgy*c});
-  // Signed global-X pressures are independent on the two exterior walls.
-  // kN/m² × tributary spacing (m) = kN/m = N/mm.
+  const tributary=p.spacing,distribution=globalThis.SAHROUDFrameLoadDistribution?.surfacePressureToMemberLoad;
+  if(typeof distribution!=="function")throw new Error("ماژول تبدیل بار سطحی به بار خطی عضو بارگذاری نشده است.");
+  // Each surface pressure is converted independently with explicit geometry and tributary width.
+  // The solver receives the resulting local N/mm components; signed pressure is preserved.
   for(const [j,pressure] of [[0,sideWindLeft],[p.bays,sideWindRight]]){
-   const lineLoad=pressure*tributary;
-   if(lineLoad!==0){
-    const load=toLocal(lineLoad,0,0,1);
-    elementLoads.push({element:j,...load});
-   }
+   const ni=base[j],nj=eave[j],load=distribution({pressureKPa:pressure,tributaryWidthM:tributary,start:nodes[ni],end:nodes[nj],mode:"global-x"});
+   if(!load)throw new Error("تبدیل فشار باد دیوار به بار خطی عضو "+(j+1)+" ناموفق بود.");
+   if(load.local.qx!==0||load.local.qy!==0)elementLoads.push({element:j,qx:load.local.qx,qy:load.local.qy,loadAudit:{mode:load.mode,pressureKPa:load.pressureKPa,tributaryWidthM:load.tributaryWidthM,global:load.global,resultantN:load.resultantN}});
   }
   for(let j=0;j<p.bays;j++){
    const x=(j+.5)*p.bayWidth*1000;
    const ridge=nodes.length;nodes.push({x,y:(p.height+p.ridge)*1000});
    const pairs=[[eave[j],ridge,"رفتر چپ دهانه "+(j+1),roofLeft,roofWindLeft],[ridge,eave[j+1],"رفتر راست دهانه "+(j+1),roofRight,roofWindRight]];
    for(const [ni,nj,id,verticalPressure,normalWindPressure] of pairs){
-    const elIndex=elements.length,dx=nodes[nj].x-nodes[ni].x,dy=nodes[nj].y-nodes[ni].y,L=Math.hypot(dx,dy),c=dx/L,ss=dy/L;
+    const elIndex=elements.length;
     elements.push({id,i:ni,j:nj,A:rafSection?.A||A,E:rafSection?.E||E,I:rafSection?.I||I,section:rafSection?{A:rafSection.A,W:rafSection.W,Fy:rafSection.Fy,profile:rafSection.profile,bendingAxis:rafSection.bendingAxis}:null});
-    // Vertical roof load uses horizontal projection; wind pressure is normal to the roof and signed positive inward.
-    const verticalGlobalQy=-verticalPressure*tributary*Math.abs(c),verticalLocal=toLocal(0,verticalGlobalQy,c,ss);
-    const windLocalQy=-normalWindPressure*tributary;
-    const qx=verticalLocal.qx,qy=verticalLocal.qy+windLocalQy;
-    if(qx!==0||qy!==0)elementLoads.push({element:elIndex,qx,qy});
+    const vertical=distribution({pressureKPa:verticalPressure,tributaryWidthM:tributary,start:nodes[ni],end:nodes[nj],mode:"vertical-horizontal-projection"});
+    const wind=distribution({pressureKPa:normalWindPressure,tributaryWidthM:tributary,start:nodes[ni],end:nodes[nj],mode:"normal-inward"});
+    if(!vertical||!wind)throw new Error("تبدیل بار سطحی سقف به بار خطی عضو "+id+" ناموفق بود.");
+    const qx=vertical.local.qx+wind.local.qx,qy=vertical.local.qy+wind.local.qy;
+    if(qx!==0||qy!==0)elementLoads.push({element:elIndex,qx,qy,loadAudit:{tributaryWidthM:tributary,vertical:{pressureKPa:verticalPressure,global:vertical.global,resultantN:vertical.resultantN},roofNormal:{pressureKPa:normalWindPressure,global:wind.global,resultantN:wind.resultantN}}});
    }
   }
   const model={units:"N, mm, MPa, mm2, mm4",modelType:"greenhouse-generated-2D-frame",generationInputs:greenhouseFrameGenerationInputs(),assumptions:"قاب عرضی دوبعدی داخلی، اتصالات صلب، پای ستون گیردار، مقاطع ثابت؛ بارهای سطحی واردشده صرفاً بارهای سناریویی و نه بارهای طراحی آیین‌نامه‌ای",nodes,elements,restraints,loads:[],elementLoads};
@@ -2926,6 +2924,7 @@ function exportFrameCombinations(){
 <script src="js/pump-npsh.js"></script>
 <script src="js/greenhouse-3d.js"></script>
 <script src="js/structural-units.js"></script>
+<script src="js/frame-load-distribution.js"></script>
 <script src="js/structural-load-cases.js"></script>
 <script src="js/structural-load-register.js"></script>
 </body>
