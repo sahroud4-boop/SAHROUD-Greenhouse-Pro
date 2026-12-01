@@ -6,6 +6,7 @@ const base={id:"r1",type:"G",name:"dead load",value:2.5,unit:"kPa",reference:"Co
 let x=api.prepareFrameLoadInput(base,"D");
 assert.equal(x.ok,true);assert.equal(x.valueKnm2,2.5);assert.equal(x.approved,false);assert.equal(x.reviewStatus,"ورودی کاربر");
 assert.equal(api.prepareFrameLoadInput(base,"L").ok,false);
+assert.equal(api.prepareFrameLoadInput({...base,type:"E"},"undefined").ok,false,"unsupported load types cannot be transferred");
 assert.equal(api.prepareFrameLoadInput({...base,unit:"kg/m²"},"D").ok,false);
 assert.equal(api.prepareFrameLoadInput({...base,unit:"MPa"},"D").ok,false);
 assert.equal(api.prepareFrameLoadInput({...base,value:-1},"D").ok,false);
