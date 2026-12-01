@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SAHROUD Greenhouse Pro v3.68.0</title>
+<title>SAHROUD Greenhouse Pro v3.69.0</title>
 <meta name="description" content="سامانه یکپارچه مقدماتی طراحی، متره و برآورد گلخانه">
 <style>
 .climate-tabs button.active{background:var(--green);color:#fff}.climate-tab[hidden]{display:none!important}.climate-tab{padding-top:12px}
@@ -52,7 +52,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
 </head>
 <body>
 <header>
- <div class="brand"><div class="logo">S</div><div><h1>SAHROUD Greenhouse Pro</h1><p>سامانه مقدماتی طراحی هندسی، متره، هیدروپونیک و گزارش مهندسی · نسخه یکپارچه 3.68.0</p></div></div>
+ <div class="brand"><div class="logo">S</div><div><h1>SAHROUD Greenhouse Pro</h1><p>سامانه مقدماتی طراحی هندسی، متره، هیدروپونیک و گزارش مهندسی · نسخه یکپارچه 3.69.0</p></div></div>
  <div class="top-actions">
   <button class="btn-light" onclick="saveProject()">ذخیره پروژه</button>
   <button class="btn-light" onclick="exportBackup()">پشتیبان JSON</button>
@@ -1281,8 +1281,11 @@ function downloadMemberRestraintsTemplate(){
 function renderStructuralCheckRegister(){
  const host=$("structuralCheckRegisterOutput");if(!host)return;
  const restraintInput=parseMemberRestraintsInput();
-  const memberIds=(frameAnalysisLast?.model?.elements||[]).map(e=>String(e.id));
-  const result=globalThis.SAHROUDStructuralCheckRegister?.assessStructuralChecks({analysis:frameAnalysisLast?.output||null,model:frameAnalysisLast?.model||null,sectionBank:sectionProfileBank,Kx:$("bucklingKx")?.value,Ky:$("bucklingKy")?.value,memberRestraints:restraintInput,memberIds});
+  const frameElements=frameAnalysisLast?.model?.elements||[];
+  const memberIds=frameElements.map(e=>String(e.id));
+  const memberProfiles=frameElements.map(e=>e.section?.profile).filter(Boolean);
+  const plateGeometry=globalThis.SAHROUDSectionPlateGeometry?.auditReferencedProfiles({memberProfiles,sectionBank:sectionProfileBank})||null;
+  const result=globalThis.SAHROUDStructuralCheckRegister?.assessStructuralChecks({analysis:frameAnalysisLast?.output||null,model:frameAnalysisLast?.model||null,sectionBank:sectionProfileBank,Kx:$("bucklingKx")?.value,Ky:$("bucklingKy")?.value,memberRestraints:restraintInput,memberIds,plateGeometry});
  if(!result){host.textContent="ماژول دفتر وضعیت بارگذاری نشده است.";return}
  const labels=result.statusLabels,summary=result.summary;
  host.innerHTML='<div class="stats"><div class="stat"><small>کل کنترل‌ها</small><strong>'+summary.total+'</strong></div><div class="stat"><small>غربالگری محاسبه‌شده</small><strong>'+summary.calculated+'</strong></div><div class="stat"><small>نیازمند ورودی</small><strong>'+summary.missing+'</strong></div><div class="stat"><small>بازبینی / پیاده‌سازی</small><strong>'+(summary.review+summary.notImplemented)+'</strong></div></div><div class="tablewrap"><table><tr><th>کنترل</th><th>وضعیت</th><th>توضیح / داده لازم</th></tr>'+result.checks.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(labels[x.status])+'</td><td>'+esc(x.detail)+'</td></tr>').join('')+'</table></div><p class="notice">نتیجه: '+summary.calculated+' غربالگری محاسبه‌شده، '+summary.missing+' مورد نیازمند ورودی، '+summary.review+' مورد نیازمند بازبینی و '+summary.notImplemented+' کنترل پیاده‌سازی‌نشده. هیچ‌یک به معنی تأیید نهایی طراحی نیست.</p>';
@@ -2986,6 +2989,7 @@ function exportFrameCombinations(){
 <script src="js/frame-load-cases.js"></script>
 <script src="js/structural-load-cases.js"></script>
 <script src="js/structural-check-register.js"></script>
-<script src="js/member-restraints.js"></script>\n<script src="js/structural-load-register.js"></script>
+<script src="js/member-restraints.js"></script>
+<script src="js/section-plate-geometry.js"></script>\n<script src="js/structural-load-register.js"></script>
 </body>
 </html>

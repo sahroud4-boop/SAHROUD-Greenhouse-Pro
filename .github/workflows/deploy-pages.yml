@@ -52,11 +52,13 @@ jobs:
         run: |
           node --check js/structural-check-register.js
           node --check js/member-restraints.js
+          node --check js/section-plate-geometry.js
 
       - name: Run structural check register regression tests
         run: |
           node tests/structural-check-register.test.cjs
           node tests/member-restraints.test.cjs
+          node tests/section-plate-geometry.test.cjs
 
       - name: Run structural unit dimensional regression tests
         run: node tests/structural-units.test.cjs
