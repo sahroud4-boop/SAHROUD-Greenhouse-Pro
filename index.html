@@ -499,6 +499,13 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
  <div class="notice">این بخش فقط بار بحرانی الاستیک اویلر را برای عضو ایده‌آل مستقیم با شرایط انتهایی خلاصه‌شده در K محاسبه می‌کند. نقص اولیه، تنش پسماند، کمانش موضعی، کمانش خمشی‌پیچشی، اندرکنش N-M، ضوابط مقاومت و ترکیبات بار آیین‌نامه‌ای در آن لحاظ نشده‌اند. نتیجه، کنترل طراحی یا مجوز ساخت نیست.</div>
 </div>
 <div class="card" style="margin-top:14px">
+ <h3>دفتر وضعیت کنترل‌های مهندسی</h3>
+ <p class="muted">این دفتر وضعیت واقعی هر کنترل را از مدل و داده‌های فعلی استخراج می‌کند. «محاسبه‌شده» فقط به معنی اجرای غربالگری عددی است و تأیید مقاومت یا ایمنی آیین‌نامه‌ای نیست.</p>
+ <div class="toolbar"><button class="btn-soft" onclick="renderStructuralCheckRegister()">به‌روزرسانی وضعیت کنترل‌ها</button></div>
+ <div id="structuralCheckRegisterOutput"></div>
+ <div class="notice">کنترل‌های پیاده‌سازی‌نشده یا فاقد ورودی، هرگز قبول تلقی نمی‌شوند. برای استفاده اجرایی، همه موارد نیازمند بازبینی باید با نقشه، دیتاشیت، مرجع طراحی و نظر مهندس ذی‌صلاح تکمیل شوند.</div>
+</div>
+<div class="card" style="margin-top:14px">
  <h3>غربالگری تغییرمکان قاب بر اساس حد مجاز مهندس</h3>
  <p class="muted">بیشینه جابه‌جایی افقی و قائم از خروجی تحلیل قاب استخراج می‌شود. حدود مجاز باید بر اساس نوع پوشش، تجهیزات، بهره‌برداری و مرجع طراحی توسط مهندس وارد شوند؛ نرم‌افزار حد آیین‌نامه‌ای را حدس نمی‌زند.</p>
  <div class="g2">
@@ -1248,6 +1255,13 @@ function applyRecommendedProfile(role,index){
  const id=role==="columns"?"frameColumnProfile":"frameRafterProfile";
  $(id).value=sectionProfileBank.find(p=>p.name===candidate.name)?.name||"";
  applyFrameProfile(role);generateGreenhouseFrame();runFrameAnalysis();
+}
+function renderStructuralCheckRegister(){
+ const host=$("structuralCheckRegisterOutput");if(!host)return;
+ const result=globalThis.SAHROUDStructuralCheckRegister?.assessStructuralChecks({analysis:frameAnalysisLast?.output||null,model:frameAnalysisLast?.model||null,sectionBank:sectionProfileBank,Kx:$("bucklingKx")?.value,Ky:$("bucklingKy")?.value});
+ if(!result){host.textContent="ماژول دفتر وضعیت بارگذاری نشده است.";return}
+ const labels=result.statusLabels,summary=result.summary;
+ host.innerHTML='<div class="stats"><div class="stat"><small>کل کنترل‌ها</small><strong>'+summary.total+'</strong></div><div class="stat"><small>غربالگری محاسبه‌شده</small><strong>'+summary.calculated+'</strong></div><div class="stat"><small>نیازمند ورودی</small><strong>'+summary.missing+'</strong></div><div class="stat"><small>بازبینی / پیاده‌سازی</small><strong>'+(summary.review+summary.notImplemented)+'</strong></div></div><div class="tablewrap"><table><tr><th>کنترل</th><th>وضعیت</th><th>توضیح / داده لازم</th></tr>'+result.checks.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(labels[x.status])+'</td><td>'+esc(x.detail)+'</td></tr>').join('')+'</table></div><p class="notice">نتیجه: '+summary.calculated+' غربالگری محاسبه‌شده، '+summary.missing+' مورد نیازمند ورودی، '+summary.review+' مورد نیازمند بازبینی و '+summary.notImplemented+' کنترل پیاده‌سازی‌نشده. هیچ‌یک به معنی تأیید نهایی طراحی نیست.</p>';
 }
 function runFrameAnalysis(){
  try{
@@ -2946,6 +2960,6 @@ function exportFrameCombinations(){
 <script src="js/frame-load-distribution.js"></script>
 <script src="js/frame-load-cases.js"></script>
 <script src="js/structural-load-cases.js"></script>
-<script src="js/structural-load-register.js"></script>
+<script src="js/structural-check-register.js"></script>\n<script src="js/structural-load-register.js"></script>
 </body>
 </html>
