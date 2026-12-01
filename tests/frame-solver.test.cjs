@@ -655,11 +655,11 @@ console.log("PASS: multi-lateral header pressure and flow distribution tests");
 // signed global resultants and satisfy force/moment equilibrium at the supports.
 const roofDistribution = require(path.join(__dirname, "..", "js", "frame-load-distribution.js"));
 const roofNodes = [
-  { x: 0, y: 0 },       // left base
-  { x: 0, y: 3000 },    // left eave
-  { x: 4000, y: 5000 }, // ridge
-  { x: 8000, y: 3000 }, // right eave
-  { x: 8000, y: 0 }     // right base
+  { x: 0, y: 0, z: 0 },       // left base
+  { x: 0, y: 3000, z: 0 },    // left eave
+  { x: 4000, y: 5000, z: 0 }, // ridge
+  { x: 8000, y: 3000, z: 0 }, // right eave
+  { x: 8000, y: 0, z: 0 }     // right base
 ];
 const roofElements = [
   { id: "COL-L", i: 0, j: 1, A: 2000, E: 200000, I: 8e7 },
