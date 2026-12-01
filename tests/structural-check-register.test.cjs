@@ -20,7 +20,7 @@ assert.match(r.checks.find(x=>x.id==="section-data").detail,/اصالت دیتا
 const missingSource={...traceable,source:""};
 r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[missingSource],Kx:1,Ky:1});
 assert.equal(r.checks.find(x=>x.id==="section-data").status,"missing");
-assert.equal(r.summary.notImplemented,7);
+assert.equal(r.summary.notImplemented,6);
 r=api.assessStructuralChecks({analysis:{...a,equilibrium:{passed:false}},model:m,sectionBank:[p],Kx:1,Ky:1});assert.equal(r.checks.find(x=>x.id==="equilibrium").status,"review");
 r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[p],Kx:null,Ky:1});assert.equal(r.checks.find(x=>x.id==="euler").status,"missing");
 console.log("Structural check register tests passed");
