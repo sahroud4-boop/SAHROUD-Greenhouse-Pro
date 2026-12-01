@@ -6,7 +6,9 @@ assert.equal(u.parse("kN/m^2"),null,"caret notation is deliberately not silently
 assert.equal(u.parse("kg/m²").dimension,"mass-area","mass per area is not force per area");
 assert.equal(u.parse("unknown"),null);
 assert.ok(Math.abs(u.convert(1,"kN/m²","Pa")-1000)<1e-12);
-assert.ok(Math.abs(u.convert(1,"MPa","kN/m²")-1000)<1e-12);
+assert.equal(u.parse("MPa").dimension,"stress");
+assert.ok(Math.abs(u.convert(1,"MPa","N/mm2")-1)<1e-12);
+assert.equal(u.convert(1,"MPa","kN/m²"),null,"stress and surface pressure categories are not interchanged");
 assert.ok(Math.abs(u.convert(1,"kgf/m²","Pa")-9.80665)<1e-12);
 assert.ok(Math.abs(u.convert(1,"kN","N")-1000)<1e-12);
 assert.ok(Math.abs(u.convert(1,"kN/m","N/m")-1000)<1e-12);
