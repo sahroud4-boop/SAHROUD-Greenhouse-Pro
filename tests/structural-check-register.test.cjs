@@ -8,9 +8,17 @@ const p={name:"COL-1",area:1200,E:200000,Ix:8e6,Iy:2e6},m={elements:[{id:"ستو
 r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[p],Kx:1,Ky:1});
 assert.equal(r.checks.find(x=>x.id==="frame").status,"calculated");assert.equal(r.checks.find(x=>x.id==="equilibrium").status,"calculated");assert.equal(r.checks.find(x=>x.id==="elastic-demand").status,"calculated");assert.equal(r.checks.find(x=>x.id==="euler").status,"calculated");
 assert.equal(r.checks.find(x=>x.id==="section-data").status,"missing");
+assert.equal(r.checks.find(x=>x.id==="torsional-properties").status,"missing");
 const traceable={...p,Fy:240,Wx:90000,Wy:45000,source:"Manufacturer datasheet PDF",sourceUrl:"https://manufacturer.example/datasheet.pdf",sourceDate:"2025-03-15",standard:"EN 10210-2",grade:"S235"};
 r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[traceable],Kx:1,Ky:1});
 assert.equal(r.checks.find(x=>x.id==="section-data").status,"review");
+const torsionReady={...traceable,J:2.4e5,Cw:8.2e10};
+r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[torsionReady],Kx:1,Ky:1});
+assert.equal(r.checks.find(x=>x.id==="torsional-properties").status,"review");
+assert.match(r.checks.find(x=>x.id==="torsional-properties").detail,/کنترل LTB نیست/);
+const missingJ={...torsionReady,J:null};
+r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[missingJ],Kx:1,Ky:1});
+assert.equal(r.checks.find(x=>x.id==="torsional-properties").status,"missing");
 const plateGeometry={summary:{total:1,review:1,missing:0}};
 r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[traceable],Kx:1,Ky:1,plateGeometry});
 assert.equal(r.checks.find(x=>x.id==="local-buckling").status,"review");
