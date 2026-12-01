@@ -1,0 +1,12 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
+const context={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,"..","js","structural-check-register.js"),"utf8"),context);
+const api=context.SAHROUDStructuralCheckRegister;assert.ok(api&&typeof api.assessStructuralChecks==="function");
+let r=api.assessStructuralChecks({});
+assert.equal(r.summary.designApproval,false);assert.equal(r.checks.find(x=>x.id==="frame").status,"missing");assert.equal(r.checks.find(x=>x.id==="code-scope").status,"review");assert.equal(r.checks.find(x=>x.id==="ltb").status,"absent");
+const p={name:"COL-1",area:1200,E:200000,Ix:8e6,Iy:2e6},m={elements:[{id:"ستون-چپ",section:{profile:"COL-1"}}]},a={members:[{id:"ستون-چپ",section:{A:1200,W:90000,Fy:240,bendingAxis:"x"}}],equilibrium:{passed:true}};
+r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[p],Kx:1,Ky:1});
+assert.equal(r.checks.find(x=>x.id==="frame").status,"calculated");assert.equal(r.checks.find(x=>x.id==="equilibrium").status,"calculated");assert.equal(r.checks.find(x=>x.id==="elastic-demand").status,"calculated");assert.equal(r.checks.find(x=>x.id==="euler").status,"calculated");assert.equal(r.summary.notImplemented,7);
+r=api.assessStructuralChecks({analysis:{...a,equilibrium:{passed:false}},model:m,sectionBank:[p],Kx:1,Ky:1});assert.equal(r.checks.find(x=>x.id==="equilibrium").status,"review");
+r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[p],Kx:null,Ky:1});assert.equal(r.checks.find(x=>x.id==="euler").status,"missing");
+console.log("Structural check register tests passed");
