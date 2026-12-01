@@ -1,5 +1,5 @@
 /* SAHROUD structural load register — traceable inputs only; no inferred design loads. */
-(function(){
+(function(root){
  "use strict";
  const STORE="sahroud.structuralLoadRegister.v1";
  const TYPES=[
@@ -60,4 +60,4 @@
   render();
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount);else mount();
-})();
+})(typeof globalThis!=="undefined"?globalThis:this);
