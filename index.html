@@ -707,7 +707,7 @@ function addSectionProfile(){
 }
 function renderSectionProfileBank(){
  const body=$("profileBankRows");if(!body)return;
- body.innerHTML=sectionProfileBank.map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+esc(p.standard||"—")+'</td><td>'+esc(p.grade||"—")+'</td><td>'+fmt(p.mass,3)+'</td><td>'+fmt(p.Fy)+'</td><td>'+fmt(p.E)+'</td><td>'+fmt(p.area)+'</td><td>'+fmt(p.Ix)+'</td><td>'+fmt(p.Iy)+'</td><td>'+esc(p.source||"ثبت نشده")+'</td><td><button class="btn-red" onclick="deleteSectionProfile(\''+esc(p.id)+'\')">حذف</button></td></tr>').join("");
+ body.innerHTML=sectionProfileBank.map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+esc(p.standard||"—")+'</td><td>'+esc(p.grade||"—")+'</td><td>'+fmt(p.mass,3)+'</td><td>'+fmt(p.Fy)+'</td><td>'+fmt(p.E)+'</td><td>'+fmt(p.area)+'</td><td>'+fmt(p.Ix)+'</td><td>'+fmt(p.Iy)+'</td><td>'+fmt(p.J)+'</td><td>'+fmt(p.Cw)+'</td><td>'+esc(p.source||"ثبت نشده")+'</td><td>'+(p.sourceUrl?'<a href="'+esc(p.sourceUrl)+'" target="_blank" rel="noopener noreferrer">مشاهده</a>':'ثبت نشده')+'</td><td>'+esc(p.sourceDate||'—')+'</td><td><button class="btn-red" onclick="deleteSectionProfile(\''+esc(p.id)+'\')">حذف</button></td></tr>').join("");
  $("profileBankSummary").textContent="تعداد مقاطع ثبت‌شده: "+fmt(sectionProfileBank.length,0)+" | بانک فقط شامل داده‌های واردشده توسط کاربر است.";renderFrameProfileOptions();
 }
 function deleteSectionProfile(id){if(!confirm("این مقطع از بانک محلی حذف شود؟"))return;sectionProfileBank=sectionProfileBank.filter(p=>p.id!==id);persistSectionProfileBank()}
