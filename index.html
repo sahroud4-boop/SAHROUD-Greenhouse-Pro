@@ -2641,9 +2641,12 @@ function auditStructuralInputs(){
  let traceRows=[];try{const raw=JSON.parse(localStorage.getItem("sahroud.structuralLoadRegister.v1")||"[]");if(Array.isArray(raw))traceRows=raw}catch(_){}
  const sourceUrlOk=x=>{try{const u=new URL(String(x.url||""));return u.protocol==="http:"||u.protocol==="https:"}catch(_){return false}};
  const traceTypes=[["G","بار مرده D"],["Q","بار بهره‌برداری L"],["W","فشار/مکش باد W"],["S","بار برف S"]];
+ const activeInputIds={G:"sD",Q:"sL",W:"sW",S:"sS"};
  for(const [type,label] of traceTypes){
-  const found=traceRows.filter(x=>x.type===type&&window.SAHROUDStructuralUnits?.validateLoadRecord(x,"area-load").ok&&String(x.reference||"").trim()&&String(x.edition||"").trim()&&String(x.scope||"").trim()&&String(x.date||"").trim()&&sourceUrlOk(x));
-  checks.push({label:"ردیابی منبع "+label,ok:found.length>0,detail:found.length?found.length+" رکورد با واحد بار سطحیِ قابل تشخیص و سابقه منبع؛ تأیید مهندسی نشده":"رکورد منبع کامل یا واحد هم‌بعد با بار سطحی ثبت نشده است"});
+  const input=$(activeInputIds[type]),linkedId=input?.dataset.sourceRecordId||"",record=traceRows.find(x=>String(x.id)===String(linkedId));
+  const prepared=record?window.SAHROUDStructuralLoadCases?.prepareFrameLoadInput(record,type):null;
+  const current=Number(input?.value),linked=!!(prepared?.ok&&Number.isFinite(current)&&Math.abs(current-prepared.valueKnm2)<=1e-10*Math.max(1,Math.abs(current)));
+  checks.push({label:"پیوند منبع فعال "+label,ok:linked,detail:linked?prepared.name+" — "+prepared.reference+" ("+prepared.reviewStatus+"؛ بدون تأیید مهندسی)":"ورودی فعلی به رکورد معتبر و هم‌مقدار دفتر بار پیوند ندارد؛ از دکمه «انتقال به قاب» استفاده کنید."});
  }
  const passed=checks.filter(x=>x.ok).length;
  $("structuralAudit").innerHTML='<b>نتیجه کنترل داده‌ها: '+passed+' از '+checks.length+' مورد دارای ورودی</b><ul>'+checks.map(x=>'<li style="color:'+(x.ok?'var(--success,#16845b)':'var(--danger,#b45309)')+'">'+(x.ok?'✓ ':'! ')+esc(x.label)+' — '+esc(x.detail)+'</li>').join("")+'</ul><p><b>تذکر مهندسی:</b> این گزارش فقط کامل‌بودن اولیه ورودی‌ها را بررسی می‌کند؛ صحت منبع، انتخاب ضرایب، ترکیبات بار، توزیع باد/برف، تحلیل پایداری و انطباق آیین‌نامه‌ای را تأیید نمی‌کند. سرعت باد اقلیمی را به فشار W تبدیل نکنید و بار برف را بدون ضرایب شکل سقف وارد نکنید.</p>';
@@ -2652,8 +2655,10 @@ function auditStructuralInputs(){
 function runStructural(){
  const spacing=num("sFrame"),D=num("sD"),L=num("sL"),W=num("sW"),S=num("sS"),standard=$("std").value;
  if(!standard||!(spacing>0)||D===null||L===null||W===null||S===null||D<0||L<0||S<0){$("structuralOutput").textContent="استاندارد، فاصله قاب و مقادیر بار معتبر را وارد کنید.";return}
- structuralLast={standard,spacing,surface:{D,L,W,S},line:{D:D*spacing,L:L*spacing,W:W*spacing,S:S*spacing},status:"preliminary"};
- $("structuralOutput").innerHTML=`<div class="result"><h4>بار خطی معادل روی قاب</h4><table><thead><tr><th>بار</th><th>سطحی (kN/m²)</th><th>خطی (kN/m)</th></tr></thead><tbody>${["D","L","W","S"].map(k=>`<tr><td>${k}</td><td>${fmt(structuralLast.surface[k])}</td><td>${fmt(structuralLast.line[k])}</td></tr>`).join("")}</tbody></table><p class="muted">این تبدیل صرفاً ضرب بار سطحی در فاصله قاب است؛ توزیع واقعی بار روی اعضا، بارگذاری نامتقارن و تحلیل قاب انجام نشده است.</p></div>`;
+ const inputIds={D:"sD",L:"sL",W:"sW",S:"sS"};
+ const sources=Object.fromEntries(Object.entries(inputIds).map(([k,id])=>{const el=$(id);return [k,el.dataset.sourceRecordId?{id:el.dataset.sourceRecordId,name:el.dataset.sourceRecordName||"",reference:el.dataset.sourceRecordReference||"",status:el.dataset.sourceRecordStatus||"نامشخص"}:null]}));
+ structuralLast={standard,spacing,surface:{D,L,W,S},line:{D:D*spacing,L:L*spacing,W:W*spacing,S:S*spacing},sources,status:"preliminary"};
+ $("structuralOutput").innerHTML=`<div class="result"><h4>بار خطی معادل روی قاب</h4><table><thead><tr><th>بار</th><th>سطحی (kN/m²)</th><th>خطی (kN/m)</th><th>ردیابی ورودی</th></tr></thead><tbody>${["D","L","W","S"].map(k=>{const src=structuralLast.sources[k];return `<tr><td>${k}</td><td>${fmt(structuralLast.surface[k])}</td><td>${fmt(structuralLast.line[k])}</td><td>${src?esc(src.name)+" — "+esc(src.reference)+" ("+esc(src.status)+")":"ورودی دستی؛ بدون پیوند منبع"}</td></tr>`}).join("")}</tbody></table><p class="muted">تبدیل بار سطحی به خطی صرفاً با ضرب در فاصله قاب انجام شده است؛ این خروجی توزیع واقعی بار روی اعضا، بارگذاری نامتقارن یا تحلیل قاب را انجام نمی‌دهد. رکوردهای منتقل‌شده همچنان نیازمند بررسی فنی هستند.</p></div>`;
 }
 function runLoadCombinations(){
  const spacing=num("sFrame"),loads={D:num("sD"),L:num("sL"),W:num("sW"),S:num("sS")};
@@ -2912,6 +2917,7 @@ function exportFrameCombinations(){
  const csv="\ufeff"+rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
  download("SAHROUD_Frame_Load_Combinations.csv",csv,"text/csv;charset=utf-8");
 }
+["sD","sL","sW","sS"].forEach(id=>{const el=$(id);if(el)el.addEventListener("input",()=>{for(const key of ["sourceRecordId","sourceRecordName","sourceRecordReference","sourceRecordEdition","sourceRecordStatus","sourceRecordUnit","sourceRecordValue"])delete el.dataset[key];});});
 </script>
 <script src="js/irrigation-network.js"></script>
 <script src="js/dripline-pressure.js"></script>
@@ -2919,6 +2925,8 @@ function exportFrameCombinations(){
 <script src="js/pump-selection.js"></script>
 <script src="js/pump-npsh.js"></script>
 <script src="js/greenhouse-3d.js"></script>
-<script src="js/structural-units.js"></script>\n<script src="js/structural-load-register.js"></script>
+<script src="js/structural-units.js"></script>
+<script src="js/structural-load-cases.js"></script>
+<script src="js/structural-load-register.js"></script>
 </body>
 </html>
