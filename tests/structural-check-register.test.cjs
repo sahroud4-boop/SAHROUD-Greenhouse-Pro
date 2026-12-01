@@ -8,7 +8,7 @@ const p={name:"COL-1",area:1200,E:200000,Ix:8e6,Iy:2e6},m={elements:[{id:"ستو
 r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[p],Kx:1,Ky:1});
 assert.equal(r.checks.find(x=>x.id==="frame").status,"calculated");assert.equal(r.checks.find(x=>x.id==="equilibrium").status,"calculated");assert.equal(r.checks.find(x=>x.id==="elastic-demand").status,"calculated");assert.equal(r.checks.find(x=>x.id==="euler").status,"calculated");
 assert.equal(r.checks.find(x=>x.id==="section-data").status,"missing");
-const traceable={...p,Fy:240,Wx:90000,Wy:45000,source:"Manufacturer datasheet PDF",standard:"EN 10210-2",grade:"S235"};
+const traceable={...p,Fy:240,Wx:90000,Wy:45000,source:"Manufacturer datasheet PDF",sourceUrl:"https://manufacturer.example/datasheet.pdf",sourceDate:"2025-03-15",standard:"EN 10210-2",grade:"S235"};
 r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[traceable],Kx:1,Ky:1});
 assert.equal(r.checks.find(x=>x.id==="section-data").status,"review");
 const plateGeometry={summary:{total:1,review:1,missing:0}};
@@ -17,8 +17,14 @@ assert.equal(r.checks.find(x=>x.id==="local-buckling").status,"review");
 assert.match(r.checks.find(x=>x.id==="local-buckling").detail,/طبقه‌بندی/);
 
 assert.match(r.checks.find(x=>x.id==="section-data").detail,/اصالت دیتاشیت/);
-const missingSource={...traceable,source:""};
+const missingSource={...traceable,source:"",sourceUrl:"",sourceDate:null};
 r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[missingSource],Kx:1,Ky:1});
+assert.equal(r.checks.find(x=>x.id==="section-data").status,"missing");
+const missingUrl={...traceable,sourceUrl:"javascript:alert(1)"};
+r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[missingUrl],Kx:1,Ky:1});
+assert.equal(r.checks.find(x=>x.id==="section-data").status,"missing");
+const missingDate={...traceable,sourceDate:"2025/03/15"};
+r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[missingDate],Kx:1,Ky:1});
 assert.equal(r.checks.find(x=>x.id==="section-data").status,"missing");
 assert.equal(r.summary.notImplemented,6);
 r=api.assessStructuralChecks({analysis:{...a,equilibrium:{passed:false}},model:m,sectionBank:[p],Kx:1,Ky:1});assert.equal(r.checks.find(x=>x.id==="equilibrium").status,"review");
