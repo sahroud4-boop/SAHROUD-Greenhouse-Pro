@@ -474,6 +474,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
   <div><label>مقطع ستون‌ها از بانک</label><select id="frameColumnProfile" onchange="applyFrameProfile('columns')"><option value="">ورود دستی / انتخاب نشده</option></select></div><div><label>مقطع رفترها از بانک</label><select id="frameRafterProfile" onchange="applyFrameProfile('rafters')"><option value="">ورود دستی / انتخاب نشده</option></select></div><div><label>سطح مقطع A (mm²)</label><input id="autoFrameA" type="number" min="0.01" placeholder="ورودی مهندس"></div>
   <div><label>مدول الاستیسیته E (MPa)</label><input id="autoFrameE" type="number" min="1" value="200000"></div>
   <div><label>ممان اینرسی I (mm⁴)</label><input id="autoFrameI" type="number" min="0.01" placeholder="از دیتاشیت"></div>
+  <div><label>نوع بار قائم سقف (الزامی برای تفکیک حالت‌ها)</label><select id="autoRoofVerticalCase"><option value="">انتخاب نشده</option><option value="G">بار دائمی G</option><option value="S">برف S</option><option value="Q">بهره‌برداری Q</option></select></div>
   <div><label>بار قائم سقف چپ بر مبنای سطح افقی (kN/m²)</label><input id="autoRoofLeft" type="number" step="0.01" value="0"></div>
   <div><label>بار قائم سقف راست بر مبنای سطح افقی (kN/m²)</label><input id="autoRoofRight" type="number" step="0.01" value="0"></div>
   <div><label>باد عمود بر شیب چپ؛ مثبت = فشار به داخل، منفی = مکش (kN/m²)</label><input id="autoRoofWindLeft" type="number" step="0.01" value="0"></div>
@@ -604,11 +605,12 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
   <div class="notice">این ابزار فقط برای تحلیل خطی و الاستیک با اصل برهم‌نهی معتبر است. هر حالت باید مدل کامل و مستقل قاب 2D را داشته باشد؛ بارهای هر حالت را در مدل همان حالت وارد کنید. ضرایب این صفحه نمونه/قابل‌ورود هستند و به‌معنای تأیید آیین‌نامه‌ای نیستند.</div>
   <h3>مدل‌های بار مستقل</h3>
   <div class="g3">
-   <div><label>ضریب حالت دائمی G</label><input id="cmbFactorG" type="number" step=".01" value="1.0"><label>مدل کامل بار دائمی (JSON)</label><textarea id="cmbModelG" rows="9" placeholder="JSON مدل کامل قاب شامل nodes/elements/restraints/loads/elementLoads"></textarea></div>
+   <div><label>ضریب حالت دائمی G</label><input id="cmbFactorG" type="number" step=".01" value="1.0"><label>مدل کامل بار دائمی (JSON)</label><textarea id="cmbModelG" rows="7" placeholder="مدل مستقل G"></textarea></div>
+   <div><label>ضریب حالت بهره‌برداری Q</label><input id="cmbFactorQ" type="number" step=".01" value="1.0"><label>مدل کامل بار بهره‌برداری (JSON)</label><textarea id="cmbModelQ" rows="7" placeholder="مدل مستقل Q"></textarea></div>
    <div><label>ضریب حالت برف S</label><input id="cmbFactorS" type="number" step=".01" value="1.0"><label>مدل کامل بار برف (JSON)</label><textarea id="cmbModelS" rows="9" placeholder="همان هندسه و مقاطع؛ فقط بارهای برف"></textarea></div>
    <div><label>ضریب حالت باد W</label><input id="cmbFactorW" type="number" step=".01" value="1.0"><label>مدل کامل بار باد (JSON)</label><textarea id="cmbModelW" rows="9" placeholder="همان هندسه و مقاطع؛ فقط بارهای باد"></textarea></div>
   </div>
-  <div class="toolbar"><button onclick="pasteCurrentFrameToCombo()">کپی مدل فعلی در حالت G</button><button class="btn-soft" onclick="runFrameCombinations()">تحلیل و استخراج پوش</button><button class="btn-soft" onclick="exportFrameCombinations()">خروجی CSV نتایج</button><button class="btn-soft" onclick="clearFrameCombinations()">پاک‌کردن</button></div>
+  <div class="toolbar"><button onclick="splitGeneratedFrameLoadCases()">تفکیک خودکار حالت‌های بار از مدل قاب</button><button onclick="pasteCurrentFrameToCombo()">کپی مدل فعلی در حالت G</button><button class="btn-soft" onclick="runFrameCombinations()">تحلیل و استخراج پوش</button><button class="btn-soft" onclick="exportFrameCombinations()">خروجی CSV نتایج</button><button class="btn-soft" onclick="clearFrameCombinations()">پاک‌کردن</button></div>
   <div class="status" id="cmbStatus"></div><div id="cmbOutput"></div>
  </div>
  <div class="card"><h3>راهنمای ورود مدل‌ها</h3><p class="muted">برای هر حالت، یک مدل کامل از نوعی که در بخش «محاسبات سازه» تولید یا وارد می‌کنید قرار دهید. گره‌ها، اعضا، ترتیب اعضا، مقاطع، خواص E/A/I و تکیه‌گاه‌ها باید دقیقاً یکسان باشند. فقط بارهای اعمالی بین حالت‌ها تفاوت کنند. اگر یک حالت بار ندارید، ضریب آن را صفر بگذارید. از واردکردن مدل‌های دارای هندسه یا شبکه متفاوت خودداری کنید.</p></div>
@@ -1056,7 +1058,7 @@ function greenhouseFrameGenerationInputs(){
  const p=geometryParams();
  return {
   geometry:{bays:p.bays,bayWidth:p.bayWidth,length:p.length,spacing:p.spacing,height:p.height,slope:p.slope,ridge:p.ridge,footingDepth:p.footingDepth,columnEmbedment:p.columnEmbedment},
-  loads:{roofLeft:num("autoRoofLeft"),roofRight:num("autoRoofRight"),roofWindLeft:num("autoRoofWindLeft"),roofWindRight:num("autoRoofWindRight"),sideWindLeft:num("autoSideWindLeft"),sideWindRight:num("autoSideWindRight")},
+  loads:{roofVerticalCase:$("autoRoofVerticalCase")?.value||"",roofLeft:num("autoRoofLeft"),roofRight:num("autoRoofRight"),roofWindLeft:num("autoRoofWindLeft"),roofWindRight:num("autoRoofWindRight"),sideWindLeft:num("autoSideWindLeft"),sideWindRight:num("autoSideWindRight")},
   sections:{
    columnProfile:$("frameColumnProfile")?.value||"",rafterProfile:$("frameRafterProfile")?.value||"",
    columnData:(()=>{const p=findSectionProfile($("frameColumnProfile")?.value);return p?{area:p.area,E:p.E,Ix:p.Ix,Iy:p.Iy,Wx:p.Wx,Wy:p.Wy,Fy:p.Fy,bendingAxis:p.bendingAxis}:null})(),
@@ -1073,7 +1075,8 @@ function generateGreenhouseFrame(){
    const sectionFor=profile=>profile?frameSectionPropertiesForAxis(profile,profile.bendingAxis):null;
    const colSection=sectionFor(colProfile),rafSection=sectionFor(rafProfile);
    const A=colSection?.A||manualA,E=colSection?.E||manualE,I=colSection?.I||manualI;
-  const roofLeft=num("autoRoofLeft"),roofRight=num("autoRoofRight"),roofWindLeft=num("autoRoofWindLeft"),roofWindRight=num("autoRoofWindRight"),sideWindLeft=num("autoSideWindLeft"),sideWindRight=num("autoSideWindRight");
+  const roofLeft=num("autoRoofLeft"),roofRight=num("autoRoofRight"),roofWindLeft=num("autoRoofWindLeft"),roofWindRight=num("autoRoofWindRight"),sideWindLeft=num("autoSideWindLeft"),sideWindRight=num("autoSideWindRight"),roofVerticalCase=$("autoRoofVerticalCase")?.value||"";
+  if((Math.abs(roofLeft)>1e-14||Math.abs(roofRight)>1e-14)&&!["G","S","Q"].includes(roofVerticalCase))throw new Error("برای بار قائم سقف، نوع بار G یا S یا Q را صریحاً انتخاب کنید؛ طبقه‌بندی خودکار انجام نمی‌شود.");
   if(!(p.bays>0&&p.bayWidth>0&&p.height>0&&p.ridge>0))throw new Error("ابتدا هندسه معتبر گلخانه را محاسبه کنید؛ افزایش ارتفاع تاج باید مثبت باشد.");
   if(!(A>0&&E>0&&I>0))throw new Error("برای تحلیل، A و I باید از مشخصات مقطع معتبر وارد شوند و E نیز مثبت باشد.");
    if(colProfile&&!(colSection&&colSection.A>0&&colSection.E>0&&colSection.I>0&&colSection.Fy>0))throw new Error("مقطع ستون: محور خمشی X یا Y را در بانک انتخاب کنید و Ag، ممان اینرسی همان محور، E و Fy معتبر را ثبت کنید.");
@@ -1094,7 +1097,7 @@ function generateGreenhouseFrame(){
   for(const [j,pressure] of [[0,sideWindLeft],[p.bays,sideWindRight]]){
    const ni=base[j],nj=eave[j],load=distribution({pressureKPa:pressure,tributaryWidthM:tributary,start:nodes[ni],end:nodes[nj],mode:"global-x"});
    if(!load)throw new Error("تبدیل فشار باد دیوار به بار خطی عضو "+(j+1)+" ناموفق بود.");
-   if(load.local.qx!==0||load.local.qy!==0)elementLoads.push({element:j,qx:load.local.qx,qy:load.local.qy,loadAudit:{mode:load.mode,pressureKPa:load.pressureKPa,tributaryWidthM:load.tributaryWidthM,global:load.global,resultantN:load.resultantN}});
+   if(load.local.qx!==0||load.local.qy!==0)elementLoads.push({element:j,qx:load.local.qx,qy:load.local.qy,loadAudit:{mode:load.mode,pressureKPa:load.pressureKPa,tributaryWidthM:load.tributaryWidthM,global:load.global,resultantN:load.resultantN,components:[{caseKey:"W",qx:load.local.qx,qy:load.local.qy,pressureKPa:pressure,mode:load.mode}]}});
   }
   for(let j=0;j<p.bays;j++){
    const x=(j+.5)*p.bayWidth*1000;
@@ -1107,7 +1110,7 @@ function generateGreenhouseFrame(){
     const wind=distribution({pressureKPa:normalWindPressure,tributaryWidthM:tributary,start:nodes[ni],end:nodes[nj],mode:"normal-inward"});
     if(!vertical||!wind)throw new Error("تبدیل بار سطحی سقف به بار خطی عضو "+id+" ناموفق بود.");
     const qx=vertical.local.qx+wind.local.qx,qy=vertical.local.qy+wind.local.qy;
-    if(qx!==0||qy!==0)elementLoads.push({element:elIndex,qx,qy,loadAudit:{tributaryWidthM:tributary,vertical:{pressureKPa:verticalPressure,global:vertical.global,resultantN:vertical.resultantN},roofNormal:{pressureKPa:normalWindPressure,global:wind.global,resultantN:wind.resultantN}}});
+    if(qx!==0||qy!==0)elementLoads.push({element:elIndex,qx,qy,loadAudit:{tributaryWidthM:tributary,vertical:{pressureKPa:verticalPressure,global:vertical.global,resultantN:vertical.resultantN},roofNormal:{pressureKPa:normalWindPressure,global:wind.global,resultantN:wind.resultantN},components:[{caseKey:roofVerticalCase,qx:vertical.local.qx,qy:vertical.local.qy,pressureKPa:verticalPressure,mode:vertical.mode},{caseKey:"W",qx:wind.local.qx,qy:wind.local.qy,pressureKPa:normalWindPressure,mode:wind.mode}]}});
    }
   }
   const model={units:"N, mm, MPa, mm2, mm4",modelType:"greenhouse-generated-2D-frame",generationInputs:greenhouseFrameGenerationInputs(),assumptions:"قاب عرضی دوبعدی داخلی، اتصالات صلب، پای ستون گیردار، مقاطع ثابت؛ بارهای سطحی واردشده صرفاً بارهای سناریویی و نه بارهای طراحی آیین‌نامه‌ای",nodes,elements,restraints,loads:[],elementLoads};
@@ -2794,7 +2797,7 @@ function printReport(){renderReport();showPage("reports");setTimeout(()=>window.
 /* autosync geometry only; don't autosave project on every keystroke */
 $("frameModel").addEventListener("input",()=>{frameAnalysisLast=null;$("frameOutput").innerHTML="";});
 accessoryTakeoffFieldIds.forEach(id=>{const el=$(id);if(el)el.addEventListener("input",calculateSupplementaryTakeoff)});
-const frameInputIds=["frameColumnProfile","frameRafterProfile","autoFrameA","autoFrameE","autoFrameI","autoRoofLeft","autoRoofRight","autoRoofWindLeft","autoRoofWindRight","autoSideWindLeft","autoSideWindRight"];
+const frameInputIds=["frameColumnProfile","frameRafterProfile","autoFrameA","autoFrameE","autoFrameI","autoRoofVerticalCase","autoRoofLeft","autoRoofRight","autoRoofWindLeft","autoRoofWindRight","autoSideWindLeft","autoSideWindRight"];
 frameInputIds.forEach(id=>{const el=$(id);if(!el)return;const markStale=()=>{let generated=false;try{generated=!!JSON.parse($("frameModel").value||"{}").generationInputs}catch(e){}if(generated){frameAnalysisLast=null;$("frameOutput").innerHTML="";status("frameStatus","بارگذاری یا مقاطع قاب تغییر کرده‌اند؛ مدل قاب قدیمی است. ابتدا مدل را دوباره بسازید.")}};el.addEventListener("input",markStale);el.addEventListener("change",markStale)});$("longTrussModel").addEventListener("input",()=>{longTrussAnalysisLast=null;$("longTrussOutput").innerHTML="";renderLongTrussModel();});
 ["longTrussProfile","longTrussColumnProfile","longTrussRafterProfile","longTrussLongProfile","longTrussBraceProfile","longTrussTieProfile","longTrussA","longTrussE","longTrussFy","longTrussForce"].forEach(id=>$(id).addEventListener("input",()=>{if(["longTrussA","longTrussE","longTrussFy"].includes(id))$("longTrussProfile").value="";longTrussAnalysisLast=null;$("longTrussOutput").innerHTML="";renderLongTrussModel();status("longTrussStatus","پارامترهای خرپای طولی تغییر کرده‌اند؛ برای اعمال آن‌ها، مدل را دوباره تولید و تحلیل کنید.")}));
 $("bracingMass")?.addEventListener("input",()=>calculateGeometry());
@@ -2820,12 +2823,23 @@ window.addEventListener("resize",()=>{if(geomResult.width)drawModel(geomResult);
 /* Load-combination controls and signed-response postprocessor (kept in the executable app script). */
 /* Linear load-combination postprocessor: each case is solved independently, then signed responses are superposed. */
 let frameCombinationLast=null;
+function splitGeneratedFrameLoadCases(){
+ try{
+  const model=JSON.parse($("frameModel")?.value||"{}");
+  if(model.generationInputs&&JSON.stringify(model.generationInputs)!==JSON.stringify(greenhouseFrameGenerationInputs()))throw new Error("ورودی‌ها پس از تولید مدل تغییر کرده‌اند؛ ابتدا مدل قاب را دوباره بسازید.");
+  const result=globalThis.SAHROUDFrameLoadCases?.splitFrameLoadCases(model);
+  if(!result)throw new Error("ماژول تفکیک حالت‌های بار بارگذاری نشده است.");
+  if(!result.ok)throw new Error(result.error);
+  for(const key of ["G","S","Q","W"])$("cmbModel"+key).value=result.cases[key]?JSON.stringify(result.cases[key],null,2):"";
+  status("cmbStatus","مدل‌های مستقل بار با برچسب‌های صریح ساخته شدند: "+result.keys.join(", ")+". هیچ بار گره‌ای یا بی‌برچسبی به‌صورت حدسی طبقه‌بندی نشد.");
+ }catch(e){status("cmbStatus","خطا در تفکیک حالت‌ها: "+e.message,true)}
+}
 function pasteCurrentFrameToCombo(){const v=$("frameModel")?.value||"";if(!v.trim()){status("cmbStatus","ابتدا در بخش محاسبات سازه یک مدل قاب بسازید یا وارد کنید.",true);return}$("cmbModelG").value=v;status("cmbStatus","مدل فعلی در حالت G کپی شد؛ بارهای S و W را در مدل‌های مستقل وارد کنید.")}
-function clearFrameCombinations(){["cmbModelG","cmbModelS","cmbModelW"].forEach(id=>$(id).value="");$("cmbOutput").innerHTML="";frameCombinationLast=null;status("cmbStatus","ورودی‌های ترکیبات پاک شدند.")}
+function clearFrameCombinations(){["cmbModelG","cmbModelS","cmbModelQ","cmbModelW"].forEach(id=>$(id).value="");$("cmbOutput").innerHTML="";frameCombinationLast=null;status("cmbStatus","ورودی‌های ترکیبات پاک شدند.")}
 function frameTopologySignature(m){return JSON.stringify({nodes:m.nodes,elements:m.elements.map(e=>({i:e.i,j:e.j,A:e.A,E:e.E,I:e.I,section:e.section||null})),restraints:m.restraints});}
 function runFrameCombinations(){
  try{
-  const specs=[["G","cmbModelG","cmbFactorG"],["S","cmbModelS","cmbFactorS"],["W","cmbModelW","cmbFactorW"]];
+  const specs=[["G","cmbModelG","cmbFactorG"],["S","cmbModelS","cmbFactorS"],["Q","cmbModelQ","cmbFactorQ"],["W","cmbModelW","cmbFactorW"]];
   const cases=[];let signature=null;
   for(const [name,mid,fid] of specs){
    const raw=$(mid).value.trim(),factor=Number($(fid).value);
@@ -2925,6 +2939,7 @@ function exportFrameCombinations(){
 <script src="js/greenhouse-3d.js"></script>
 <script src="js/structural-units.js"></script>
 <script src="js/frame-load-distribution.js"></script>
+<script src="js/frame-load-cases.js"></script>
 <script src="js/structural-load-cases.js"></script>
 <script src="js/structural-load-register.js"></script>
 </body>
