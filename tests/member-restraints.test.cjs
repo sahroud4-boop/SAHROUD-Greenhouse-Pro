@@ -1,0 +1,13 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
+const context={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,"..","js","member-restraints.js"),"utf8"),context);
+const api=context.SAHROUDMemberRestraints;assert.ok(api);
+let r=api.validateMemberRestraints({records:[]});assert.equal(r.ok,true);
+const record={memberId:"R1",memberType:"rafter",unbracedLengthX_mm:2500,unbracedLengthY_mm:2500,lateralTorsionalUnbracedLength_mm:2500,lateralRestraint:"پرلین با اتصال مستند",torsionalRestraint:"مهار پیچشی مستند",endCondition:"اتصال مفصلی طبق نقشه",source:"نقشه سازه S-04",date:"2026-12-01",restraints:[{position_mm:2500,type:"پرلین پیچ‌شده"}]};
+r=api.validateMemberRestraints({records:[record]});assert.equal(r.ok,true);
+r=api.assessMemberRestraints({records:[record],memberIds:["R1","C1"]});assert.equal(r.summary.documented,1);assert.equal(r.summary.missing,1);assert.equal(r.summary.designApproval,false);
+r=api.validateMemberRestraints({records:[{...record,unbracedLengthX_mm:0}]});assert.equal(r.ok,false);
+r=api.validateMemberRestraints({records:[record,{...record}]});assert.equal(r.ok,false);
+r=api.validateMemberRestraints({records:[{...record,date:"01/12/2026"}]});assert.equal(r.ok,false);
+r=api.validateMemberRestraints({records:[{...record,restraints:{}}]});assert.equal(r.ok,false);
+console.log("Member restraint register tests passed");
