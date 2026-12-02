@@ -52,7 +52,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
 </head>
 <body>
 <header>
- <div class="brand"><div class="logo">S</div><div><h1>SAHROUD Greenhouse Pro</h1><p>سامانه مقدماتی طراحی هندسی، متره، هیدروپونیک و گزارش مهندسی · نسخه یکپارچه 3.72.0</p></div></div>
+ <div class="brand"><div class="logo">S</div><div><h1>SAHROUD Greenhouse Pro</h1><p>سامانه مقدماتی طراحی هندسی، متره، هیدروپونیک و گزارش مهندسی · نسخه یکپارچه 3.73.0</p></div></div>
  <div class="top-actions">
   <button class="btn-light" onclick="saveProject()">ذخیره پروژه</button>
   <button class="btn-light" onclick="exportBackup()">پشتیبان JSON</button>
@@ -1297,7 +1297,7 @@ function validateLtbDesignInputs(){
  if(typeof renderStructuralCheckRegister==="function")renderStructuralCheckRegister();
  return result;
 }
-function downloadLtbInputsTemplate(){download("SAHROUD_LTB_Design_Inputs_Template.json",JSON.stringify({records:[]},null,2),"application/json")}
+function downloadLtbInputsTemplate(){const template={records:[{memberId:"<شناسه دقیق عضو رفتر از مدل>",memberLength_mm:null,bendingAxis:"x",sectionShape:"i",cb:{value:null,source:"",date:""},momentDiagram:[{x_mm:0,M_Nmm:null},{x_mm:null,M_Nmm:null}],loadHeight:{value_mm:null,reference:""},restraintEvidence:[{position_mm:null,lateralStiffness_N_per_mm:null,torsionalStiffness_Nmm_per_rad:null,lateralCapacity_N:null,torsionalCapacity_Nmm:null,source:"",sourceUrl:"",sourceDate:""}],designBasis:{standard:"",edition:"",clause:"",applicability:"",sourceUrl:"",sourceDate:""}}]};download("SAHROUD_LTB_Design_Inputs_Template.json",JSON.stringify(template,null,2),"application/json")}
 function downloadMemberRestraintsTemplate(){
  const template={records:[]};
  download("SAHROUD_Member_Restraints_Template.json",JSON.stringify(template,null,2),"application/json");
