@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SAHROUD Greenhouse Pro v3.72.0</title>
+<title>SAHROUD Greenhouse Pro v3.73.0</title>
 <meta name="description" content="سامانه یکپارچه مقدماتی طراحی، متره و برآورد گلخانه">
 <style>
 .climate-tabs button.active{background:var(--green);color:#fff}.climate-tab[hidden]{display:none!important}.climate-tab{padding-top:12px}
@@ -52,7 +52,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
 </head>
 <body>
 <header>
- <div class="brand"><div class="logo">S</div><div><h1>SAHROUD Greenhouse Pro</h1><p>سامانه مقدماتی طراحی هندسی، متره، هیدروپونیک و گزارش مهندسی · نسخه یکپارچه 3.72.0</p></div></div>
+ <div class="brand"><div class="logo">S</div><div><h1>SAHROUD Greenhouse Pro</h1><p>سامانه مقدماتی طراحی هندسی، متره، هیدروپونیک و گزارش مهندسی · نسخه یکپارچه 3.73.0</p></div></div>
  <div class="top-actions">
   <button class="btn-light" onclick="saveProject()">ذخیره پروژه</button>
   <button class="btn-light" onclick="exportBackup()">پشتیبان JSON</button>
@@ -513,6 +513,12 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
   <textarea id="memberRestraintsJson" rows="9" spellcheck="false" placeholder='{"records":[{"memberId":"R1","memberType":"rafter","unbracedLengthX_mm":2500,"unbracedLengthY_mm":2500,"lateralTorsionalUnbracedLength_mm":2500,"lateralRestraint":"شرح و مرجع مهار جانبی","torsionalRestraint":"شرح و مرجع مهار پیچشی","endCondition":"شرایط انتهایی/اتصال","source":"شماره نقشه یا دستور مهندس","date":"2026-12-01","restraints":[{"position_mm":2500,"type":"نوع و جزئیات مهار"}]}]}'></textarea>
   <div class="toolbar"><button class="btn-soft" onclick="validateMemberRestraintsInput()">اعتبارسنجی و به‌روزرسانی دفتر مهار</button><button class="btn-soft" onclick="downloadMemberRestraintsTemplate()">قالب نمونه JSON</button></div>
   <div id="memberRestraintsOutput"></div>
+  <div class="divider"></div>
+  <h4>دفتر شواهد تکمیلی طراحی LTB رفترها</h4>
+  <p class="muted">این دفتر فقط داده‌های مستند لازم برای بررسی روش LTB را اعتبارسنجی می‌کند: محور و شکل مقطع، Cb و منبع آن، نمودار لنگر با ایستگاه‌های x بر حسب mm و M بر حسب N·mm، ارتفاع محل بار، سختی و ظرفیت مهارها و بند/ویرایش مبنای طراحی. هیچ مقدار Cb یا سختی مهار به‌صورت پیش‌فرض ساخته نمی‌شود و تکمیل فرم به معنی محاسبه مقاومت نیست.</p>
+  <textarea id="ltbInputsJson" rows="12" spellcheck="false" placeholder='{"records":[]}'></textarea>
+  <div class="toolbar"><button class="btn-soft" onclick="validateLtbDesignInputs()">اعتبارسنجی شواهد LTB</button><button class="btn-soft" onclick="downloadLtbInputsTemplate()">دریافت قالب JSON</button></div>
+  <div id="ltbInputsOutput"></div>
  <div class="notice">کنترل‌های پیاده‌سازی‌نشده یا فاقد ورودی، هرگز قبول تلقی نمی‌شوند. برای استفاده اجرایی، همه موارد نیازمند بازبینی باید با نقشه، دیتاشیت، مرجع طراحی و نظر مهندس ذی‌صلاح تکمیل شوند.</div>
 </div>
 <div class="card" style="margin-top:14px">
@@ -1280,6 +1286,18 @@ function validateMemberRestraintsInput(){
  if(typeof renderStructuralCheckRegister==="function")renderStructuralCheckRegister();
  return result;
 }
+function parseLtbInputs(){try{const v=JSON.parse($("ltbInputsJson")?.value||'{"records":[]}');return v&&Array.isArray(v.records)?v:{records:[],parseError:"ساختار records نامعتبر است"}}catch(e){return {records:[],parseError:e.message}}}
+function validateLtbDesignInputs(){
+ const host=$("ltbInputsOutput");if(!host)return;
+ const raw=parseLtbInputs();if(raw.parseError){host.innerHTML='<p class="status error">JSON نامعتبر: '+esc(raw.parseError)+'</p>';return}
+ const model=frameAnalysisLast?.model||(()=>{try{return JSON.parse($("frameModel")?.value||"{}")}catch(e){return {}}})();
+ const api=globalThis.SAHROUDLtbInputRegister;if(!api){host.textContent="ماژول شواهد LTB بارگذاری نشده است.";return}
+ const result=api.assessLtbDesignInputs({model,ltbInputs:raw});
+ host.innerHTML='<p class="status '+(result.status==="review"?'':'error')+'">'+esc(result.detail)+'</p><p class="muted">رفترهای شناسایی‌شده: '+result.rafters.length+' | رکوردهای معتبر: '+result.validation.summary.valid+' | خطاهای اعتبارسنجی: '+result.validation.summary.errors+'</p><div class="tablewrap"><table><tr><th>عضو</th><th>طول هندسی (mm)</th><th>وضعیت</th><th>موارد ناقص</th></tr>'+result.rafters.map(x=>'<tr><td>'+esc(x.memberId)+'</td><td>'+fmt(x.length_mm,1)+'</td><td>'+esc(x.status)+'</td><td>'+esc(x.issues.join("، "))+'</td></tr>').join("")+'</table></div>';
+ if(typeof renderStructuralCheckRegister==="function")renderStructuralCheckRegister();
+ return result;
+}
+function downloadLtbInputsTemplate(){const template={records:[{memberId:"<شناسه دقیق عضو رفتر از مدل>",memberLength_mm:null,bendingAxis:"x",sectionShape:"i",cb:{value:null,source:"",date:""},momentDiagram:[{x_mm:0,M_Nmm:null},{x_mm:null,M_Nmm:null}],loadHeight:{value_mm:null,reference:""},restraintEvidence:[{position_mm:null,lateralStiffness_N_per_mm:null,torsionalStiffness_Nmm_per_rad:null,lateralCapacity_N:null,torsionalCapacity_Nmm:null,source:"",sourceUrl:"",sourceDate:""}],designBasis:{standard:"",edition:"",clause:"",applicability:"",sourceUrl:"",sourceDate:""}}]};download("SAHROUD_LTB_Design_Inputs_Template.json",JSON.stringify(template,null,2),"application/json")}
 function downloadMemberRestraintsTemplate(){
  const template={records:[]};
  download("SAHROUD_Member_Restraints_Template.json",JSON.stringify(template,null,2),"application/json");
@@ -1291,7 +1309,7 @@ function renderStructuralCheckRegister(){
   const memberIds=frameElements.map(e=>String(e.id));
   const memberProfiles=frameElements.map(e=>e.section?.profile).filter(Boolean);
   const plateGeometry=globalThis.SAHROUDSectionPlateGeometry?.auditReferencedProfiles({memberProfiles,sectionBank:sectionProfileBank})||null;
-  const result=globalThis.SAHROUDStructuralCheckRegister?.assessStructuralChecks({analysis:frameAnalysisLast?.output||null,model:frameAnalysisLast?.model||null,sectionBank:sectionProfileBank,Kx:$("bucklingKx")?.value,Ky:$("bucklingKy")?.value,memberRestraints:restraintInput,memberIds,plateGeometry});
+  const result=globalThis.SAHROUDStructuralCheckRegister?.assessStructuralChecks({analysis:frameAnalysisLast?.output||null,model:frameAnalysisLast?.model||null,sectionBank:sectionProfileBank,Kx:$("bucklingKx")?.value,Ky:$("bucklingKy")?.value,memberRestraints:restraintInput,memberIds,plateGeometry,ltbInputs:parseLtbInputs()});
  if(!result){host.textContent="ماژول دفتر وضعیت بارگذاری نشده است.";return}
  const labels=result.statusLabels,summary=result.summary;
  host.innerHTML='<div class="stats"><div class="stat"><small>کل کنترل‌ها</small><strong>'+summary.total+'</strong></div><div class="stat"><small>غربالگری محاسبه‌شده</small><strong>'+summary.calculated+'</strong></div><div class="stat"><small>نیازمند ورودی</small><strong>'+summary.missing+'</strong></div><div class="stat"><small>بازبینی / پیاده‌سازی</small><strong>'+(summary.review+summary.notImplemented)+'</strong></div></div><div class="tablewrap"><table><tr><th>کنترل</th><th>وضعیت</th><th>توضیح / داده لازم</th></tr>'+result.checks.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(labels[x.status])+'</td><td>'+esc(x.detail)+'</td></tr>').join('')+'</table></div><p class="notice">نتیجه: '+summary.calculated+' غربالگری محاسبه‌شده، '+summary.missing+' مورد نیازمند ورودی، '+summary.review+' مورد نیازمند بازبینی و '+summary.notImplemented+' کنترل پیاده‌سازی‌نشده. هیچ‌یک به معنی تأیید نهایی طراحی نیست.</p>';
@@ -2996,6 +3014,7 @@ function exportFrameCombinations(){
 <script src="js/structural-load-cases.js"></script>
 <script src="js/structural-check-register.js"></script>
 <script src="js/member-restraints.js"></script>
+<script src="js/ltb-input-register.js"></script>
 <script src="js/section-plate-geometry.js"></script>\n<script src="js/structural-load-register.js"></script>
 </body>
 </html>

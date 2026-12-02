@@ -1,0 +1,75 @@
+/* Structured, traceable LTB input evidence. This module validates records only; it never calculates resistance. */
+(function(root){
+ "use strict";
+ const positive=v=>Number.isFinite(Number(v))&&Number(v)>0;
+ const finite=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v));
+ const validDate=value=>{
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value||""));
+  if(!m)return false;
+  const d=new Date(Date.UTC(Number(m[1]),Number(m[2])-1,Number(m[3])));
+  return d.getUTCFullYear()===Number(m[1])&&d.getUTCMonth()+1===Number(m[2])&&d.getUTCDate()===Number(m[3]);
+ };
+ const SHAPES=["i","rhs","shs","chs","channel","angle","tee","other"];
+ function validateLtbDesignInputs(input={}){
+  const records=Array.isArray(input.records)?input.records:[],errors=[],seen=new Set(),validated=[];
+  records.forEach((r,index)=>{
+   const at="رکورد LTB "+(index+1)+" ";
+   if(!r||typeof r!=="object"||Array.isArray(r)){errors.push(at+"باید شیء باشد");return}
+   const memberId=String(r.memberId||"").trim();
+   if(!memberId)errors.push(at+"شناسه عضو خالی است");
+   else if(seen.has(memberId))errors.push(at+"شناسه عضو تکراری است: "+memberId);else seen.add(memberId);
+   if(!["x","y"].includes(r.bendingAxis))errors.push(at+"محور خمشی باید x یا y باشد");
+   if(!SHAPES.includes(r.sectionShape))errors.push(at+"شکل مقطع باید صریحاً از فهرست مجاز انتخاب شود");
+   const length=Number(r.memberLength_mm);
+   if(!positive(length))errors.push(at+"طول هندسی عضو باید مثبت و بر حسب mm باشد");
+   const cb=r.cb||{};
+   if(!positive(cb.value))errors.push(at+"Cb باید به‌صورت صریح و مثبت ثبت شود؛ مقدار پیش‌فرضی اعمال نمی‌شود");
+   if(!String(cb.source||"").trim()||!validDate(cb.date))errors.push(at+"منبع و تاریخ تعیین Cb معتبر نیست");
+   const diagram=Array.isArray(r.momentDiagram)?r.momentDiagram:[];
+   if(diagram.length<2)errors.push(at+"نمودار لنگر باید دست‌کم دو ایستگاه داشته باشد");
+   let previous=-Infinity;
+   diagram.forEach((p,i)=>{
+    const x=Number(p?.x_mm);
+    if(!finite(p?.x_mm)||!finite(p?.M_Nmm))errors.push(at+"ایستگاه "+(i+1)+" باید x بر حسب mm و M بر حسب N·mm عددی داشته باشد");
+    if(x<=previous)errors.push(at+"مختصات ایستگاه‌های نمودار لنگر باید صعودی و بدون تکرار باشند");
+    if(x<0||x>length)errors.push(at+"مختصات نمودار لنگر خارج از طول عضو است");
+    previous=x;
+   });
+   if(diagram.length>=2&&(Number(diagram[0]?.x_mm)!==0||Math.abs(Number(diagram[diagram.length-1]?.x_mm)-length)>1e-6))errors.push(at+"نمودار لنگر باید از x=0 تا انتهای طول عضو را پوشش دهد");
+   const height=r.loadHeight||{};
+   if(!finite(height.value_mm)||!String(height.reference||"").trim())errors.push(at+"ارتفاع محل اعمال بار باید بر حسب mm همراه با مرجع هندسی ثبت شود");
+   const restraints=Array.isArray(r.restraintEvidence)?r.restraintEvidence:[];
+   if(!restraints.length)errors.push(at+"حداقل یک مدرک سختی و ظرفیت مهار لازم است");
+   restraints.forEach((b,i)=>{
+    const pos=Number(b?.position_mm);
+    if(!finite(b?.position_mm)||pos<0||pos>length)errors.push(at+"مختصات مهار "+(i+1)+" خارج از طول عضو یا نامعتبر است");
+    for(const [key,label] of [["lateralStiffness_N_per_mm","سختی جانبی N/mm"],["torsionalStiffness_Nmm_per_rad","سختی پیچشی N·mm/rad"],["lateralCapacity_N","ظرفیت جانبی N"],["torsionalCapacity_Nmm","ظرفیت پیچشی N·mm"]])if(!positive(b?.[key]))errors.push(at+"مقدار "+label+" برای مهار "+(i+1)+" باید مثبت باشد");
+    if(!String(b?.source||"").trim()||!/^https?:\/\//i.test(String(b?.sourceUrl||""))||!validDate(b?.sourceDate))errors.push(at+"منبع، پیوند HTTP(S) و تاریخ مدرک مهار "+(i+1)+" کامل نیست");
+   });
+   const basis=r.designBasis||{};
+   for(const key of ["standard","edition","clause","applicability"])if(!String(basis[key]||"").trim())errors.push(at+"مبنای طراحی: "+key+" ثبت نشده است");
+   if(!/^https?:\/\//i.test(String(basis.sourceUrl||""))||!validDate(basis.sourceDate))errors.push(at+"پیوند و تاریخ منبع مبنای طراحی معتبر نیست");
+   validated.push({...r,memberId});
+  });
+  return {ok:errors.length===0,errors,records:validated,summary:{records:records.length,valid:errors.length?0:records.length,errors:errors.length}};
+ }
+ function assessLtbDesignInputs(input={}){
+  const model=input.model||{},elements=Array.isArray(model.elements)?model.elements:[],nodes=Array.isArray(model.nodes)?model.nodes:[];
+  const rafters=elements.filter(e=>String(e.id||"").startsWith("رفتر "));
+  const checked=validateLtbDesignInputs(input.ltbInputs||input);
+  const byId=new Map(checked.records.map(r=>[r.memberId,r]));
+  const findings=rafters.map(e=>{
+   const id=String(e.id),record=byId.get(id),a=nodes[e.i],b=nodes[e.j];
+   const length=a&&b&&[a.x,a.y,b.x,b.y].every(finite)?Math.hypot(Number(b.x)-Number(a.x),Number(b.y)-Number(a.y)):null;
+   const issues=[];
+   if(!record)issues.push("مدرک ساختاریافته LTB برای عضو ثبت نشده است");
+   else if(!checked.ok)issues.push(...checked.errors);
+   if(!Number.isFinite(length)||length<=0)issues.push("طول هندسی عضو قابل استخراج نیست");
+   else if(record&&Math.abs(Number(record.memberLength_mm)-length)>Math.max(1,1e-6*length))issues.push("طول ثبت‌شده با طول هندسی مدل یکسان نیست");
+   return {memberId:id,length_mm:length,status:issues.length?"missing":"review",issues};
+  });
+  const missing=findings.filter(x=>x.status==="missing");
+  return {status:!rafters.length||missing.length?"missing":"review",rafters:findings,validation:checked,detail:!rafters.length?"مدل قاب رفتر قابل شناسایی ندارد":missing.length?"مدارک تکمیلی LTB برای همه رفترها کامل نیست: "+missing.map(x=>x.memberId+" — "+x.issues.join("، ")).join(" | "):"Cb، نمودار لنگر، محل اعمال بار، سختی و ظرفیت مهارها و مبنای طراحی برای رفترها ثبت شده‌اند؛ این فقط ممیزی مدارک است و هیچ ظرفیت یا مقاومت LTB محاسبه نمی‌شود."};
+ }
+ root.SAHROUDLtbInputRegister={validateLtbDesignInputs,assessLtbDesignInputs,SHAPES};
+})(typeof globalThis!=="undefined"?globalThis:window);
