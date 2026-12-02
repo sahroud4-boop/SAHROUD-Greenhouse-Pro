@@ -53,6 +53,28 @@
   });
   return {ok:errors.length===0,errors,records:validated,summary:{records:records.length,valid:errors.length?0:records.length,errors:errors.length}};
  }
+ function buildLtbMomentDiagramDraft(input={}){
+  const model=input.model||{},analysis=input.analysis||{},elements=Array.isArray(model.elements)?model.elements:[],nodes=Array.isArray(model.nodes)?model.nodes:[],members=Array.isArray(analysis.members)?analysis.members:[];
+  const existing=Array.isArray(input.existingInputs?.records)?input.existingInputs.records:[];
+  const rafters=elements.filter(e=>String(e.id||"").startsWith("رفتر "));
+  const errors=[],records=[];
+  rafters.forEach(e=>{
+   const id=String(e.id),member=members.find(x=>String(x.id)===id),old=existing.find(x=>String(x.memberId)===id);
+   const a=nodes[e.i],b=nodes[e.j],geometricLength=a&&b&&[a.x,a.y,b.x,b.y].every(finite)?Math.hypot(Number(b.x)-Number(a.x),Number(b.y)-Number(a.y)):null;
+   const length=finite(member?.length_mm)?Number(member.length_mm):geometricLength;
+   const raw=Array.isArray(member?.force_diagram_local)?member.force_diagram_local:[];
+   const momentDiagram=raw.filter(p=>finite(p?.x_mm)&&finite(p?.M_Nmm)).map(p=>({x_mm:Number(p.x_mm),M_Nmm:Number(p.M_Nmm)})).sort((x,y)=>x.x_mm-y.x_mm);
+   if(!member)errors.push(id+": نتیجه تحلیل عضو پیدا نشد");
+   if(!Number.isFinite(length)||length<=0)errors.push(id+": طول عضو از مدل/تحلیل قابل استخراج نیست");
+   if(momentDiagram.length<2)errors.push(id+": نمودار لنگر معتبر در خروجی تحلیل موجود نیست");
+   if(momentDiagram.some((p,i)=>i>0&&p.x_mm<=momentDiagram[i-1].x_mm))errors.push(id+": ایستگاه‌های نمودار لنگر تکراری یا نامرتب‌اند");
+   if(momentDiagram.some(p=>p.x_mm<0||p.x_mm>length+1e-6))errors.push(id+": ایستگاه نمودار لنگر خارج از طول عضو است");
+   if(momentDiagram.length>=2&&(Math.abs(momentDiagram[0].x_mm)>1e-6||Math.abs(momentDiagram[momentDiagram.length-1].x_mm-length)>Math.max(1,1e-6*length)))errors.push(id+": نمودار تحلیل تمام طول عضو از ابتدا تا انتها را پوشش نمی‌دهد");
+   if(!member||!Number.isFinite(length)||length<=0||momentDiagram.length<2) return;
+   records.push({...old,memberId:id,memberLength_mm:length,bendingAxis:old?.bendingAxis||e.section?.bendingAxis||null,sectionShape:old?.sectionShape||null,cb:old?.cb||{value:null,source:"",date:""},momentDiagram,loadHeight:old?.loadHeight||{value_mm:null,reference:""},restraintEvidence:old?.restraintEvidence||[],designBasis:old?.designBasis||{standard:"",edition:"",clause:"",applicability:"",sourceUrl:"",sourceDate:""}});
+  });
+  return {ok:rafters.length>0&&errors.length===0,records,errors,summary:{rafters:rafters.length,drafted:records.length,errors:errors.length},detail:!rafters.length?"در مدل عضو رفتر قابل شناسایی نیست":errors.length?"پیش‌نویس نمودار لنگر برای همه رفترها ساخته نشد: "+errors.join(" | "):"پیش‌نویس نمودار لنگر از خروجی آخرین تحلیل ساخته شد. Cb، سختی/ظرفیت مهار، محل بار و مبنای طراحی عمداً تعیین نشده‌اند و باید جداگانه مستند شوند."};
+ }
  function assessLtbDesignInputs(input={}){
   const model=input.model||{},elements=Array.isArray(model.elements)?model.elements:[],nodes=Array.isArray(model.nodes)?model.nodes:[];
   const rafters=elements.filter(e=>String(e.id||"").startsWith("رفتر "));
@@ -71,5 +93,5 @@
   const missing=findings.filter(x=>x.status==="missing");
   return {status:!rafters.length||missing.length?"missing":"review",rafters:findings,validation:checked,detail:!rafters.length?"مدل قاب رفتر قابل شناسایی ندارد":missing.length?"مدارک تکمیلی LTB برای همه رفترها کامل نیست: "+missing.map(x=>x.memberId+" — "+x.issues.join("، ")).join(" | "):"Cb، نمودار لنگر، محل اعمال بار، سختی و ظرفیت مهارها و مبنای طراحی برای رفترها ثبت شده‌اند؛ این فقط ممیزی مدارک است و هیچ ظرفیت یا مقاومت LTB محاسبه نمی‌شود."};
  }
- root.SAHROUDLtbInputRegister={validateLtbDesignInputs,assessLtbDesignInputs,SHAPES};
+ root.SAHROUDLtbInputRegister={validateLtbDesignInputs,assessLtbDesignInputs,buildLtbMomentDiagramDraft,SHAPES};
 })(typeof globalThis!=="undefined"?globalThis:window);
