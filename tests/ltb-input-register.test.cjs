@@ -3,9 +3,9 @@ const context={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,"..","js
 const api=context.SAHROUDLtbInputRegister;assert.ok(api);
 const record={memberId:"رفتر چپ دهانه 1",memberLength_mm:Math.hypot(3000,1000),bendingAxis:"x",sectionShape:"i",
  cb:{value:1.15,source:"محاسبه طبق بند مستند",date:"2026-12-01"},
- momentDiagram:[{x_mm:0,M_Nmm:0},{x_mm:1581.138830084, M_Nmm:12000000},{x_mm:3162.277660168,M_Nmm:0}],
+ momentDiagram:[{x_mm:0,M_Nmm:0},{x_mm:Math.hypot(3000,1000)/2, M_Nmm:12000000},{x_mm:Math.hypot(3000,1000),M_Nmm:0}],
  loadHeight:{value_mm:75,reference:"فاصله از مرکز برش طبق دیتاشیت"},
- restraintEvidence:[{position_mm:1581.138830084,lateralStiffness_N_per_mm:1200,torsionalStiffness_Nmm_per_rad:8e6,lateralCapacity_N:15000,torsionalCapacity_Nmm:900000,source:"جزئیات مهار S-04",sourceUrl:"https://example.com/restraint.pdf",sourceDate:"2026-11-30"}],
+ restraintEvidence:[{position_mm:Math.hypot(3000,1000)/2,lateralStiffness_N_per_mm:1200,torsionalStiffness_Nmm_per_rad:8e6,lateralCapacity_N:15000,torsionalCapacity_Nmm:900000,source:"جزئیات مهار S-04",sourceUrl:"https://example.com/restraint.pdf",sourceDate:"2026-11-30"}],
  designBasis:{standard:"AISC 360",edition:"2022",clause:"F2",applicability:"فقط پس از تأیید دامنه کاربرد برای گلخانه",sourceUrl:"https://example.com/standard.pdf",sourceDate:"2026-12-01"}};
 let v=api.validateLtbDesignInputs({records:[record]});assert.equal(v.ok,true);
 const model={nodes:[{x:0,y:0},{x:3000,y:1000}],elements:[{id:record.memberId,i:0,j:1}]};
