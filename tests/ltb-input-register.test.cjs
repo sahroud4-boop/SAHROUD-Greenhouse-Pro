@@ -13,4 +13,9 @@ let a=api.assessLtbDesignInputs({model,ltbInputs:{records:[record]}});assert.equ
 a=api.assessLtbDesignInputs({model,ltbInputs:{records:[]}});assert.equal(a.status,"missing");
 v=api.validateLtbDesignInputs({records:[{...record,cb:{value:1,source:"",date:"2026-02-31"}}]});assert.equal(v.ok,false);assert.ok(v.errors.some(x=>x.includes("منبع و تاریخ تعیین Cb")));
 v=api.validateLtbDesignInputs({records:[{...record,momentDiagram:[{x_mm:0,M_Nmm:1},{x_mm:2000,M_Nmm:2}]}]});assert.equal(v.ok,false);assert.ok(v.errors.some(x=>x.includes("باید از x=0 تا انتهای طول عضو")));
-console.log("LTB input register tests passed");
+
+const draft=api.buildLtbMomentDiagramDraft({model,analysis:{members:[{id:record.memberId,length_mm:record.memberLength_mm,force_diagram_local:record.momentDiagram}]},existingInputs:{records:[{...record,cb:{value:1.2,source:"existing",date:"2026-12-01"}}]}});
+assert.equal(draft.ok,true);assert.equal(draft.records[0].cb.value,1.2);assert.equal(draft.records[0].momentDiagram.length,3);
+assert.equal(draft.records[0].loadHeight.value_mm,75);
+const noDraft=api.buildLtbMomentDiagramDraft({model,analysis:{members:[]}});assert.equal(noDraft.ok,false);assert.ok(noDraft.errors.length>0);
+\nconsole.log("LTB input register tests passed");
