@@ -3,6 +3,37 @@
  "use strict";
  const STATUS={calculated:"محاسبه‌شده (غربالگری)",missing:"نیازمند ورودی",review:"نیازمند بازبینی مهندسی",absent:"پیاده‌سازی نشده"};
  const validPositive=v=>Number.isFinite(Number(v))&&Number(v)>0;
+ function assessLtbInputReadiness(input={}){
+  const model=input.model||{},elements=Array.isArray(model.elements)?model.elements:[],nodes=Array.isArray(model.nodes)?model.nodes:[];
+  const rafters=elements.filter(e=>String(e.id||"").startsWith("رفتر "));
+  const records=Array.isArray(input.memberRestraints?.records)?input.memberRestraints.records:[];
+  const bank=Array.isArray(input.sectionBank)?input.sectionBank:[];
+  if(!rafters.length)return {status:"missing",rafters:[],detail:"در مدل قاب فعلی عضو رفتر قابل شناسایی وجود ندارد؛ ابتدا مدل و تحلیل قاب را بسازید."};
+  const findings=rafters.map(e=>{
+   const id=String(e.id),record=records.find(r=>String(r.memberId)===id),profileName=e.section?.profile,profile=bank.find(p=>p?.name===profileName);
+   const ni=nodes[e.i],nj=nodes[e.j];
+   const length=ni&&nj&&[ni.x,ni.y,nj.x,nj.y].every(v=>Number.isFinite(Number(v)))?Math.hypot(Number(nj.x)-Number(ni.x),Number(nj.y)-Number(ni.y)):null;
+   const lb=Number(record?.lateralTorsionalUnbracedLength_mm),issues=[];
+   if(!record)issues.push("رکورد مهار عضو ثبت نشده");
+   else {
+    if(record.memberType!=="rafter")issues.push("نوع رکورد باید rafter باشد");
+    if(!Number.isFinite(lb)||lb<=0)issues.push("طول مهارنشده جانبی‌ـ‌پیچشی Lb ثبت نشده");
+    if(length&&lb>length+1e-6)issues.push("طول Lb از طول هندسی عضو بیشتر است");
+    for(const key of ["lateralRestraint","torsionalRestraint","endCondition","source"])if(!String(record[key]||"").trim())issues.push("شرح "+key+" ثبت نشده");
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(String(record.date||"")))issues.push("تاریخ رکورد معتبر نیست");
+    if(Array.isArray(record.restraints)&&length!==null&&record.restraints.some(p=>!Number.isFinite(Number(p.position_mm))||Number(p.position_mm)<=0||Number(p.position_mm)>length+1e-6))issues.push("مختصات یکی از مهارهای ثبت‌شده خارج از طول عضو است");
+   }
+   if(!length||!Number.isFinite(length)||length<=0)issues.push("طول هندسی عضو از گره‌های مدل قابل استخراج نیست");
+   if(!profile)issues.push("مقطع عضو در بانک مقاطع پیدا نشد");
+   else {
+    for(const key of ["E","Fy","Wx","Wy","J","Cw"])if(!Number.isFinite(Number(profile[key]))||Number(profile[key])<=0)issues.push("خاصیت معتبر "+key+" در بانک مقاطع موجود نیست");
+    if(!String(profile.source||"").trim()||!String(profile.standard||"").trim()||!String(profile.grade||"").trim()||!/^https?:\/\//i.test(String(profile.sourceUrl||""))||!/^\d{4}-\d{2}-\d{2}$/.test(String(profile.sourceDate||"")))issues.push("ردیابی منبع و تاریخ دیتاشیت مقطع کامل نیست");
+   }
+   return {memberId:id,profile:profileName||null,length_mm:length,Lb_mm:Number.isFinite(lb)?lb:null,status:issues.length?"missing":"review",issues};
+  });
+  const missing=findings.filter(x=>x.status==="missing");
+  return {status:missing.length?"missing":"review",rafters:findings,detail:missing.length?"مدارک پایه برای همه رفترها کامل نیست: "+missing.map(x=>x.memberId+" — "+x.issues.join("، ")).join(" | "):"طول عضو، Lb، شرح مهار، شرایط انتهایی و خواص مستند E/Fy/W/J/Cw ثبت شده‌اند؛ این فقط آمادگی مستندات پایه است. Cb/نمودار لنگر، سختی و ظرفیت مهارها، محل اعمال بار، مقطع/محور واجد شرایط، ضابطه طراحی و معادلات مقاومت هنوز باید تعیین و پیاده‌سازی شوند؛ هیچ ظرفیت LTB محاسبه نشده است."};
+ }
  function assessStructuralChecks(input={}){
   const analysis=input.analysis||null,model=input.model||null,bank=Array.isArray(input.sectionBank)?input.sectionBank:[];
   const members=analysis&&Array.isArray(analysis.members)?analysis.members:[];
@@ -32,7 +63,8 @@
    {id:"euler",name:"غربالگری کمانش اویلر ستون‌ها",status:eulerReady?"calculated":"missing",detail:eulerReady?"Pcr الاستیک دو محور با Kx و Ky ورودی و خواص مقطع بانک قابل محاسبه است":"مقطع معتبر ستون، Ag، E، Ix، Iy و ضرایب Kx/Ky مهندس لازم است"},
    {id:"shear-capacity",name:"مقاومت برشی مقطع",status:"absent",detail:"تنش برشی متوسط ممکن است گزارش شود؛ ظرفیت برشی و ضوابط طراحی پیاده‌سازی نشده است"},
    {id:"local-buckling",name:"کمانش موضعی و اعوجاجی مقاطع",status:(input.plateGeometry?.summary?.total>0&&input.plateGeometry.summary.missing===0)?"review":"missing",detail:(input.plateGeometry?.summary?.total>0&&input.plateGeometry.summary.missing===0)?"نسبت‌های هندسی b/t و h/t برای مقاطع I متقارن قابل محاسبه‌اند؛ طبقه‌بندی، حد مجاز، کمانش اعوجاجی و مقاومت هنوز پیاده‌سازی نشده و نیازمند ضابطه معتبر است":"هندسه معتبر اجزای مقطع برای همه پروفیل‌های عضو در دسترس نیست؛ فقط مقطع I متقارن فعلاً نسبت‌های هندسی قابل محاسبه دارد"},
-   {id:"ltb",name:"کمانش جانبی-پیچشی رفتر",status:"absent",detail:"طول مهارنشده، مهار جانبی/پیچشی، خواص پیچشی و ضابطه طراحی موجود نیست"},
+   {id:"ltb-input-readiness",name:"آمادگی مستندات پایه برای کمانش جانبی‌ـ‌پیچشی رفتر",status:assessLtbInputReadiness(input).status,detail:assessLtbInputReadiness(input).detail},
+   {id:"ltb",name:"محاسبه مقاومت کمانش جانبی‌ـ‌پیچشی رفتر",status:"absent",detail:"معادلات مقاومت، ضریب گرادیان لنگر Cb، سختی/ظرفیت مهارها، اثر محل اعمال بار و ضابطه طراحی معتبر هنوز پیاده‌سازی نشده است؛ هیچ ظرفیت LTB محاسبه نمی‌شود"},
    {id:"interaction",name:"اندرکنش آیین‌نامه‌ای N-M-V",status:"absent",detail:"معادلات مقاومت و ضرایب آیین‌نامه‌ای و ترکیبات بار تأییدشده اعمال نشده‌اند"},
    {id:"second-order",name:"تحلیل مرتبه دوم و اثر P-Δ / P-δ",status:"absent",detail:"حل‌گر فعلی خطی الاستیک و با تغییرشکل کوچک است"},
    {id:"unbraced-length",name:"طول مهارنشده و شرایط انتهایی اعضا",status:(input.memberRestraints&&input.memberIds?.length&&input.memberIds.every(id=>input.memberRestraints.records?.some(r=>r.memberId===String(id)))&&root.SAHROUDMemberRestraints?.validateMemberRestraints(input.memberRestraints).ok)?"review":"missing",detail:(input.memberRestraints&&input.memberIds?.length&&input.memberIds.every(id=>input.memberRestraints.records?.some(r=>r.memberId===String(id)))&&root.SAHROUDMemberRestraints?.validateMemberRestraints(input.memberRestraints).ok)?"رکورد مهار برای همه اعضای مدل موجود است؛ کفایت مهار، طول‌های مؤثر و شرایط اتصال باید مستقل با نقشه و مهندس بازبینی شوند":"برای تمام اعضای مدل، طول مهارنشده، مهار جانبی/پیچشی، شرایط انتهایی، منبع و تاریخ معتبر ثبت نشده است"},
@@ -42,5 +74,5 @@
   ];
   return {statusLabels:STATUS,checks,summary:{total:checks.length,calculated:checks.filter(x=>x.status==="calculated").length,missing:checks.filter(x=>x.status==="missing").length,review:checks.filter(x=>x.status==="review").length,notImplemented:checks.filter(x=>x.status==="absent").length,designApproval:false}};
  }
- root.SAHROUDStructuralCheckRegister={assessStructuralChecks,STATUS};
+ root.SAHROUDStructuralCheckRegister={assessStructuralChecks,assessLtbInputReadiness,STATUS};
 })(typeof globalThis!=="undefined"?globalThis:window);
