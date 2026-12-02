@@ -38,5 +38,36 @@
   const members=ids.map(id=>({memberId:id,status:byId.has(id)&&checked.ok?"review":"missing",detail:byId.has(id)&&checked.ok?"داده مهار ثبت شده؛ صحت جزئیات و قابلیت مهار باید با نقشه و مهندس کنترل شود":"رکورد معتبر و کامل برای این عضو ثبت نشده است"}));
   return {ok:checked.ok,errors:checked.errors,members,summary:{members:members.length,documented:members.filter(x=>x.status==="review").length,missing:members.filter(x=>x.status==="missing").length,designApproval:false}};
  }
- root.SAHROUDMemberRestraints={validateMemberRestraints,assessMemberRestraints,TYPES};
+
+ function auditLtbUnbracedLengthConsistency(input={}){
+  const memberRecords=Array.isArray(input.memberRecords)?input.memberRecords:[],ltbRecords=Array.isArray(input.ltbRecords)?input.ltbRecords:[];
+  const tolerance=positive(input.tolerance_mm)?Number(input.tolerance_mm):1;
+  const byId=new Map(ltbRecords.map(r=>[String(r?.memberId||""),r]));
+  const results=memberRecords.map(r=>{
+   const id=String(r?.memberId||""),ltb=byId.get(id),issues=[];
+   const length=Number(ltb?.memberLength_mm),declared=Number(r?.lateralTorsionalUnbracedLength_mm);
+   if(!id)issues.push("شناسه عضو خالی است");
+   if(!ltb)issues.push("رکورد متناظر LTB وجود ندارد");
+   if(!positive(length))issues.push("طول هندسی معتبر در دفتر LTB موجود نیست");
+   if(!positive(declared))issues.push("طول مهارنشده جانبی-پیچشی مستند نشده است");
+   const points=(Array.isArray(r?.restraints)?r.restraints:[]).filter(p=>p?.effectiveForLtb===true);
+   if(points.length<2)issues.push("حداقل دو نقطه انتهایی/میانی با اثر LTB صریح و مستند لازم است");
+   const positions=points.map(p=>Number(p.position_mm));
+   if(positions.some(x=>!Number.isFinite(x)||x<0||!positive(length)||x>length+tolerance))issues.push("مختصات یکی از نقاط مهار LTB خارج از طول عضو یا نامعتبر است");
+   if(points.some(p=>!String(p.source||"").trim()))issues.push("منبع هر نقطه مؤثر بر LTB باید ثبت شود");
+   const sorted=[...positions].sort((a,b)=>a-b);
+   if(sorted.some((x,i)=>i>0&&Math.abs(x-sorted[i-1])<=tolerance))issues.push("مختصات نقاط مهار LTB تکراری یا نزدیک‌تر از تلرانس هستند");
+   let maxGap=null;
+   if(positive(length)&&sorted.length>=2&&sorted.every(x=>Number.isFinite(x)&&x>=0&&x<=length+tolerance)){
+    if(Math.abs(sorted[0])>tolerance||Math.abs(sorted[sorted.length-1]-length)>tolerance)issues.push("نقاط مهار مستند، ابتدا و انتهای عضو را پوشش نمی‌دهند؛ شرایط انتهایی نباید فرض شود");
+    else maxGap=Math.max(...sorted.slice(1).map((x,i)=>x-sorted[i]));
+   }
+   const complete=issues.length===0;
+   const consistent=complete&&Math.abs(maxGap-declared)<=tolerance;
+   if(complete&&!consistent)issues.push("طول مهارنشده ثبت‌شده با بیشترین فاصله نقاط مهار صریحاً مؤثر بر LTB یکسان نیست");
+   return {memberId:id,status:!complete?"missing":consistent?"review":"mismatch",declaredLb_mm:positive(declared)?declared:null,derivedMaxGap_mm:maxGap,delta_mm:complete?maxGap-declared:null,issues,designApproval:false};
+  });
+  return {ok:results.every(x=>x.status==="review"),results,summary:{members:results.length,consistent:results.filter(x=>x.status==="review").length,missing:results.filter(x=>x.status==="missing").length,mismatch:results.filter(x=>x.status==="mismatch").length,designApproval:false},detail:"این ممیزی فقط سازگاری طول ثبت‌شده با فاصله نقاطی را بررسی می‌کند که کاربر صریحاً به‌عنوان مهار مؤثر بر LTB و با منبع مشخص علامت زده است؛ وجود پرلین یا مهاربند هندسی به‌تنهایی مهار مؤثر محسوب نمی‌شود و نتیجه تأیید طراحی نیست."};
+ }
+ root.SAHROUDMemberRestraints={validateMemberRestraints,assessMemberRestraints,auditLtbUnbracedLengthConsistency,TYPES};
 })(typeof globalThis!=="undefined"?globalThis:window);
