@@ -749,8 +749,7 @@ const ltbModel = {
   elements: [{ id: "رفتر آزمون", i: 0, j: 1, A: 2000, E: 200000, I: 8e7,
     section: { profile: "I-test" } }],
   restraints: [
-    { node: 0, dofs: [true, true, true] },
-    { node: 1, dofs: [true, true, true] }
+    { node: 0, dofs: [true, true, true] }
   ],
   loads: [],
   elementLoads: [{ element: 0, qx: 0, qy: -10 }]
