@@ -18,4 +18,5 @@ const draft=api.buildLtbMomentDiagramDraft({model,analysis:{members:[{id:record.
 assert.equal(draft.ok,true);assert.equal(draft.records[0].cb.value,1.2);assert.equal(draft.records[0].momentDiagram.length,3);
 assert.equal(draft.records[0].loadHeight.value_mm,75);
 const noDraft=api.buildLtbMomentDiagramDraft({model,analysis:{members:[]}});assert.equal(noDraft.ok,false);assert.ok(noDraft.errors.length>0);
-\nconsole.log("LTB input register tests passed");
+
+console.log("LTB input register tests passed");
