@@ -20,14 +20,14 @@
     if(!Number.isFinite(lb)||lb<=0)issues.push("طول مهارنشده جانبی‌ـ‌پیچشی Lb ثبت نشده");
     if(length&&lb>length+1e-6)issues.push("طول Lb از طول هندسی عضو بیشتر است");
     for(const key of ["lateralRestraint","torsionalRestraint","endCondition","source"])if(!String(record[key]||"").trim())issues.push("شرح "+key+" ثبت نشده");
-    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(record.date||"")))issues.push("تاریخ رکورد معتبر نیست");
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(String(record.date||"")))issues.push("تاریخ رکورد معتبر نیست");
     if(Array.isArray(record.restraints)&&length!==null&&record.restraints.some(p=>!Number.isFinite(Number(p.position_mm))||Number(p.position_mm)<=0||Number(p.position_mm)>length+1e-6))issues.push("مختصات یکی از مهارهای ثبت‌شده خارج از طول عضو است");
    }
    if(!length||!Number.isFinite(length)||length<=0)issues.push("طول هندسی عضو از گره‌های مدل قابل استخراج نیست");
    if(!profile)issues.push("مقطع عضو در بانک مقاطع پیدا نشد");
    else {
     for(const key of ["E","Fy","Wx","Wy","J","Cw"])if(!Number.isFinite(Number(profile[key]))||Number(profile[key])<=0)issues.push("خاصیت معتبر "+key+" در بانک مقاطع موجود نیست");
-    if(!String(profile.source||"").trim()||!String(profile.standard||"").trim()||!String(profile.grade||"").trim()||!/^https?:\\/\\//i.test(String(profile.sourceUrl||""))||!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(profile.sourceDate||"")))issues.push("ردیابی منبع و تاریخ دیتاشیت مقطع کامل نیست");
+    if(!String(profile.source||"").trim()||!String(profile.standard||"").trim()||!String(profile.grade||"").trim()||!/^https?:\/\//i.test(String(profile.sourceUrl||""))||!/^\d{4}-\d{2}-\d{2}$/.test(String(profile.sourceDate||"")))issues.push("ردیابی منبع و تاریخ دیتاشیت مقطع کامل نیست");
    }
    return {memberId:id,profile:profileName||null,length_mm:length,Lb_mm:Number.isFinite(lb)?lb:null,status:issues.length?"missing":"review",issues};
   });
