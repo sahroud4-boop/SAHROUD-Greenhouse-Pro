@@ -54,6 +54,7 @@
   const torsionStatus=!referencedRecords.length||torsionMissing.length||profileTraceStatus==="missing"?"missing":"review";
   const torsionDetail=!referencedRecords.length?"هیچ مقطع ارجاع‌شده‌ای برای ممیزی خواص پیچشی وجود ندارد":torsionMissing.length?"ثابت J (mm⁴) یا Cw (mm⁶) برای این مقاطع ثبت نشده است: "+torsionMissing.map(x=>x.name).join("، "):profileTraceStatus==="missing"?"ردیابی منبع، استاندارد، گرید، پیوند و تاریخ دیتاشیت برای همه مقاطع کامل نیست":"J و Cw همراه با مشخصات منبع ثبت شده‌اند؛ صحت دیتاشیت و تناسب خواص با شکل/محور مقطع باید مهندسی بازبینی شود؛ این وضعیت محاسبه ظرفیت یا کنترل LTB نیست";
 
+  const ltbEvidence=root.SAHROUDLtbInputRegister?.assessLtbDesignInputs({model,ltbInputs:input.ltbInputs||{records:[]}})||{status:"missing",detail:"ماژول دفتر شواهد LTB بارگذاری نشده است"};
   const checks=[
    {id:"frame",name:"تحلیل قاب دوبعدی",status:analysis&&members.length?"calculated":"missing",detail:analysis&&members.length?"حل خطی الاستیک قاب و خروجی اعضا موجود است":"مدل قاب باید تولید و تحلیل شود"},
    {id:"equilibrium",name:"تعادل کلی نیرو و لنگر",status:analysis?.equilibrium?(analysis.equilibrium.passed?"calculated":"review"):"missing",detail:analysis?.equilibrium?(analysis.equilibrium.passed?"باقیمانده تعادل در تلرانس حل‌گر است":"باقیمانده تعادل از تلرانس حل‌گر بیشتر است"):"نتیجه تحلیل و واکنش‌ها در دسترس نیست"},
@@ -64,6 +65,7 @@
    {id:"shear-capacity",name:"مقاومت برشی مقطع",status:"absent",detail:"تنش برشی متوسط ممکن است گزارش شود؛ ظرفیت برشی و ضوابط طراحی پیاده‌سازی نشده است"},
    {id:"local-buckling",name:"کمانش موضعی و اعوجاجی مقاطع",status:(input.plateGeometry?.summary?.total>0&&input.plateGeometry.summary.missing===0)?"review":"missing",detail:(input.plateGeometry?.summary?.total>0&&input.plateGeometry.summary.missing===0)?"نسبت‌های هندسی b/t و h/t برای مقاطع I متقارن قابل محاسبه‌اند؛ طبقه‌بندی، حد مجاز، کمانش اعوجاجی و مقاومت هنوز پیاده‌سازی نشده و نیازمند ضابطه معتبر است":"هندسه معتبر اجزای مقطع برای همه پروفیل‌های عضو در دسترس نیست؛ فقط مقطع I متقارن فعلاً نسبت‌های هندسی قابل محاسبه دارد"},
    {id:"ltb-input-readiness",name:"آمادگی مستندات پایه برای کمانش جانبی‌ـ‌پیچشی رفتر",status:assessLtbInputReadiness(input).status,detail:assessLtbInputReadiness(input).detail},
+   {id:"ltb-design-inputs",name:"کامل‌بودن شواهد تکمیلی طراحی LTB",status:ltbEvidence.status,detail:ltbEvidence.detail},
    {id:"ltb",name:"محاسبه مقاومت کمانش جانبی‌ـ‌پیچشی رفتر",status:"absent",detail:"معادلات مقاومت، ضریب گرادیان لنگر Cb، سختی/ظرفیت مهارها، اثر محل اعمال بار و ضابطه طراحی معتبر هنوز پیاده‌سازی نشده است؛ هیچ ظرفیت LTB محاسبه نمی‌شود"},
    {id:"interaction",name:"اندرکنش آیین‌نامه‌ای N-M-V",status:"absent",detail:"معادلات مقاومت و ضرایب آیین‌نامه‌ای و ترکیبات بار تأییدشده اعمال نشده‌اند"},
    {id:"second-order",name:"تحلیل مرتبه دوم و اثر P-Δ / P-δ",status:"absent",detail:"حل‌گر فعلی خطی الاستیک و با تغییرشکل کوچک است"},
