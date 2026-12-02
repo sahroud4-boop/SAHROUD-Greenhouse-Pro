@@ -738,3 +738,35 @@ assert.ok(roofElementLoads.some(row => row.element === 1 && row.qy !== 0) &&
   roofElementLoads.some(row => row.element === 2 && row.qy !== 0),
   "left and right roof members retain independent nonzero local loads");
 console.log("PASS: asymmetric sloped-roof pressure conversion, signed suction, and global force/moment equilibrium");
+ 
+// Integration regression: LTB moment-diagram draft consumes the real frame
+// solver's member output (not a hand-built force-diagram fixture).
+const ltbRegisterSource = fs.readFileSync(path.join(__dirname, "..", "js", "ltb-input-register.js"), "utf8");
+vm.runInContext(ltbRegisterSource, context, { timeout: 5000 });
+const ltbModel = {
+  units: "N, mm, MPa, mm2, mm4",
+  nodes: [{ x: 0, y: 0 }, { x: 3000, y: 0 }],
+  elements: [{ id: "رفتر آزمون", i: 0, j: 1, A: 2000, E: 200000, I: 8e7,
+    section: { profile: "I-test" } }],
+  restraints: [
+    { node: 0, dofs: [true, true, true] },
+    { node: 1, dofs: [true, true, true] }
+  ],
+  loads: [],
+  elementLoads: [{ element: 0, qx: 0, qy: -10 }]
+};
+const ltbAnalysis = context.api.analyzeFrame2D(ltbModel);
+const ltbDraft = context.SAHROUDLtbInputRegister.buildLtbMomentDiagramDraft({
+  model: ltbModel, analysis: ltbAnalysis, existingInputs: { records: [] }
+});
+assert.equal(ltbDraft.ok, true, "real frame solver output must produce a valid full-length rafter moment diagram draft");
+assert.equal(ltbDraft.records.length, 1, "one rafter should produce one draft record");
+assert.equal(ltbDraft.records[0].memberId, "رفتر آزمون");
+assert.equal(ltbDraft.records[0].memberLength_mm, 3000);
+assert.equal(ltbDraft.records[0].momentDiagram[0].x_mm, 0);
+assert.equal(ltbDraft.records[0].momentDiagram.at(-1).x_mm, 3000);
+assert.ok(ltbDraft.records[0].momentDiagram.every(p => Number.isFinite(p.M_Nmm)));
+assert.equal(ltbDraft.records[0].cb.value, null, "Cb must remain unset rather than guessed");
+assert.deepEqual(Array.from(ltbDraft.records[0].restraintEvidence), [], "restraint evidence must remain unset");
+console.log("PASS: real frame solver to LTB moment-diagram draft integration");
+
