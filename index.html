@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SAHROUD Greenhouse Pro v3.73.0</title>
+<title>SAHROUD Greenhouse Pro v3.74.0</title>
 <meta name="description" content="سامانه یکپارچه مقدماتی طراحی، متره و برآورد گلخانه">
 <style>
 .climate-tabs button.active{background:var(--green);color:#fff}.climate-tab[hidden]{display:none!important}.climate-tab{padding-top:12px}
@@ -52,7 +52,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
 </head>
 <body>
 <header>
- <div class="brand"><div class="logo">S</div><div><h1>SAHROUD Greenhouse Pro</h1><p>سامانه مقدماتی طراحی هندسی، متره، هیدروپونیک و گزارش مهندسی · نسخه یکپارچه 3.73.0</p></div></div>
+ <div class="brand"><div class="logo">S</div><div><h1>SAHROUD Greenhouse Pro</h1><p>سامانه مقدماتی طراحی هندسی، متره، هیدروپونیک و گزارش مهندسی · نسخه یکپارچه 3.74.0</p></div></div>
  <div class="top-actions">
   <button class="btn-light" onclick="saveProject()">ذخیره پروژه</button>
   <button class="btn-light" onclick="exportBackup()">پشتیبان JSON</button>
@@ -517,7 +517,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
   <h4>دفتر شواهد تکمیلی طراحی LTB رفترها</h4>
   <p class="muted">این دفتر فقط داده‌های مستند لازم برای بررسی روش LTB را اعتبارسنجی می‌کند: محور و شکل مقطع، Cb و منبع آن، نمودار لنگر با ایستگاه‌های x بر حسب mm و M بر حسب N·mm، ارتفاع محل بار، سختی و ظرفیت مهارها و بند/ویرایش مبنای طراحی. هیچ مقدار Cb یا سختی مهار به‌صورت پیش‌فرض ساخته نمی‌شود و تکمیل فرم به معنی محاسبه مقاومت نیست.</p>
   <textarea id="ltbInputsJson" rows="12" spellcheck="false" placeholder='{"records":[]}'></textarea>
-  <div class="toolbar"><button class="btn-soft" onclick="validateLtbDesignInputs()">اعتبارسنجی شواهد LTB</button><button class="btn-soft" onclick="downloadLtbInputsTemplate()">دریافت قالب JSON</button></div>
+  <div class="toolbar"><button class="btn-soft" onclick="generateLtbMomentDiagramDraft()">استخراج پیش‌نویس نمودار لنگر از آخرین تحلیل</button><button class="btn-soft" onclick="validateLtbDesignInputs()">اعتبارسنجی شواهد LTB</button><button class="btn-soft" onclick="downloadLtbInputsTemplate()">دریافت قالب JSON</button></div>
   <div id="ltbInputsOutput"></div>
  <div class="notice">کنترل‌های پیاده‌سازی‌نشده یا فاقد ورودی، هرگز قبول تلقی نمی‌شوند. برای استفاده اجرایی، همه موارد نیازمند بازبینی باید با نقشه، دیتاشیت، مرجع طراحی و نظر مهندس ذی‌صلاح تکمیل شوند.</div>
 </div>
@@ -1296,6 +1296,17 @@ function validateLtbDesignInputs(){
  host.innerHTML='<p class="status '+(result.status==="review"?'':'error')+'">'+esc(result.detail)+'</p><p class="muted">رفترهای شناسایی‌شده: '+result.rafters.length+' | رکوردهای معتبر: '+result.validation.summary.valid+' | خطاهای اعتبارسنجی: '+result.validation.summary.errors+'</p><div class="tablewrap"><table><tr><th>عضو</th><th>طول هندسی (mm)</th><th>وضعیت</th><th>موارد ناقص</th></tr>'+result.rafters.map(x=>'<tr><td>'+esc(x.memberId)+'</td><td>'+fmt(x.length_mm,1)+'</td><td>'+esc(x.status)+'</td><td>'+esc(x.issues.join("، "))+'</td></tr>').join("")+'</table></div>';
  if(typeof renderStructuralCheckRegister==="function")renderStructuralCheckRegister();
  return result;
+}
+function generateLtbMomentDiagramDraft(){
+ const host=$("ltbInputsOutput");if(!host)return;
+ const api=globalThis.SAHROUDLtbInputRegister;if(!api){host.textContent="ماژول شواهد LTB بارگذاری نشده است.";return}
+ if(!frameAnalysisLast?.model||!frameAnalysisLast?.output){host.innerHTML='<p class="status error">ابتدا مدل قاب را تولید و تحلیل کنید.</p>';return}
+ const existing=parseLtbInputs();if(existing.parseError){host.innerHTML='<p class="status error">JSON فعلی نامعتبر است؛ ابتدا آن را اصلاح کنید.</p>';return}
+ const draft=api.buildLtbMomentDiagramDraft({model:frameAnalysisLast.model,analysis:frameAnalysisLast.output,existingInputs:existing});
+ if(draft.ok){$("ltbInputsJson").value=JSON.stringify({records:draft.records},null,2)}
+ host.innerHTML='<p class="status '+(draft.ok?'':'error')+'">'+esc(draft.detail)+'</p><p class="muted">رفترها: '+draft.summary.rafters+' | پیش‌نویس ساخته‌شده: '+draft.summary.drafted+' | خطاها: '+draft.summary.errors+'. مقادیر موجود کاربر حفظ شده‌اند؛ Cb و مشخصات مهار از تحلیل استنتاج نشده‌اند.</p>';
+ if(draft.ok&&typeof renderStructuralCheckRegister==="function")renderStructuralCheckRegister();
+ return draft;
 }
 function downloadLtbInputsTemplate(){const template={records:[{memberId:"<شناسه دقیق عضو رفتر از مدل>",memberLength_mm:null,bendingAxis:"x",sectionShape:"i",cb:{value:null,source:"",date:""},momentDiagram:[{x_mm:0,M_Nmm:null},{x_mm:null,M_Nmm:null}],loadHeight:{value_mm:null,reference:""},restraintEvidence:[{position_mm:null,lateralStiffness_N_per_mm:null,torsionalStiffness_Nmm_per_rad:null,lateralCapacity_N:null,torsionalCapacity_Nmm:null,source:"",sourceUrl:"",sourceDate:""}],designBasis:{standard:"",edition:"",clause:"",applicability:"",sourceUrl:"",sourceDate:""}}]};download("SAHROUD_LTB_Design_Inputs_Template.json",JSON.stringify(template,null,2),"application/json")}
 function downloadMemberRestraintsTemplate(){
