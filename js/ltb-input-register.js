@@ -4,7 +4,7 @@
  const positive=v=>Number.isFinite(Number(v))&&Number(v)>0;
  const finite=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v));
  const validDate=value=>{
-  const m=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(value||""));
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value||""));
   if(!m)return false;
   const d=new Date(Date.UTC(Number(m[1]),Number(m[2])-1,Number(m[3])));
   return d.getUTCFullYear()===Number(m[1])&&d.getUTCMonth()+1===Number(m[2])&&d.getUTCDate()===Number(m[3]);
@@ -44,11 +44,11 @@
     const pos=Number(b?.position_mm);
     if(!finite(b?.position_mm)||pos<0||pos>length)errors.push(at+"مختصات مهار "+(i+1)+" خارج از طول عضو یا نامعتبر است");
     for(const [key,label] of [["lateralStiffness_N_per_mm","سختی جانبی N/mm"],["torsionalStiffness_Nmm_per_rad","سختی پیچشی N·mm/rad"],["lateralCapacity_N","ظرفیت جانبی N"],["torsionalCapacity_Nmm","ظرفیت پیچشی N·mm"]])if(!positive(b?.[key]))errors.push(at+"مقدار "+label+" برای مهار "+(i+1)+" باید مثبت باشد");
-    if(!String(b?.source||"").trim()||!/^https?:\\/\\//i.test(String(b?.sourceUrl||""))||!validDate(b?.sourceDate))errors.push(at+"منبع، پیوند HTTP(S) و تاریخ مدرک مهار "+(i+1)+" کامل نیست");
+    if(!String(b?.source||"").trim()||!/^https?:\/\//i.test(String(b?.sourceUrl||""))||!validDate(b?.sourceDate))errors.push(at+"منبع، پیوند HTTP(S) و تاریخ مدرک مهار "+(i+1)+" کامل نیست");
    });
    const basis=r.designBasis||{};
    for(const key of ["standard","edition","clause","applicability"])if(!String(basis[key]||"").trim())errors.push(at+"مبنای طراحی: "+key+" ثبت نشده است");
-   if(!/^https?:\\/\\//i.test(String(basis.sourceUrl||""))||!validDate(basis.sourceDate))errors.push(at+"پیوند و تاریخ منبع مبنای طراحی معتبر نیست");
+   if(!/^https?:\/\//i.test(String(basis.sourceUrl||""))||!validDate(basis.sourceDate))errors.push(at+"پیوند و تاریخ منبع مبنای طراحی معتبر نیست");
    validated.push({...r,memberId});
   });
   return {ok:errors.length===0,errors,records:validated,summary:{records:records.length,valid:errors.length?0:records.length,errors:errors.length}};
