@@ -57,7 +57,9 @@
   const torsionDetail=!referencedRecords.length?"هیچ مقطع ارجاع‌شده‌ای برای ممیزی خواص پیچشی وجود ندارد":torsionMissing.length?"ثابت J (mm⁴) یا Cw (mm⁶) برای این مقاطع ثبت نشده است: "+torsionMissing.map(x=>x.name).join("، "):profileTraceStatus==="missing"?"ردیابی منبع، استاندارد، گرید، پیوند و تاریخ دیتاشیت برای همه مقاطع کامل نیست":"J و Cw همراه با مشخصات منبع ثبت شده‌اند؛ صحت دیتاشیت و تناسب خواص با شکل/محور مقطع باید مهندسی بازبینی شود؛ این وضعیت محاسبه ظرفیت یا کنترل LTB نیست";
 
   const ltbEvidence=root.SAHROUDLtbInputRegister?.assessLtbDesignInputs({model,ltbInputs:input.ltbInputs||{records:[]}})||{status:"missing",detail:"ماژول دفتر شواهد LTB بارگذاری نشده است"};
+  const plateGeometrySelfTest=root.SAHROUDSectionPlateGeometry?.selfTest?.()||null;
   const checks=[
+   {id:"plate-geometry-self-test",name:"آزمون داخلی ماژول هندسه مقاطع ورقی",status:plateGeometrySelfTest?(plateGeometrySelfTest.passed?"calculated":"review"):"absent",detail:plateGeometrySelfTest?("آزمون‌های داخلی: "+plateGeometrySelfTest.summary.passed+"/"+plateGeometrySelfTest.summary.total+" موفق؛ ناموفق: "+plateGeometrySelfTest.summary.failed+(plateGeometrySelfTest.passed?"":" — "+plateGeometrySelfTest.checks.filter(x=>!x.passed).map(x=>x.name).join("، "))):"تابع آزمون خودکار ماژول هندسه مقاطع بارگذاری نشده است"},
    {id:"frame",name:"تحلیل قاب دوبعدی",status:analysis&&members.length?"calculated":"missing",detail:analysis&&members.length?"حل خطی الاستیک قاب و خروجی اعضا موجود است":"مدل قاب باید تولید و تحلیل شود"},
    {id:"equilibrium",name:"تعادل کلی نیرو و لنگر",status:analysis?.equilibrium?(analysis.equilibrium.passed?"calculated":"review"):"missing",detail:analysis?.equilibrium?(analysis.equilibrium.passed?"باقیمانده تعادل در تلرانس حل‌گر است":"باقیمانده تعادل از تلرانس حل‌گر بیشتر است"):"نتیجه تحلیل و واکنش‌ها در دسترس نیست"},
    {id:"section-data",name:"کامل‌بودن و ردیابی‌پذیری داده مقاطع",status:profileTraceStatus,detail:profileTraceDetail},
