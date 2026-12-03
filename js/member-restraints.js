@@ -84,6 +84,10 @@
  test("LTB declared gap mismatch",m.summary.mismatch===1);
  const o=auditLtbUnbracedLengthConsistency({memberRecords:[{...b,restraints:[p[0],{...p[2],position_mm:1100}]}],ltbRecords:[{memberId:"M1",memberLength_mm:1000}]});
  test("out-of-member LTB point rejected",o.summary.missing===1);
+ const interior=auditLtbUnbracedLengthConsistency({memberRecords:[{...b,restraints:[{position_mm:100,effectiveForLtb:true,source:"S"},{position_mm:900,effectiveForLtb:true,source:"S"}]}],ltbRecords:[{memberId:"M1",memberLength_mm:1000}]});
+ test("missing end restraint evidence rejected",interior.summary.missing===1);
+ const none=auditLtbUnbracedLengthConsistency({memberRecords:[{...b,restraints:[]}],ltbRecords:[{memberId:"M1",memberLength_mm:1000}]});
+ test("no effective LTB restraints rejected",none.summary.missing===1);
  return {passed:checks.every(x=>x.passed),summary:{total:checks.length,passed:checks.filter(x=>x.passed).length,failed:checks.filter(x=>!x.passed).length},checks};
  }
  root.SAHROUDMemberRestraints={validateMemberRestraints,assessMemberRestraints,auditLtbUnbracedLengthConsistency,TYPES,selfTest};
