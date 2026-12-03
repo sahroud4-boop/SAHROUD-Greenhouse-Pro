@@ -20,7 +20,9 @@
     if(!Number.isFinite(lb)||lb<=0)issues.push("طول مهارنشده جانبی‌ـ‌پیچشی Lb ثبت نشده");
     if(length&&lb>length+1e-6)issues.push("طول Lb از طول هندسی عضو بیشتر است");
     for(const key of ["lateralRestraint","torsionalRestraint","endCondition","source"])if(!String(record[key]||"").trim())issues.push("شرح "+key+" ثبت نشده");
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(String(record.date||"")))issues.push("تاریخ رکورد معتبر نیست");
+    const dateText=String(record.date??""),dateMatch=/^(\d{4})-(\d{2})-(\d{2})$/.exec(dateText);
+    const validDate=!!dateMatch&&Number.isFinite(Date.parse(dateText+"T00:00:00Z"))&&new Date(dateText+"T00:00:00Z").toISOString().slice(0,10)===dateText;
+    if(!validDate)issues.push("تاریخ رکورد باید یک روز تقویمی معتبر به شکل YYYY-MM-DD باشد");
     if(Array.isArray(record.restraints)&&length!==null&&record.restraints.some(p=>!Number.isFinite(Number(p.position_mm))||Number(p.position_mm)<=0||Number(p.position_mm)>length+1e-6))issues.push("مختصات یکی از مهارهای ثبت‌شده خارج از طول عضو است");
    }
    if(!length||!Number.isFinite(length)||length<=0)issues.push("طول هندسی عضو از گره‌های مدل قابل استخراج نیست");
