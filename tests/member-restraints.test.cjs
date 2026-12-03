@@ -16,6 +16,8 @@ r=api.validateMemberRestraints({records:[{...record,date:"2026-02-30"}]});assert
 r=api.validateMemberRestraints({records:[{...record,date:"2025-02-29"}]});assert.equal(r.ok,false,"non-leap-year February 29 rejected");
 r=api.validateMemberRestraints({records:[{...record,date:"2024-02-29"}]});assert.equal(r.ok,true,"valid leap-year date accepted");
 r=api.validateMemberRestraints({records:[{...record,restraints:{}}]});assert.equal(r.ok,false);
+r=api.validateMemberRestraints({records:[{...record,restraints:[null]}]});assert.equal(r.ok,false,"null restraint point is rejected without throwing");
+r=api.validateMemberRestraints({records:[{...record,restraints:["bad"]}]});assert.equal(r.ok,false,"primitive restraint point is rejected without throwing");
 console.log("Member restraint register tests passed");
 
 const ltbBase={memberId:"R1",memberLength_mm:3000};
