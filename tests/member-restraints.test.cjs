@@ -28,6 +28,8 @@ audit=api.auditLtbUnbracedLengthConsistency({memberRecords:[{...record,lateralTo
 assert.equal(audit.ok,true);assert.equal(audit.results[0].derivedMaxGap_mm,1500);assert.equal(audit.summary.designApproval,false);
 audit=api.auditLtbUnbracedLengthConsistency({memberRecords:[{...record,lateralTorsionalUnbracedLength_mm:3000,restraints:points}],ltbRecords:[ltbBase]});
 assert.equal(audit.results[0].status,"mismatch");
+audit=api.auditLtbUnbracedLengthConsistency({memberRecords:[{...record,lateralTorsionalUnbracedLength_mm:1500,restraints:points},{...record,lateralTorsionalUnbracedLength_mm:1500,restraints:points}],ltbRecords:[ltbBase]});
+assert.equal(audit.results[0].status,"missing","duplicate member restraint rows are rejected by the LTB audit");
 audit=api.auditLtbUnbracedLengthConsistency({memberRecords:[{...record,lateralTorsionalUnbracedLength_mm:1500,restraints:points.slice(1)}],ltbRecords:[ltbBase]});
 assert.equal(audit.results[0].status,"missing");
 audit=api.auditLtbUnbracedLengthConsistency({memberRecords:[{...record,lateralTorsionalUnbracedLength_mm:1500,restraints:points}],ltbRecords:[ltbBase,{...ltbBase,memberLength_mm:2900}]});
