@@ -5,7 +5,8 @@
  function auditISectionPlateGeometry(profile){
   if(!profile||!["i","rhs","shs"].includes(profile.shape))return {status:"missing",profile:profile?.name||null,reason:"این غربالگری هندسه ایده‌آل مقاطع I، RHS و SHS را پشتیبانی می‌کند."};
   const d=Number(profile.depth),bf=Number(profile.flangeWidth),tw=Number(profile.webThickness),tf=Number(profile.flangeThickness);
-  if(![d,bf,tw,tf].every(positive)||2*tf>=d||2*tw>=bf)return {status:"missing",profile:profile.name||null,reason:"ابعاد خارجی عمق/عرض و ضخامت جان/دیواره باید مثبت و از نظر هندسی سازگار باشند (2tf<d و 2tw<bf)."};
+  if(![d,bf,tw,tf].every(positive)||2*tf>=d||(profile.shape==="i"?tw>=bf:2*tw>=bf))return {status:"missing",profile:profile.name||null,reason:"ابعاد خارجی و ضخامت‌های جان/دیواره باید مثبت و سازگار باشند؛ در مقطع I جان باید از عرض بال کوچک‌تر باشد و در مقاطع توخالی عرض تخت دیواره مثبت بماند."};
+  if(profile.shape==="shs"&&Math.abs(d-bf)>1e-6)return {status:"missing",profile:profile.name||null,reason:"برای SHS، عمق و عرض خارجی باید برابر باشند؛ برای مقطع مستطیلی از RHS استفاده کنید."};
   if(profile.shape==="i"){
    const flangeOutstand=(bf-tw)/2,webClear=d-2*tf;
    return {status:"review",profile:profile.name||null,geometry:"idealized-symmetric-I",units:"mm",
@@ -38,6 +39,8 @@
   test("SHS classification label",shs.status==="review"&&shs.geometry==="idealized-square-hollow");
   test("unsupported section rejection",auditISectionPlateGeometry({shape:"chs",depth:100,flangeWidth:50,webThickness:3,flangeThickness:3}).status==="missing");
   test("inconsistent dimensions rejection",auditISectionPlateGeometry({shape:"rhs",depth:8,flangeWidth:100,webThickness:4,flangeThickness:4}).status==="missing");
+  test("valid thick-web I geometry",auditISectionPlateGeometry({shape:"i",depth:200,flangeWidth:80,webThickness:60,flangeThickness:10}).status==="review");
+  test("non-square SHS rejection",auditISectionPlateGeometry({shape:"shs",depth:100,flangeWidth:90,webThickness:3,flangeThickness:3}).status==="missing");
   const refs=auditReferencedProfiles({memberProfiles:["RHS-test","absent"],sectionBank:[{name:"RHS-test",shape:"rhs",depth:200,flangeWidth:100,webThickness:4,flangeThickness:4}]});
   test("referenced profile audit counts",refs.summary.total===2&&refs.summary.review===1&&refs.summary.missing===1&&refs.summary.designApproval===false);
   return {passed:checks.every(x=>x.passed),summary:{total:checks.length,passed:checks.filter(x=>x.passed).length,failed:checks.filter(x=>!x.passed).length},checks};
