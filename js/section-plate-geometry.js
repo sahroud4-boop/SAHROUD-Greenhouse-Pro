@@ -48,6 +48,9 @@
   test("zero thickness rejection",auditISectionPlateGeometry({shape:"shs",depth:100,flangeWidth:100,webThickness:0,flangeThickness:3}).status==="missing");
   test("negative dimension rejection",auditISectionPlateGeometry({shape:"rhs",depth:200,flangeWidth:100,webThickness:4,flangeThickness:-1}).status==="missing");
   test("non-finite dimension rejection",auditISectionPlateGeometry({shape:"i",depth:300,flangeWidth:150,webThickness:"NaN",flangeThickness:10}).status==="missing");
+  test("I-section flange thickness reaches half-depth rejected",auditISectionPlateGeometry({shape:"i",depth:100,flangeWidth:80,webThickness:8,flangeThickness:50}).status==="missing");
+  test("RHS sidewall thickness reaches half-width rejected",auditISectionPlateGeometry({shape:"rhs",depth:100,flangeWidth:80,webThickness:40,flangeThickness:4}).status==="missing");
+  test("RHS top-bottom thickness reaches half-depth rejected",auditISectionPlateGeometry({shape:"rhs",depth:8,flangeWidth:100,webThickness:4,flangeThickness:4}).status==="missing");
   return {passed:checks.every(x=>x.passed),summary:{total:checks.length,passed:checks.filter(x=>x.passed).length,failed:checks.filter(x=>!x.passed).length},checks};
  }
  root.SAHROUDSectionPlateGeometry={auditISectionPlateGeometry,auditReferencedProfiles,selfTest};
