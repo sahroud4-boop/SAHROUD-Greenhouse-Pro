@@ -71,5 +71,20 @@
   });
   return {ok:results.every(x=>x.status==="review"),results,summary:{members:results.length,consistent:results.filter(x=>x.status==="review").length,missing:results.filter(x=>x.status==="missing").length,mismatch:results.filter(x=>x.status==="mismatch").length,designApproval:false},detail:"این ممیزی فقط سازگاری طول ثبت‌شده با فاصله نقاطی را بررسی می‌کند که کاربر صریحاً به‌عنوان مهار مؤثر بر LTB و با منبع مشخص علامت زده است؛ وجود پرلین یا مهاربند هندسی به‌تنهایی مهار مؤثر محسوب نمی‌شود و نتیجه تأیید طراحی نیست."};
  }
- root.SAHROUDMemberRestraints={validateMemberRestraints,assessMemberRestraints,auditLtbUnbracedLengthConsistency,TYPES};
+ function selfTest(){
+ const checks=[],test=(name,ok)=>checks.push({name,passed:!!ok});
+ const b={memberId:"M1",memberType:"rafter",unbracedLengthX_mm:1000,unbracedLengthY_mm:1000,lateralTorsionalUnbracedLength_mm:500,lateralRestraint:"documented",torsionalRestraint:"documented",endCondition:"documented",source:"drawing",date:"2026-12-03",restraints:[]};
+ test("valid record",validateMemberRestraints({records:[b]}).ok);
+ test("duplicate member id rejected",!validateMemberRestraints({records:[b,{...b}]}).ok);
+ test("invalid date rejected",!validateMemberRestraints({records:[{...b,date:"2026-02-30"}]}).ok);
+ const p=[{position_mm:0,effectiveForLtb:true,source:"S"},{position_mm:500,effectiveForLtb:true,source:"S"},{position_mm:1000,effectiveForLtb:true,source:"S"}];
+ const a=auditLtbUnbracedLengthConsistency({memberRecords:[{...b,restraints:p}],ltbRecords:[{memberId:"M1",memberLength_mm:1000}]});
+ test("LTB max gap consistency",a.ok&&a.results[0].derivedMaxGap_mm===500);
+ const m=auditLtbUnbracedLengthConsistency({memberRecords:[{...b,lateralTorsionalUnbracedLength_mm:400,restraints:p}],ltbRecords:[{memberId:"M1",memberLength_mm:1000}]});
+ test("LTB declared gap mismatch",m.summary.mismatch===1);
+ const o=auditLtbUnbracedLengthConsistency({memberRecords:[{...b,restraints:[p[0],{...p[2],position_mm:1100}]}],ltbRecords:[{memberId:"M1",memberLength_mm:1000}]});
+ test("out-of-member LTB point rejected",o.summary.missing===1);
+ return {passed:checks.every(x=>x.passed),summary:{total:checks.length,passed:checks.filter(x=>x.passed).length,failed:checks.filter(x=>!x.passed).length},checks};
+ }
+ root.SAHROUDMemberRestraints={validateMemberRestraints,assessMemberRestraints,auditLtbUnbracedLengthConsistency,TYPES,selfTest};
 })(typeof globalThis!=="undefined"?globalThis:window);
