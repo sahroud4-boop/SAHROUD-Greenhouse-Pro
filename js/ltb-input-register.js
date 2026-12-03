@@ -75,6 +75,26 @@
   });
   return {ok:rafters.length>0&&errors.length===0,records,errors,summary:{rafters:rafters.length,drafted:records.length,errors:errors.length},detail:!rafters.length?"در مدل عضو رفتر قابل شناسایی نیست":errors.length?"پیش‌نویس نمودار لنگر برای همه رفترها ساخته نشد: "+errors.join(" | "):"پیش‌نویس نمودار لنگر از خروجی آخرین تحلیل ساخته شد. Cb، سختی/ظرفیت مهار، محل بار و مبنای طراحی عمداً تعیین نشده‌اند و باید جداگانه مستند شوند."};
  }
+ function selfTest(){
+  const checks=[];
+  const test=(name,condition)=>checks.push({name,passed:!!condition});
+  const validRecord=()=>({memberId:"rafter-test",bendingAxis:"x",sectionShape:"i",memberLength_mm:1000,
+   cb:{value:1.2,source:"test basis",date:"2026-01-01"},
+   momentDiagram:[{x_mm:0,M_Nmm:0},{x_mm:1000,M_Nmm:100}],
+   loadHeight:{value_mm:100,reference:"centroid"},
+   restraintEvidence:[{position_mm:500,lateralStiffness_N_per_mm:10,torsionalStiffness_Nmm_per_rad:20,lateralCapacity_N:30,torsionalCapacity_Nmm:40,source:"test",sourceUrl:"https://example.com/evidence",sourceDate:"2026-01-01"}],
+   designBasis:{standard:"Test standard",edition:"2026",clause:"1",applicability:"test scope",sourceUrl:"https://example.com/code",sourceDate:"2026-01-01"}});
+  test("valid structured LTB record accepted",validateLtbDesignInputs({records:[validRecord()]}).ok);
+  const near=validRecord();near.momentDiagram[1].x_mm=1000.0005;
+  test("scale-aware endpoint tolerance accepted",validateLtbDesignInputs({records:[near]}).ok);
+  const beyond=validRecord();beyond.momentDiagram[1].x_mm=1000.01;
+  test("endpoint outside tolerance rejected",!validateLtbDesignInputs({records:[beyond]}).ok);
+  const badCb=validRecord();badCb.cb.value=0;
+  test("nonpositive Cb rejected",!validateLtbDesignInputs({records:[badCb]}).ok);
+  const duplicate=validRecord();duplicate.memberId="rafter-test";
+  test("duplicate member IDs rejected",!validateLtbDesignInputs({records:[validRecord(),duplicate]}).ok);
+  return {passed:checks.every(x=>x.passed),summary:{total:checks.length,passed:checks.filter(x=>x.passed).length,failed:checks.filter(x=>!x.passed).length},checks};
+ }
  function assessLtbDesignInputs(input={}){
   const model=input.model||{},elements=Array.isArray(model.elements)?model.elements:[],nodes=Array.isArray(model.nodes)?model.nodes:[];
   const rafters=elements.filter(e=>String(e.id||"").startsWith("رفتر "));
@@ -93,5 +113,5 @@
   const missing=findings.filter(x=>x.status==="missing");
   return {status:!rafters.length||missing.length?"missing":"review",rafters:findings,validation:checked,detail:!rafters.length?"مدل قاب رفتر قابل شناسایی ندارد":missing.length?"مدارک تکمیلی LTB برای همه رفترها کامل نیست: "+missing.map(x=>x.memberId+" — "+x.issues.join("، ")).join(" | "):"Cb، نمودار لنگر، محل اعمال بار، سختی و ظرفیت مهارها و مبنای طراحی برای رفترها ثبت شده‌اند؛ این فقط ممیزی مدارک است و هیچ ظرفیت یا مقاومت LTB محاسبه نمی‌شود."};
  }
- root.SAHROUDLtbInputRegister={validateLtbDesignInputs,assessLtbDesignInputs,buildLtbMomentDiagramDraft,SHAPES};
+ root.SAHROUDLtbInputRegister={validateLtbDesignInputs,assessLtbDesignInputs,buildLtbMomentDiagramDraft,selfTest,SHAPES};
 })(typeof globalThis!=="undefined"?globalThis:window);
