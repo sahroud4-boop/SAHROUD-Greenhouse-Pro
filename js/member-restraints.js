@@ -45,12 +45,14 @@
  function auditLtbUnbracedLengthConsistency(input={}){
   const memberRecords=Array.isArray(input.memberRecords)?input.memberRecords:[],ltbRecords=Array.isArray(input.ltbRecords)?input.ltbRecords:[];
   const tolerance=positive(input.tolerance_mm)?Number(input.tolerance_mm):1;
-  const byId=new Map(ltbRecords.map(r=>[String(r?.memberId||""),r]));
+  const byId=new Map(),duplicateIds=new Set();
+  ltbRecords.forEach(r=>{const key=String(r?.memberId||"");if(byId.has(key))duplicateIds.add(key);else byId.set(key,r)});
   const results=memberRecords.map(r=>{
    const id=String(r?.memberId||""),ltb=byId.get(id),issues=[];
    const length=Number(ltb?.memberLength_mm),declared=Number(r?.lateralTorsionalUnbracedLength_mm);
    if(!id)issues.push("شناسه عضو خالی است");
    if(!ltb)issues.push("رکورد متناظر LTB وجود ندارد");
+   if(duplicateIds.has(id))issues.push("برای این عضو بیش از یک رکورد LTB ثبت شده است");
    if(!positive(length))issues.push("طول هندسی معتبر در دفتر LTB موجود نیست");
    if(!positive(declared))issues.push("طول مهارنشده جانبی-پیچشی مستند نشده است");
    const points=(Array.isArray(r?.restraints)?r.restraints:[]).filter(p=>p?.effectiveForLtb===true);
