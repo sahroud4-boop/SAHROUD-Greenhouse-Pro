@@ -20,9 +20,11 @@ r=api.validateMemberRestraints({records:[{...record,restraints:[null]}]});assert
 r=api.validateMemberRestraints({records:[{...record,restraints:["bad"]}]});assert.equal(r.ok,false,"primitive restraint point is rejected without throwing");
 console.log("Member restraint register tests passed");
 
+let audit=api.auditLtbUnbracedLengthConsistency({memberRecords:[],ltbRecords:[]});
+assert.equal(audit.ok,false,"empty audit must not pass vacuously");assert.equal(audit.summary.designApproval,false);
 const ltbBase={memberId:"R1",memberLength_mm:3000};
 const points=[{position_mm:0,type:"اتصال انتهایی",effectiveForLtb:true,source:"جزئیات A"},{position_mm:1500,type:"مهار میانی",effectiveForLtb:true,source:"جزئیات B"},{position_mm:3000,type:"اتصال انتهایی",effectiveForLtb:true,source:"جزئیات C"}];
-let audit=api.auditLtbUnbracedLengthConsistency({memberRecords:[{...record,lateralTorsionalUnbracedLength_mm:1500,restraints:points}],ltbRecords:[ltbBase]});
+audit=api.auditLtbUnbracedLengthConsistency({memberRecords:[{...record,lateralTorsionalUnbracedLength_mm:1500,restraints:points}],ltbRecords:[ltbBase]});
 assert.equal(audit.ok,true);assert.equal(audit.results[0].derivedMaxGap_mm,1500);assert.equal(audit.summary.designApproval,false);
 audit=api.auditLtbUnbracedLengthConsistency({memberRecords:[{...record,lateralTorsionalUnbracedLength_mm:3000,restraints:points}],ltbRecords:[ltbBase]});
 assert.equal(audit.results[0].status,"mismatch");
