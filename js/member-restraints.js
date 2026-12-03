@@ -45,6 +45,7 @@
  function auditLtbUnbracedLengthConsistency(input={}){
   const memberRecords=Array.isArray(input.memberRecords)?input.memberRecords:[],ltbRecords=Array.isArray(input.ltbRecords)?input.ltbRecords:[];
   const tolerance=positive(input.tolerance_mm)?Number(input.tolerance_mm):1;
+  if(memberRecords.length===0)return {ok:false,results:[],summary:{members:0,consistent:0,missing:0,mismatch:0,designApproval:false},detail:"دفتر ممیزی فاقد رکورد عضو است؛ نتیجه خالی به‌معنای سازگاری یا تأیید نیست."};
   const byId=new Map(),duplicateIds=new Set();
   ltbRecords.forEach(r=>{const key=String(r?.memberId||"");if(byId.has(key))duplicateIds.add(key);else byId.set(key,r)});
   const results=memberRecords.map(r=>{
