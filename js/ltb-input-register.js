@@ -20,7 +20,7 @@
    else if(seen.has(memberId))errors.push(at+"شناسه عضو تکراری است: "+memberId);else seen.add(memberId);
    if(!["x","y"].includes(r.bendingAxis))errors.push(at+"محور خمشی باید x یا y باشد");
    if(!SHAPES.includes(r.sectionShape))errors.push(at+"شکل مقطع باید صریحاً از فهرست مجاز انتخاب شود");
-   const length=Number(r.memberLength_mm);
+   const length=Number(r.memberLength_mm),coordinateTolerance=Number.isFinite(length)&&length>0?Math.max(1e-6,1e-6*length):1e-6;
    if(!positive(length))errors.push(at+"طول هندسی عضو باید مثبت و بر حسب mm باشد");
    const cb=r.cb||{};
    if(!positive(cb.value))errors.push(at+"Cb باید به‌صورت صریح و مثبت ثبت شود؛ مقدار پیش‌فرضی اعمال نمی‌شود");
@@ -32,17 +32,17 @@
     const x=Number(p?.x_mm);
     if(!finite(p?.x_mm)||!finite(p?.M_Nmm))errors.push(at+"ایستگاه "+(i+1)+" باید x بر حسب mm و M بر حسب N·mm عددی داشته باشد");
     if(x<=previous)errors.push(at+"مختصات ایستگاه‌های نمودار لنگر باید صعودی و بدون تکرار باشند");
-    if(x<0||x>length)errors.push(at+"مختصات نمودار لنگر خارج از طول عضو است");
+    if(x< -coordinateTolerance||x>length+coordinateTolerance)errors.push(at+"مختصات نمودار لنگر خارج از طول عضو است");
     previous=x;
    });
-   if(diagram.length>=2&&(Number(diagram[0]?.x_mm)!==0||Math.abs(Number(diagram[diagram.length-1]?.x_mm)-length)>1e-6))errors.push(at+"نمودار لنگر باید از x=0 تا انتهای طول عضو را پوشش دهد");
+   if(diagram.length>=2&&(Math.abs(Number(diagram[0]?.x_mm))>coordinateTolerance||Math.abs(Number(diagram[diagram.length-1]?.x_mm)-length)>coordinateTolerance))errors.push(at+"نمودار لنگر باید از x=0 تا انتهای طول عضو را پوشش دهد (با تلرانس عددی متناسب با طول عضو)");
    const height=r.loadHeight||{};
    if(!finite(height.value_mm)||!String(height.reference||"").trim())errors.push(at+"ارتفاع محل اعمال بار باید بر حسب mm همراه با مرجع هندسی ثبت شود");
    const restraints=Array.isArray(r.restraintEvidence)?r.restraintEvidence:[];
    if(!restraints.length)errors.push(at+"حداقل یک مدرک سختی و ظرفیت مهار لازم است");
    restraints.forEach((b,i)=>{
     const pos=Number(b?.position_mm);
-    if(!finite(b?.position_mm)||pos<0||pos>length)errors.push(at+"مختصات مهار "+(i+1)+" خارج از طول عضو یا نامعتبر است");
+    if(!finite(b?.position_mm)||pos< -coordinateTolerance||pos>length+coordinateTolerance)errors.push(at+"مختصات مهار "+(i+1)+" خارج از طول عضو یا نامعتبر است");
     for(const [key,label] of [["lateralStiffness_N_per_mm","سختی جانبی N/mm"],["torsionalStiffness_Nmm_per_rad","سختی پیچشی N·mm/rad"],["lateralCapacity_N","ظرفیت جانبی N"],["torsionalCapacity_Nmm","ظرفیت پیچشی N·mm"]])if(!positive(b?.[key]))errors.push(at+"مقدار "+label+" برای مهار "+(i+1)+" باید مثبت باشد");
     if(!String(b?.source||"").trim()||!/^https?:\/\//i.test(String(b?.sourceUrl||""))||!validDate(b?.sourceDate))errors.push(at+"منبع، پیوند HTTP(S) و تاریخ مدرک مهار "+(i+1)+" کامل نیست");
    });
