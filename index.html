@@ -195,10 +195,10 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
     <p class="muted">ابعاد اجرایی پی، بتن مگر، خاک‌برداری و آرماتور را از نقشه سازه و لیستوفر وارد کنید. تعداد پی به‌صورت پیشنهادی از تعداد ستون‌ها (فرض یک پی زیر هر ستون) پر می‌شود و قابل اصلاح است. هیچ ابعاد پی یا طول مدفون ستون به‌صورت پیش‌فرض فرض نمی‌شود.</p>
     <h4>پی منفرد و بتن سازه‌ای با ستون مدفون</h4><div class="g3">
      <div><label>تعداد پی (عدد؛ مقدار آغازین از هندسه)</label><input id="fndFootingCount" type="number" min="0" step="1" placeholder="از نقشه" onchange="this.dataset.manual='1'"></div>
-     <div><label>طول هر پی (m)</label><input id="fndFootingLength" type="number" min="0.01" step="0.01" placeholder="از نقشه"></div>
-     <div><label>عرض هر پی (m)</label><input id="fndFootingWidth" type="number" min="0.01" step="0.01" placeholder="از نقشه"></div>
-     <div><label>عمق فونداسیون از روی پی تا کف (m)</label><input id="fndFootingDepth" type="number" min="0.01" step="0.01" placeholder="از نقشه"></div>
-     <div><label>طول مدفون ستون در بتن (m)</label><input id="fndColumnEmbedment" type="number" min="0" step="0.01" placeholder="فقط طبق جزئیات اتصال/نقشه"></div>
+     <div><label>طول هر پی (m)</label><input id="fndFootingLength" type="number" min="0.01" step="0.01" value="0.5" placeholder="پیش‌فرض قابل ویرایش؛ نقشه اجرایی ملاک است"></div>
+     <div><label>عرض هر پی (m)</label><input id="fndFootingWidth" type="number" min="0.01" step="0.01" value="0.5" placeholder="پیش‌فرض قابل ویرایش؛ نقشه اجرایی ملاک است"></div>
+     <div><label>عمق فونداسیون از روی پی تا کف (m)</label><input id="fndFootingDepth" type="number" min="0.01" step="0.01" value="0.8" placeholder="پیش‌فرض قابل ویرایش؛ نقشه اجرایی ملاک است"></div>
+     <div><label>طول مدفون ستون در بتن (m)</label><input id="fndColumnEmbedment" type="number" min="0" step="0.01" value="0.15" placeholder="پیش‌فرض پروژه؛ جزئیات اجرایی ملاک است"></div>
     </div>
     <p class="notice">طول مدفون ستون فقط از کادر مستقل «طول مدفون ستون در بتن» خوانده می‌شود. اگر در نقشه یا جزئیات اتصال تعیین نشده، آن را خالی بگذارید؛ نرم‌افزار طول مدفون را صفرِ فرضی نمایش می‌دهد و نباید آن را مقدار طراحی تلقی کرد. طول فولاد هر ستون در متره هندسی = ارتفاع روی پی + طول مدفون ورودی. این هندسه به‌تنهایی کنترل مهار، خوردگی، انتقال نیرو، بیس‌پلیت، بولت یا طول گیرایی را انجام نمی‌دهد.</p>
     <h4>بتن مگر و خاک‌برداری</h4><div class="g3">
