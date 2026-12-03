@@ -12,6 +12,9 @@ r=api.assessMemberRestraints({records:[record],memberIds:["R1","C1"]});assert.eq
 r=api.validateMemberRestraints({records:[{...record,unbracedLengthX_mm:0}]});assert.equal(r.ok,false);
 r=api.validateMemberRestraints({records:[record,{...record}]});assert.equal(r.ok,false);
 r=api.validateMemberRestraints({records:[{...record,date:"01/12/2026"}]});assert.equal(r.ok,false);
+r=api.validateMemberRestraints({records:[{...record,date:"2026-02-30"}]});assert.equal(r.ok,false,"impossible calendar day rejected");
+r=api.validateMemberRestraints({records:[{...record,date:"2025-02-29"}]});assert.equal(r.ok,false,"non-leap-year February 29 rejected");
+r=api.validateMemberRestraints({records:[{...record,date:"2024-02-29"}]});assert.equal(r.ok,true,"valid leap-year date accepted");
 r=api.validateMemberRestraints({records:[{...record,restraints:{}}]});assert.equal(r.ok,false);
 console.log("Member restraint register tests passed");
 
