@@ -44,6 +44,12 @@ assert.match(r.checks.find(x=>x.id==="section-data").detail,/اصالت دیتا
 const missingSource={...traceable,source:"",sourceUrl:"",sourceDate:null};
 r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[missingSource],Kx:1,Ky:1});
 assert.equal(r.checks.find(x=>x.id==="section-data").status,"missing");
+const impossibleSourceDate={...traceable,sourceDate:"2025-02-30"};
+r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[impossibleSourceDate],Kx:1,Ky:1});
+assert.equal(r.checks.find(x=>x.id==="section-data").status,"missing","impossible calendar date is rejected for section provenance");
+const validLeapSourceDate={...traceable,sourceDate:"2024-02-29"};
+r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[validLeapSourceDate],Kx:1,Ky:1});
+assert.equal(r.checks.find(x=>x.id==="section-data").status,"review","valid leap-day date is accepted for section provenance");
 const missingUrl={...traceable,sourceUrl:"javascript:alert(1)"};
 r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[missingUrl],Kx:1,Ky:1});
 assert.equal(r.checks.find(x=>x.id==="section-data").status,"missing");
