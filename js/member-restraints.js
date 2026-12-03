@@ -21,7 +21,7 @@
    if(!String(r.torsionalRestraint||"").trim())errors.push(at+"شرح مهار پیچشی ثبت نشده است");
    if(!String(r.endCondition||"").trim())errors.push(at+"شرایط انتهایی/اتصال ثبت نشده است");
    if(!String(r.source||"").trim())errors.push(at+"منبع نقشه/جزئیات/دستور مهندس ثبت نشده است");
-   const dateText=String(r.date??""),dateMatch=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(dateText);
+   const dateText=String(r.date??""),dateMatch=/^(\d{4})-(\d{2})-(\d{2})$/.exec(dateText);
    const validDate=!!dateMatch&&Number.isFinite(Date.parse(dateText+"T00:00:00Z"))&&new Date(dateText+"T00:00:00Z").toISOString().slice(0,10)===dateText;
    if(!validDate)errors.push(at+"تاریخ باید یک روز تقویمی معتبر به شکل YYYY-MM-DD باشد");
    if(r.restraints!==undefined&&!Array.isArray(r.restraints))errors.push(at+"restraints باید آرایه باشد");
