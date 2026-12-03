@@ -28,6 +28,8 @@ audit=api.auditLtbUnbracedLengthConsistency({memberRecords:[{...record,lateralTo
 assert.equal(audit.results[0].status,"mismatch");
 audit=api.auditLtbUnbracedLengthConsistency({memberRecords:[{...record,lateralTorsionalUnbracedLength_mm:1500,restraints:points.slice(1)}],ltbRecords:[ltbBase]});
 assert.equal(audit.results[0].status,"missing");
+audit=api.auditLtbUnbracedLengthConsistency({memberRecords:[{...record,lateralTorsionalUnbracedLength_mm:1500,restraints:points}],ltbRecords:[ltbBase,{...ltbBase,memberLength_mm:2900}]});
+assert.equal(audit.results[0].status,"missing","duplicate LTB member records are rejected");
 audit=api.auditLtbUnbracedLengthConsistency({memberRecords:[{...record,lateralTorsionalUnbracedLength_mm:1500,restraints:[...points,{position_mm:3500,type:"خارج عضو",effectiveForLtb:true,source:"جزئیات D"}]}],ltbRecords:[ltbBase]});
 assert.equal(audit.results[0].status,"missing");
 console.log("LTB unbraced-length consistency tests passed");
