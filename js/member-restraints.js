@@ -21,7 +21,9 @@
    if(!String(r.torsionalRestraint||"").trim())errors.push(at+"شرح مهار پیچشی ثبت نشده است");
    if(!String(r.endCondition||"").trim())errors.push(at+"شرایط انتهایی/اتصال ثبت نشده است");
    if(!String(r.source||"").trim())errors.push(at+"منبع نقشه/جزئیات/دستور مهندس ثبت نشده است");
-   if(!r.date||!/^\d{4}-\d{2}-\d{2}$/.test(String(r.date)))errors.push(at+"تاریخ باید به شکل YYYY-MM-DD ثبت شود");
+   const dateText=String(r.date??""),dateMatch=/^(\d{4})-(\d{2})-(\d{2})$/.exec(dateText);
+   const validDate=!!dateMatch&&Number.isFinite(Date.parse(dateText+"T00:00:00Z"))&&new Date(dateText+"T00:00:00Z").toISOString().slice(0,10)===dateText;
+   if(!validDate)errors.push(at+"تاریخ باید یک روز تقویمی معتبر به شکل YYYY-MM-DD باشد");
    if(r.restraints!==undefined&&!Array.isArray(r.restraints))errors.push(at+"restraints باید آرایه باشد");
    if(Array.isArray(r.restraints))r.restraints.forEach((p,j)=>{
     if(!Number.isFinite(Number(p.position_mm))||Number(p.position_mm)<0)errors.push(at+"محل مهار "+(j+1)+" باید مختصات معتبر و نامنفی mm داشته باشد");
