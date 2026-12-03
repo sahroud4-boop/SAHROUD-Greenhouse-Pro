@@ -44,11 +44,11 @@
   const findings=columns.map(e=>{
    const member=members.find(m=>String(m.id)===String(e.id)),profile=bank.find(p=>p.name===e.section?.profile),ni=nodes[e.i],nj=nodes[e.j];
    const L=ni&&nj&&[ni.x,ni.y,nj.x,nj.y].every(v=>Number.isFinite(Number(v)))?Math.hypot(Number(nj.x)-Number(ni.x),Number(nj.y)-Number(ni.y)):null,issues=[];
-   if(!member||!Array.isArray(member.local_end_forces_N_Nmm)||!Number.isFinite(Number(member.local_end_forces_N_Nmm[0]))||!Number.isFinite(Number(member.local_end_forces_N_Nmm[3])))issues.push("نیروی محوری عضو تحلیل‌شده در دسترس نیست");
+   if(!member||!Array.isArray(member.force_diagram_local)||!member.force_diagram_local.length||member.force_diagram_local.some(p=>!Number.isFinite(Number(p.N_N))))issues.push("نمودار نیروی محوری عضو تحلیل‌شده در دسترس نیست");
    if(!profile||![profile.area,profile.E,profile.Ix,profile.Iy].every(validPositive))issues.push("A، E، Ix و Iy معتبر از بانک مقاطع لازم است");
    if(!validPositive(L))issues.push("طول هندسی ستون نامعتبر است");
    if(issues.length)return {memberId:String(e.id),status:"missing",issues};
-   const N0=Number(member.local_end_forces_N_Nmm[0]),N1=Number(member.local_end_forces_N_Nmm[3]),compression_N=Math.max(0,-N0,-N1);
+   const compression_N=Math.max(0,...member.force_diagram_local.map(p=>-Number(p.N_N)));
    const pcrX=Math.PI**2*Number(profile.E)*Number(profile.Ix)/(Kx*L)**2,pcrY=Math.PI**2*Number(profile.E)*Number(profile.Iy)/(Ky*L)**2,pcrMin=Math.min(pcrX,pcrY),ratio=compression_N/pcrMin;
    return {memberId:String(e.id),profile:profile.name,length_mm:L,compression_N,pcrX_N:pcrX,pcrY_N:pcrY,pcrMin_N:pcrMin,ratio,governingAxis:pcrX<=pcrY?"x":"y",status:"review",issues:["غربالگری بار محوری در برابر بار بحرانی اویلر؛ ظرفیت طراحی آیین‌نامه‌ای نیست و اثرات نقص، تسلیم، کمانش موضعی و مرتبه دوم را پوشش نمی‌دهد"]};
   });
