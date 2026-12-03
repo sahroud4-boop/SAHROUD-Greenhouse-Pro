@@ -26,6 +26,7 @@
    if(!validDate)errors.push(at+"تاریخ باید یک روز تقویمی معتبر به شکل YYYY-MM-DD باشد");
    if(r.restraints!==undefined&&!Array.isArray(r.restraints))errors.push(at+"restraints باید آرایه باشد");
    if(Array.isArray(r.restraints))r.restraints.forEach((p,j)=>{
+    if(!p||typeof p!=="object"||Array.isArray(p)){errors.push(at+"محل مهار "+(j+1)+" باید شیء دارای مختصات و نوع باشد");return}
     if(!Number.isFinite(Number(p.position_mm))||Number(p.position_mm)<0)errors.push(at+"محل مهار "+(j+1)+" باید مختصات معتبر و نامنفی mm داشته باشد");
     if(!String(p.type||"").trim())errors.push(at+"نوع مهار "+(j+1)+" ثبت نشده است");
    });
