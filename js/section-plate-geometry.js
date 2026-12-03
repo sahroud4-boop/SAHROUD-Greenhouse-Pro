@@ -43,6 +43,11 @@
   test("non-square SHS rejection",auditISectionPlateGeometry({shape:"shs",depth:100,flangeWidth:90,webThickness:3,flangeThickness:3}).status==="missing");
   const refs=auditReferencedProfiles({memberProfiles:["RHS-test","absent"],sectionBank:[{name:"RHS-test",shape:"rhs",depth:200,flangeWidth:100,webThickness:4,flangeThickness:4}]});
   test("referenced profile audit counts",refs.summary.total===2&&refs.summary.review===1&&refs.summary.missing===1&&refs.summary.designApproval===false);
+  test("I-section zero flange outstand rejection",auditISectionPlateGeometry({shape:"i",depth:200,flangeWidth:60,webThickness:60,flangeThickness:10}).status==="missing");
+  test("RHS zero flat wall rejection",auditISectionPlateGeometry({shape:"rhs",depth:200,flangeWidth:80,webThickness:40,flangeThickness:4}).status==="missing");
+  test("zero thickness rejection",auditISectionPlateGeometry({shape:"shs",depth:100,flangeWidth:100,webThickness:0,flangeThickness:3}).status==="missing");
+  test("negative dimension rejection",auditISectionPlateGeometry({shape:"rhs",depth:200,flangeWidth:100,webThickness:4,flangeThickness:-1}).status==="missing");
+  test("non-finite dimension rejection",auditISectionPlateGeometry({shape:"i",depth:300,flangeWidth:150,webThickness:"NaN",flangeThickness:10}).status==="missing");
   return {passed:checks.every(x=>x.passed),summary:{total:checks.length,passed:checks.filter(x=>x.passed).length,failed:checks.filter(x=>!x.passed).length},checks};
  }
  root.SAHROUDSectionPlateGeometry={auditISectionPlateGeometry,auditReferencedProfiles,selfTest};
