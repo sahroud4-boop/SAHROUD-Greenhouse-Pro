@@ -8,6 +8,8 @@ r=api.validateMemberRestraints({records:[record]});assert.equal(r.ok,true);
 const zeroPositionRecord={...record,restraints:[{position_mm:0,type:"اتصال ابتدای عضو"}]};
 r=api.validateMemberRestraints({records:[zeroPositionRecord]});assert.equal(r.ok,true);
 r=api.validateMemberRestraints({records:[{...record,restraints:[{position_mm:-1,type:"مختصات منفی"}]}]});assert.equal(r.ok,false);
+r=api.validateMemberRestraints({records:[{...record,restraints:[{position_mm:null,type:"مختصات تهی"}]}]});assert.equal(r.ok,false,"null restraint coordinate is rejected");
+r=api.validateMemberRestraints({records:[{...record,restraints:[{position_mm:"",type:"مختصات خالی"}]}]});assert.equal(r.ok,false,"empty restraint coordinate is rejected");
 r=api.assessMemberRestraints({records:[record],memberIds:["R1","C1"]});assert.equal(r.summary.documented,1);assert.equal(r.summary.missing,1);assert.equal(r.summary.designApproval,false);
 r=api.validateMemberRestraints({records:[{...record,unbracedLengthX_mm:0}]});assert.equal(r.ok,false);
 r=api.validateMemberRestraints({records:[record,{...record}]});assert.equal(r.ok,false);
@@ -36,4 +38,6 @@ audit=api.auditLtbUnbracedLengthConsistency({memberRecords:[{...record,lateralTo
 assert.equal(audit.results[0].status,"missing","duplicate LTB member records are rejected");
 audit=api.auditLtbUnbracedLengthConsistency({memberRecords:[{...record,lateralTorsionalUnbracedLength_mm:1500,restraints:[...points,{position_mm:3500,type:"خارج عضو",effectiveForLtb:true,source:"جزئیات D"}]}],ltbRecords:[ltbBase]});
 assert.equal(audit.results[0].status,"missing");
+audit=api.auditLtbUnbracedLengthConsistency({memberRecords:[{...record,lateralTorsionalUnbracedLength_mm:1500,restraints:[{...points[0],position_mm:null},points[1],points[2]]}],ltbRecords:[ltbBase]});
+assert.equal(audit.results[0].status,"missing","null effective restraint coordinate is rejected");
 console.log("LTB unbraced-length consistency tests passed");
