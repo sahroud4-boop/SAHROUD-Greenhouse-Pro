@@ -36,6 +36,25 @@
   const missing=findings.filter(x=>x.status==="missing");
   return {status:missing.length?"missing":"review",rafters:findings,detail:missing.length?"مدارک پایه برای همه رفترها کامل نیست: "+missing.map(x=>x.memberId+" — "+x.issues.join("، ")).join(" | "):"طول عضو، Lb، شرح مهار، شرایط انتهایی و خواص مستند E/Fy/W/J/Cw ثبت شده‌اند؛ این فقط آمادگی مستندات پایه است. Cb/نمودار لنگر، سختی و ظرفیت مهارها، محل اعمال بار، مقطع/محور واجد شرایط، ضابطه طراحی و معادلات مقاومت هنوز باید تعیین و پیاده‌سازی شوند؛ هیچ ظرفیت LTB محاسبه نشده است."};
  }
+ function assessEulerDemandScreen(input={}){
+  const model=input.model||{},analysis=input.analysis||{},bank=Array.isArray(input.sectionBank)?input.sectionBank:[];
+  const elements=Array.isArray(model.elements)?model.elements:[],nodes=Array.isArray(model.nodes)?model.nodes:[],members=Array.isArray(analysis.members)?analysis.members:[];
+  const Kx=Number(input.Kx),Ky=Number(input.Ky),columns=elements.filter(e=>String(e.id||"").startsWith("ستون-"));
+  if(!columns.length||!validPositive(Kx)||!validPositive(Ky))return {status:"missing",columns:[],detail:"برای غربالگری بار محوری ستون‌ها، ستون‌های مدل و ضرایب مؤثر Kx/Ky مثبت و مشخص لازم‌اند."};
+  const findings=columns.map(e=>{
+   const member=members.find(m=>String(m.id)===String(e.id)),profile=bank.find(p=>p.name===e.section?.profile),ni=nodes[e.i],nj=nodes[e.j];
+   const L=ni&&nj&&[ni.x,ni.y,nj.x,nj.y].every(v=>Number.isFinite(Number(v)))?Math.hypot(Number(nj.x)-Number(ni.x),Number(nj.y)-Number(ni.y)):null,issues=[];
+   if(!member||!Array.isArray(member.local_end_forces_N_Nmm)||!Number.isFinite(Number(member.local_end_forces_N_Nmm[0]))||!Number.isFinite(Number(member.local_end_forces_N_Nmm[3])))issues.push("نیروی محوری عضو تحلیل‌شده در دسترس نیست");
+   if(!profile||![profile.area,profile.E,profile.Ix,profile.Iy].every(validPositive))issues.push("A، E، Ix و Iy معتبر از بانک مقاطع لازم است");
+   if(!validPositive(L))issues.push("طول هندسی ستون نامعتبر است");
+   if(issues.length)return {memberId:String(e.id),status:"missing",issues};
+   const N0=Number(member.local_end_forces_N_Nmm[0]),N1=Number(member.local_end_forces_N_Nmm[3]),compression_N=Math.max(0,-N0,-N1);
+   const pcrX=Math.PI**2*Number(profile.E)*Number(profile.Ix)/(Kx*L)**2,pcrY=Math.PI**2*Number(profile.E)*Number(profile.Iy)/(Ky*L)**2,pcrMin=Math.min(pcrX,pcrY),ratio=compression_N/pcrMin;
+   return {memberId:String(e.id),profile:profile.name,length_mm:L,compression_N,pcrX_N:pcrX,pcrY_N:pcrY,pcrMin_N:pcrMin,ratio,governingAxis:pcrX<=pcrY?"x":"y",status:"review",issues:["غربالگری بار محوری در برابر بار بحرانی اویلر؛ ظرفیت طراحی آیین‌نامه‌ای نیست و اثرات نقص، تسلیم، کمانش موضعی و مرتبه دوم را پوشش نمی‌دهد"]};
+  });
+  const missing=findings.filter(x=>x.status==="missing");
+  return {status:missing.length?"missing":"review",columns:findings,detail:missing.length?"برخی ستون‌ها ورودی ناقص دارند: "+missing.map(x=>x.memberId+" — "+x.issues.join("، ")).join(" | "):"نسبت N/Pcr اویلر برای ستون‌ها قابل گزارش است؛ تفسیر آن صرفاً غربالگری الاستیک است، نه ضریب بهره‌برداری طراحی."};
+ }
  function assessStructuralChecks(input={}){
   const analysis=input.analysis||null,model=input.model||null,bank=Array.isArray(input.sectionBank)?input.sectionBank:[];
   const members=analysis&&Array.isArray(analysis.members)?analysis.members:[];
@@ -52,7 +71,7 @@
   const untraceableProfileRecords=referencedRecords.filter(x=>x.profile&&(!String(x.profile.source||"").trim()||!String(x.profile.standard||"").trim()||!String(x.profile.grade||"").trim()||!/^https?:\/\//i.test(String(x.profile.sourceUrl||""))||!/^\d{4}-\d{2}-\d{2}$/.test(String(x.profile.sourceDate||""))));
   const profileTraceStatus=!referencedRecords.length||missingProfileRecords.length||incompleteProfileRecords.length?"missing":untraceableProfileRecords.length?"missing":"review";
   const profileTraceDetail=!referencedRecords.length?"در مدل تحلیل‌شده هنوز مقطع ثبت‌شده‌ای به اعضا متصل نیست":missingProfileRecords.length?"رکوردهای بانک مقاطع پیدا نشد: "+missingProfileRecords.map(x=>x.name).join("، "):incompleteProfileRecords.length?"خواص A، Fy، E، Ix، Iy، Wx و Wy برای این مقاطع کامل نیست: "+incompleteProfileRecords.map(x=>x.name).join("، "):untraceableProfileRecords.length?"برای این مقاطع عنوان منبع، استاندارد، گرید، پیوند HTTP(S) و تاریخ منبع کامل نیست: "+untraceableProfileRecords.map(x=>x.name).join("، "):"خواص اصلی، استاندارد، گرید، پیوند منبع و تاریخ ثبت شده‌اند؛ اصالت دیتاشیت و انطباق خواص همچنان نیازمند بررسی مهندس است";
-  const torsionMissing=referencedRecords.filter(x=>!x.profile||!validPositive(x.profile.J)||!validPositive(x.profile.Cw));
+  const eulerDemandScreen=assessEulerDemandScreen(input);\n  const torsionMissing=referencedRecords.filter(x=>!x.profile||!validPositive(x.profile.J)||!validPositive(x.profile.Cw));
   const torsionStatus=!referencedRecords.length||torsionMissing.length||profileTraceStatus==="missing"?"missing":"review";
   const torsionDetail=!referencedRecords.length?"هیچ مقطع ارجاع‌شده‌ای برای ممیزی خواص پیچشی وجود ندارد":torsionMissing.length?"ثابت J (mm⁴) یا Cw (mm⁶) برای این مقاطع ثبت نشده است: "+torsionMissing.map(x=>x.name).join("، "):profileTraceStatus==="missing"?"ردیابی منبع، استاندارد، گرید، پیوند و تاریخ دیتاشیت برای همه مقاطع کامل نیست":"J و Cw همراه با مشخصات منبع ثبت شده‌اند؛ صحت دیتاشیت و تناسب خواص با شکل/محور مقطع باید مهندسی بازبینی شود؛ این وضعیت محاسبه ظرفیت یا کنترل LTB نیست";
 
@@ -70,7 +89,7 @@
    {id:"section-data",name:"کامل‌بودن و ردیابی‌پذیری داده مقاطع",status:profileTraceStatus,detail:profileTraceDetail},
    {id:"torsional-properties",name:"کامل‌بودن خواص پیچشی J و تابیدگی Cw",status:torsionStatus,detail:torsionDetail},
    {id:"elastic-demand",name:"تقاضای تنش الاستیک در طول اعضا",status:allElastic?"calculated":"missing",detail:allElastic?"غربالگری تنش نرمال با A، W و Fy و محور خمشی ثبت‌شده؛ نه کنترل مقاومت طراحی":"برای همه اعضا A، W، Fy و محور خمشی معتبر و متصل به مدل لازم است"},
-   {id:"euler",name:"غربالگری کمانش اویلر ستون‌ها",status:eulerReady?"calculated":"missing",detail:eulerReady?"Pcr الاستیک دو محور با Kx و Ky ورودی و خواص مقطع بانک قابل محاسبه است":"مقطع معتبر ستون، Ag، E، Ix، Iy و ضرایب Kx/Ky مهندس لازم است"},
+   {id:"euler",name:"غربالگری کمانش اویلر و نسبت N/Pcr ستون‌ها",status:eulerReady?(eulerDemandScreen.status==="missing"?"missing":"review"):"missing",detail:eulerReady?eulerDemandScreen.detail:"مقطع معتبر ستون، Ag، E، Ix، Iy و ضرایب Kx/Ky مهندس لازم است"},
    {id:"shear-capacity",name:"مقاومت برشی مقطع",status:"absent",detail:"تنش برشی متوسط ممکن است گزارش شود؛ ظرفیت برشی و ضوابط طراحی پیاده‌سازی نشده است"},
    {id:"local-buckling",name:"کمانش موضعی و اعوجاجی مقاطع",status:(input.plateGeometry?.summary?.total>0&&input.plateGeometry.summary.missing===0)?"review":"missing",detail:(input.plateGeometry?.summary?.total>0&&input.plateGeometry.summary.missing===0)?"نسبت‌های هندسی اجزای ورقی برای مقاطع I متقارن، RHS و SHS در صورت ثبت شکل و ابعاد معتبر قابل محاسبه‌اند؛ طبقه‌بندی آیین‌نامه‌ای، حد مجاز، کمانش اعوجاجی و مقاومت هنوز پیاده‌سازی نشده و نیازمند ضابطه معتبر است":"هندسه معتبر اجزای مقطع برای همه پروفیل‌های ارجاع‌شده در مدل در دسترس نیست؛ برای محاسبه نسبت‌های هندسی، شکل پشتیبانی‌شده (I متقارن، RHS یا SHS) و ابعاد سازگار باید در بانک مقاطع ثبت شود"},
    {id:"ltb-input-readiness",name:"آمادگی مستندات پایه برای کمانش جانبی‌ـ‌پیچشی رفتر",status:ltbInputReadiness.status,detail:ltbInputReadiness.detail},
@@ -85,5 +104,5 @@
   ];
   return {statusLabels:STATUS,checks,summary:{total:checks.length,calculated:checks.filter(x=>x.status==="calculated").length,missing:checks.filter(x=>x.status==="missing").length,review:checks.filter(x=>x.status==="review").length,notImplemented:checks.filter(x=>x.status==="absent").length,designApproval:false}};
  }
- root.SAHROUDStructuralCheckRegister={assessStructuralChecks,assessLtbInputReadiness,STATUS};
+ root.SAHROUDStructuralCheckRegister={assessStructuralChecks,assessLtbInputReadiness,assessEulerDemandScreen,STATUS};
 })(typeof globalThis!=="undefined"?globalThis:window);
