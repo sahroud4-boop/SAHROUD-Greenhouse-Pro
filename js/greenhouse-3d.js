@@ -110,7 +110,7 @@
   const cover=new THREE.MeshPhysicalMaterial({color:0x8ccfb1,transparent:true,opacity:.20,roughness:.22,metalness:.04,side:THREE.DoubleSide,depthWrite:false});
   ys.forEach(z=>{for(let j=0;j<=bays;j++){const x=j*bw;addMemberBeam("columns",[x,-Math.max(0,Number(p.columnEmbedment)||0),z],[x,H,z],.12,.12,steel,p);
    if(j<bays){const mid=x+bw/2;addMemberBeam("rafters",[x,H,z],[mid,H+R,z],.095,.11,gold,p);addMemberBeam("rafters",[mid,H+R,z],[x+bw,H,z],.095,.11,gold,p)}
-   if(p.footingDepth>0&&p.footingLength>0&&p.footingWidth>0&&p.footingCount===ys.length*(bays+1))addBox(x,-Number(p.footingDepth)/2,z,Number(p.footingLength),Number(p.footingDepth),Number(p.footingWidth),concrete);
+   if(p.footingDepth>0&&p.footingLength>0&&p.footingWidth>0&&p.footingCount>0)addBox(x,-Number(p.footingDepth)/2,z,Number(p.footingLength),Number(p.footingDepth),Number(p.footingWidth),concrete);
   }});
   for(let j=0;j<=bays;j++)addMemberBeam("eaves",[j*bw,H,0],[j*bw,H,L],.09,.09,steel,p);
   for(let j=0;j<bays;j++){const x=j*bw,mid=x+bw/2;addMemberBeam("ridges",[mid,H+R,0],[mid,H+R,L],.085,.085,gold,p);
