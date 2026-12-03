@@ -50,7 +50,7 @@ assert.equal(r.checks.find(x=>x.id==="section-data").status,"missing");
 const missingDate={...traceable,sourceDate:"2025/03/15"};
 r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[missingDate],Kx:1,Ky:1});
 assert.equal(r.checks.find(x=>x.id==="section-data").status,"missing");
-assert.equal(r.summary.notImplemented,6);
+assert.equal(r.summary.notImplemented,9,"the current register contains nine explicitly absent design checks");
 r=api.assessStructuralChecks({analysis:{...a,equilibrium:{passed:false}},model:m,sectionBank:[p],Kx:1,Ky:1});assert.equal(r.checks.find(x=>x.id==="equilibrium").status,"review");
 r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[p],Kx:null,Ky:1});assert.equal(r.checks.find(x=>x.id==="euler").status,"missing");
 console.log("Structural check register tests passed");
