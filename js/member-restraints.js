@@ -24,7 +24,7 @@
    if(!r.date||!/^\d{4}-\d{2}-\d{2}$/.test(String(r.date)))errors.push(at+"تاریخ باید به شکل YYYY-MM-DD ثبت شود");
    if(r.restraints!==undefined&&!Array.isArray(r.restraints))errors.push(at+"restraints باید آرایه باشد");
    if(Array.isArray(r.restraints))r.restraints.forEach((p,j)=>{
-    if(!positive(p.position_mm))errors.push(at+"محل مهار "+(j+1)+" باید مختصات مثبت mm داشته باشد");
+    if(!Number.isFinite(Number(p.position_mm))||Number(p.position_mm)<0)errors.push(at+"محل مهار "+(j+1)+" باید مختصات معتبر و نامنفی mm داشته باشد");
     if(!String(p.type||"").trim())errors.push(at+"نوع مهار "+(j+1)+" ثبت نشده است");
    });
    validated.push({...r,memberId:id});
