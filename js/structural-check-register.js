@@ -3,7 +3,7 @@
  "use strict";
  const STATUS={calculated:"محاسبه‌شده (غربالگری)",missing:"نیازمند ورودی",review:"نیازمند بازبینی مهندسی",absent:"پیاده‌سازی نشده"};
  const validPositive=v=>Number.isFinite(Number(v))&&Number(v)>0;
- const validIsoDate=v=>{const m=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(v??""));if(!m)return false;const t=Date.parse(String(v)+"T00:00:00Z");return Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===String(v)};
+ const validIsoDate=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v??""));if(!m)return false;const t=Date.parse(String(v)+"T00:00:00Z");return Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===String(v)};
  function assessLtbInputReadiness(input={}){
   const model=input.model||{},elements=Array.isArray(model.elements)?model.elements:[],nodes=Array.isArray(model.nodes)?model.nodes:[];
   const rafters=elements.filter(e=>String(e.id||"").startsWith("رفتر "));
@@ -30,7 +30,7 @@
    if(!profile)issues.push("مقطع عضو در بانک مقاطع پیدا نشد");
    else {
     for(const key of ["E","Fy","Wx","Wy","J","Cw"])if(!Number.isFinite(Number(profile[key]))||Number(profile[key])<=0)issues.push("خاصیت معتبر "+key+" در بانک مقاطع موجود نیست");
-    if(!String(profile.source||"").trim()||!String(profile.standard||"").trim()||!String(profile.grade||"").trim()||!/^https?:\/\//i.test(String(profile.sourceUrl||""))||!/^\d{4}-\d{2}-\d{2}$/.test(String(profile.sourceDate||"")))issues.push("ردیابی منبع و تاریخ دیتاشیت مقطع کامل نیست");
+    if(!String(profile.source||"").trim()||!String(profile.standard||"").trim()||!String(profile.grade||"").trim()||!/^https?:\/\//i.test(String(profile.sourceUrl||""))||!validIsoDate(profile.sourceDate))issues.push("ردیابی منبع و تاریخ دیتاشیت مقطع کامل نیست");
    }
    return {memberId:id,profile:profileName||null,length_mm:length,Lb_mm:Number.isFinite(lb)?lb:null,status:issues.length?"missing":"review",issues};
   });
@@ -69,7 +69,7 @@
   const referencedRecords=referencedProfiles.map(name=>({name,profile:bank.find(p=>p.name===name)||null}));
   const missingProfileRecords=referencedRecords.filter(x=>!x.profile);
   const incompleteProfileRecords=referencedRecords.filter(x=>x.profile&&[x.profile.area,x.profile.Fy,x.profile.E,x.profile.Ix,x.profile.Iy,x.profile.Wx,x.profile.Wy].some(v=>!validPositive(v)));
-  const untraceableProfileRecords=referencedRecords.filter(x=>x.profile&&(!String(x.profile.source||"").trim()||!String(x.profile.standard||"").trim()||!String(x.profile.grade||"").trim()||!/^https?:\/\//i.test(String(x.profile.sourceUrl||""))||!/^\d{4}-\d{2}-\d{2}$/.test(String(x.profile.sourceDate||""))));
+  const untraceableProfileRecords=referencedRecords.filter(x=>x.profile&&(!String(x.profile.source||"").trim()||!String(x.profile.standard||"").trim()||!String(x.profile.grade||"").trim()||!/^https?:\/\//i.test(String(x.profile.sourceUrl||""))||!validIsoDate(x.profile.sourceDate)));
   const profileTraceStatus=!referencedRecords.length||missingProfileRecords.length||incompleteProfileRecords.length?"missing":untraceableProfileRecords.length?"missing":"review";
   const profileTraceDetail=!referencedRecords.length?"در مدل تحلیل‌شده هنوز مقطع ثبت‌شده‌ای به اعضا متصل نیست":missingProfileRecords.length?"رکوردهای بانک مقاطع پیدا نشد: "+missingProfileRecords.map(x=>x.name).join("، "):incompleteProfileRecords.length?"خواص A، Fy، E، Ix، Iy، Wx و Wy برای این مقاطع کامل نیست: "+incompleteProfileRecords.map(x=>x.name).join("، "):untraceableProfileRecords.length?"برای این مقاطع عنوان منبع، استاندارد، گرید، پیوند HTTP(S) و تاریخ منبع کامل نیست: "+untraceableProfileRecords.map(x=>x.name).join("، "):"خواص اصلی، استاندارد، گرید، پیوند منبع و تاریخ ثبت شده‌اند؛ اصالت دیتاشیت و انطباق خواص همچنان نیازمند بررسی مهندس است";
   const eulerDemandScreen=assessEulerDemandScreen(input);
