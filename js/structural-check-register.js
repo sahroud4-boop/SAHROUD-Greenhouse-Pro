@@ -3,6 +3,7 @@
  "use strict";
  const STATUS={calculated:"محاسبه‌شده (غربالگری)",missing:"نیازمند ورودی",review:"نیازمند بازبینی مهندسی",absent:"پیاده‌سازی نشده"};
  const validPositive=v=>Number.isFinite(Number(v))&&Number(v)>0;
+ const validIsoDate=v=>{const m=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(v??""));if(!m)return false;const t=Date.parse(String(v)+"T00:00:00Z");return Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===String(v)};
  function assessLtbInputReadiness(input={}){
   const model=input.model||{},elements=Array.isArray(model.elements)?model.elements:[],nodes=Array.isArray(model.nodes)?model.nodes:[];
   const rafters=elements.filter(e=>String(e.id||"").startsWith("رفتر "));
