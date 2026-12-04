@@ -14,6 +14,8 @@ ltb=api.assessLtbInputReadiness({model:ltbModel,sectionBank:[ltbProfile],memberR
 assert.equal(ltb.status,"missing","null restraint point is safely rejected");
 ltb=api.assessLtbInputReadiness({model:ltbModel,sectionBank:[ltbProfile],memberRestraints:{records:[{...ltbRecord,restraints:[{position_mm:"   ",type:"blank coordinate"}]}]}});
 assert.equal(ltb.status,"missing","whitespace-only restraint coordinate is safely rejected");
+ltb=api.assessLtbInputReadiness({model:ltbModel,sectionBank:[ltbProfile],memberRestraints:{records:[ltbRecord, {...ltbRecord}]}});
+assert.equal(ltb.status,"missing","duplicate restraint records for one rafter are rejected");assert.match(ltb.rafters[0].issues.join(" "),/بیش از یک رکورد/);
 ltb=api.assessLtbInputReadiness({model:ltbModel,sectionBank:[ltbProfile],memberRestraints:{records:[ltbRecord]}});
 assert.equal(ltb.status,"review");assert.equal(ltb.rafters[0].Lb_mm,1500);assert.match(ltb.detail,/هیچ ظرفیت LTB محاسبه نشده/);
 const impossibleDate=api.assessLtbInputReadiness({model:ltbModel,sectionBank:[ltbProfile],memberRestraints:{records:[{...ltbRecord,date:"2026-02-30"}]}});assert.equal(impossibleDate.status,"missing","impossible calendar date is rejected in LTB readiness");assert.match(impossibleDate.detail,/روز تقویمی معتبر/);
