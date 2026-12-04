@@ -5,10 +5,11 @@
  */
 (function(root){
  "use strict";
+ const numeric=value=>value===null||value===undefined||(typeof value==="string"&&!value.trim())?NaN:Number(value);
  function surfacePressureToMemberLoad(input){
   if(!input||!input.start||!input.end) return null;
-  const pressure=Number(input.pressureKPa),width=Number(input.tributaryWidthM);
-  const x1=Number(input.start.x),y1=Number(input.start.y),x2=Number(input.end.x),y2=Number(input.end.y);
+  const pressure=numeric(input.pressureKPa),width=numeric(input.tributaryWidthM);
+  const x1=numeric(input.start.x),y1=numeric(input.start.y),x2=numeric(input.end.x),y2=numeric(input.end.y);
   const mode=String(input.mode||"");
   if(![pressure,width,x1,y1,x2,y2].every(Number.isFinite)||width<=0) return null;
   const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);

@@ -19,4 +19,11 @@ near(wall.local.qx,0);near(wall.local.qy,-7.5);near(wall.resultantN.fx,37500);
 const suction=convert({pressureKPa:-1,tributaryWidthM:5,start:{x:0,y:0},end:{x:3000,y:4000},mode:"normal-inward"});
 near(suction.local.qy,5);
 for(const bad of [null,{}, {pressureKPa:1,tributaryWidthM:0,start:{x:0,y:0},end:{x:1,y:0},mode:"global-x"},{pressureKPa:1,tributaryWidthM:1,start:{x:0,y:0},end:{x:0,y:0},mode:"global-x"},{pressureKPa:1,tributaryWidthM:1,start:{x:0,y:0},end:{x:1,y:0},mode:"unknown"}]) assert.equal(convert(bad),null);
-console.log("PASS: area pressure to member-local load conversion, tributary width, roof projection, inward normal, signed suction, and global resultant");
+for(const bad of [
+ {pressureKPa:"",tributaryWidthM:2,start:{x:0,y:0},end:{x:1,y:0},mode:"global-x"},
+ {pressureKPa:null,tributaryWidthM:2,start:{x:0,y:0},end:{x:1,y:0},mode:"global-x"},
+ {pressureKPa:1,tributaryWidthM:"",start:{x:0,y:0},end:{x:1,y:0},mode:"global-x"},
+ {pressureKPa:1,tributaryWidthM:2,start:{x:"",y:0},end:{x:1,y:0},mode:"global-x"},
+ {pressureKPa:1,tributaryWidthM:2,start:{x:0,y:0},end:{x:1,y:null},mode:"global-x"}
+]) assert.equal(convert(bad),null);
+console.log("PASS: area pressure conversion, load projections, inward normal, suction, resultant, and blank/null numeric rejection");
