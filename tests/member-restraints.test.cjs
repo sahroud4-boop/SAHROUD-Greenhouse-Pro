@@ -21,6 +21,7 @@ r=api.validateMemberRestraints({records:[{...record,date:"2024-02-29"}]});assert
 r=api.validateMemberRestraints({records:[{...record,restraints:{}}]});assert.equal(r.ok,false);
 r=api.validateMemberRestraints({records:[{...record,restraints:[null]}]});assert.equal(r.ok,false,"null restraint point is rejected without throwing");
 r=api.validateMemberRestraints({records:[{...record,restraints:["bad"]}]});assert.equal(r.ok,false,"primitive restraint point is rejected without throwing");
+for(const bad of [true,false,[],{}, "   "]) { r=api.validateMemberRestraints({records:[{...record,unbracedLengthX_mm:bad}]}); assert.equal(r.ok,false,"non-numeric unbraced length rejected"); r=api.validateMemberRestraints({records:[{...record,restraints:[{position_mm:bad,type:"invalid"}]}]}); assert.equal(r.ok,false,"non-numeric restraint coordinate rejected"); }
 console.log("Member restraint register tests passed");
 
 let audit=api.auditLtbUnbracedLengthConsistency({memberRecords:[],ltbRecords:[]});
@@ -43,4 +44,5 @@ audit=api.auditLtbUnbracedLengthConsistency({memberRecords:[{...record,lateralTo
 assert.equal(audit.results[0].status,"missing","null effective restraint coordinate is rejected");
 audit=api.auditLtbUnbracedLengthConsistency({memberRecords:[{...record,lateralTorsionalUnbracedLength_mm:1500,restraints:[{...points[0],position_mm:"   "},points[1],points[2]]}],ltbRecords:[ltbBase]});
 assert.equal(audit.results[0].status,"missing","whitespace-only effective restraint coordinate is rejected");
+audit=api.auditLtbUnbracedLengthConsistency({memberRecords:[{...record,lateralTorsionalUnbracedLength_mm:1500,restraints:[{...points[0],position_mm:false},points[1],points[2]]}],ltbRecords:[ltbBase]}); assert.equal(audit.results[0].status,"missing","boolean LTB restraint coordinate is rejected");
 console.log("LTB unbraced-length consistency tests passed");
