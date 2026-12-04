@@ -60,7 +60,7 @@
    if(!positive(declared))issues.push("طول مهارنشده جانبی-پیچشی مستند نشده است");
    const points=(Array.isArray(r?.restraints)?r.restraints:[]).filter(p=>p?.effectiveForLtb===true);
    if(points.length<2)issues.push("حداقل دو نقطه انتهایی/میانی با اثر LTB صریح و مستند لازم است");
-   const positions=points.map(p=>p.position_mm===null||p.position_mm===undefined||p.position_mm===""?NaN:Number(p.position_mm));
+   const positions=points.map(p=>p.position_mm===null||p.position_mm===undefined||p.position_mm===""||(typeof p.position_mm==="string"&&p.position_mm.trim()==="")?NaN:Number(p.position_mm));
    if(positions.some(x=>!Number.isFinite(x)||x<0||!positive(length)||x>length+tolerance))issues.push("مختصات یکی از نقاط مهار LTB خارج از طول عضو یا نامعتبر است");
    if(points.some(p=>!String(p.source||"").trim()))issues.push("منبع هر نقطه مؤثر بر LTB باید ثبت شود");
    const sorted=[...positions].sort((a,b)=>a-b);
