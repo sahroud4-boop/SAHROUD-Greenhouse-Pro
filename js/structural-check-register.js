@@ -11,10 +11,11 @@
   const bank=Array.isArray(input.sectionBank)?input.sectionBank:[];
   if(!rafters.length)return {status:"missing",rafters:[],detail:"در مدل قاب فعلی عضو رفتر قابل شناسایی وجود ندارد؛ ابتدا مدل و تحلیل قاب را بسازید."};
   const findings=rafters.map(e=>{
-   const id=String(e.id),record=records.find(r=>String(r.memberId)===id),profileName=e.section?.profile,profile=bank.find(p=>p?.name===profileName);
+   const id=String(e.id),matches=records.filter(r=>String(r?.memberId)===id),record=matches[0],profileName=e.section?.profile,profile=bank.find(p=>p?.name===profileName);
    const ni=nodes[e.i],nj=nodes[e.j];
    const length=ni&&nj&&[ni.x,ni.y,nj.x,nj.y].every(v=>Number.isFinite(Number(v)))?Math.hypot(Number(nj.x)-Number(ni.x),Number(nj.y)-Number(ni.y)):null;
    const lb=Number(record?.lateralTorsionalUnbracedLength_mm),issues=[];
+   if(matches.length>1)issues.push("برای این رفتر بیش از یک رکورد مهار ثبت شده است");
    if(!record)issues.push("رکورد مهار عضو ثبت نشده");
    else {
     if(record.memberType!=="rafter")issues.push("نوع رکورد باید rafter باشد");
