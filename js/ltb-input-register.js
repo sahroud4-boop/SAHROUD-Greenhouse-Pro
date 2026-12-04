@@ -1,8 +1,9 @@
 /* Structured, traceable LTB input evidence. This module validates records only; it never calculates resistance. */
 (function(root){
  "use strict";
- const positive=v=>Number.isFinite(Number(v))&&Number(v)>0;
- const finite=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v));
+ const numeric=v=>{if(typeof v==="number")return Number.isFinite(v)?v:null;if(typeof v==="string"&&v.trim()!==""){const n=Number(v);return Number.isFinite(n)?n:null;}return null;};
+ const positive=v=>{const n=numeric(v);return n!==null&&n>0;};
+ const finite=v=>numeric(v)!==null;
  const validDate=value=>{
   const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value||""));
   if(!m)return false;
@@ -20,7 +21,7 @@
    else if(seen.has(memberId))errors.push(at+"شناسه عضو تکراری است: "+memberId);else seen.add(memberId);
    if(!["x","y"].includes(r.bendingAxis))errors.push(at+"محور خمشی باید x یا y باشد");
    if(!SHAPES.includes(r.sectionShape))errors.push(at+"شکل مقطع باید صریحاً از فهرست مجاز انتخاب شود");
-   const length=Number(r.memberLength_mm),coordinateTolerance=Number.isFinite(length)&&length>0?Math.max(1e-6,1e-6*length):1e-6;
+   const length=numeric(r.memberLength_mm),coordinateTolerance=length!==null&&length>0?Math.max(1e-6,1e-6*length):1e-6;
    if(!positive(length))errors.push(at+"طول هندسی عضو باید مثبت و بر حسب mm باشد");
    const cb=r.cb||{};
    if(!positive(cb.value))errors.push(at+"Cb باید به‌صورت صریح و مثبت ثبت شود؛ مقدار پیش‌فرضی اعمال نمی‌شود");
@@ -29,7 +30,7 @@
    if(diagram.length<2)errors.push(at+"نمودار لنگر باید دست‌کم دو ایستگاه داشته باشد");
    let previous=-Infinity;
    diagram.forEach((p,i)=>{
-    const x=Number(p?.x_mm);
+    const x=numeric(p?.x_mm);
     if(!finite(p?.x_mm)||!finite(p?.M_Nmm))errors.push(at+"ایستگاه "+(i+1)+" باید x بر حسب mm و M بر حسب N·mm عددی داشته باشد");
     if(x<=previous)errors.push(at+"مختصات ایستگاه‌های نمودار لنگر باید صعودی و بدون تکرار باشند");
     if(x< -coordinateTolerance||x>length+coordinateTolerance)errors.push(at+"مختصات نمودار لنگر خارج از طول عضو است");
@@ -41,7 +42,7 @@
    const restraints=Array.isArray(r.restraintEvidence)?r.restraintEvidence:[];
    if(!restraints.length)errors.push(at+"حداقل یک مدرک سختی و ظرفیت مهار لازم است");
    restraints.forEach((b,i)=>{
-    const pos=Number(b?.position_mm);
+    const pos=numeric(b?.position_mm);
     if(!finite(b?.position_mm)||pos< -coordinateTolerance||pos>length+coordinateTolerance)errors.push(at+"مختصات مهار "+(i+1)+" خارج از طول عضو یا نامعتبر است");
     for(const [key,label] of [["lateralStiffness_N_per_mm","سختی جانبی N/mm"],["torsionalStiffness_Nmm_per_rad","سختی پیچشی N·mm/rad"],["lateralCapacity_N","ظرفیت جانبی N"],["torsionalCapacity_Nmm","ظرفیت پیچشی N·mm"]])if(!positive(b?.[key]))errors.push(at+"مقدار "+label+" برای مهار "+(i+1)+" باید مثبت باشد");
     if(!String(b?.source||"").trim()||!/^https?:\/\//i.test(String(b?.sourceUrl||""))||!validDate(b?.sourceDate))errors.push(at+"منبع، پیوند HTTP(S) و تاریخ مدرک مهار "+(i+1)+" کامل نیست");
@@ -61,7 +62,7 @@
   rafters.forEach(e=>{
    const id=String(e.id),member=members.find(x=>String(x.id)===id),old=existing.find(x=>String(x.memberId)===id);
    const a=nodes[e.i],b=nodes[e.j],geometricLength=a&&b&&[a.x,a.y,b.x,b.y].every(finite)?Math.hypot(Number(b.x)-Number(a.x),Number(b.y)-Number(a.y)):null;
-   const length=finite(member?.length_mm)?Number(member.length_mm):geometricLength;
+   const length=finite(member?.length_mm)?numeric(member.length_mm):geometricLength;
    const raw=Array.isArray(member?.force_diagram_local)?member.force_diagram_local:[];
    const momentDiagram=raw.filter(p=>finite(p?.x_mm)&&finite(p?.M_Nmm)).map(p=>({x_mm:Number(p.x_mm),M_Nmm:Number(p.M_Nmm)})).sort((x,y)=>x.x_mm-y.x_mm);
    if(!member)errors.push(id+": نتیجه تحلیل عضو پیدا نشد");
@@ -102,12 +103,12 @@
   const byId=new Map(checked.records.map(r=>[r.memberId,r]));
   const findings=rafters.map(e=>{
    const id=String(e.id),record=byId.get(id),a=nodes[e.i],b=nodes[e.j];
-   const length=a&&b&&[a.x,a.y,b.x,b.y].every(finite)?Math.hypot(Number(b.x)-Number(a.x),Number(b.y)-Number(a.y)):null;
+   const ax=numeric(a?.x),ay=numeric(a?.y),bx=numeric(b?.x),by=numeric(b?.y);const length=a&&b&&[ax,ay,bx,by].every(v=>v!==null)?Math.hypot(bx-ax,by-ay):null;
    const issues=[];
    if(!record)issues.push("مدرک ساختاریافته LTB برای عضو ثبت نشده است");
    else if(!checked.ok)issues.push(...checked.errors);
    if(!Number.isFinite(length)||length<=0)issues.push("طول هندسی عضو قابل استخراج نیست");
-   else if(record&&Math.abs(Number(record.memberLength_mm)-length)>Math.max(1,1e-6*length))issues.push("طول ثبت‌شده با طول هندسی مدل یکسان نیست");
+   else if(record&&Math.abs(numeric(record.memberLength_mm)-length)>Math.max(1,1e-6*length))issues.push("طول ثبت‌شده با طول هندسی مدل یکسان نیست");
    return {memberId:id,length_mm:length,status:issues.length?"missing":"review",issues};
   });
   const missing=findings.filter(x=>x.status==="missing");

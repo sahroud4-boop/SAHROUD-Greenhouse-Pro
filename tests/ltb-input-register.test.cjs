@@ -19,4 +19,30 @@ assert.equal(draft.ok,true);assert.equal(draft.records[0].cb.value,1.2);assert.e
 assert.equal(draft.records[0].loadHeight.value_mm,75);
 const noDraft=api.buildLtbMomentDiagramDraft({model,analysis:{members:[]}});assert.equal(noDraft.ok,false);assert.ok(noDraft.errors.length>0);
 
+
+// Values that only become numeric through JavaScript coercion must be rejected.
+for (const bad of [true,false,[],[1],{},null,"   "]) {
+ const invalid={...record,memberLength_mm:bad};
+ assert.equal(api.validateLtbDesignInputs({records:[invalid]}).ok,false,"invalid member length rejected");
+}
+for (const bad of [true,false,[],[1],{},null,"   "]) {
+ const invalid={...record,cb:{...record.cb,value:bad}};
+ assert.equal(api.validateLtbDesignInputs({records:[invalid]}).ok,false,"invalid Cb rejected");
+}
+for (const bad of [true,false,[],[1],{},null,"   "]) {
+ const invalid={...record,momentDiagram:[{x_mm:0,M_Nmm:0},{x_mm:bad,M_Nmm:100}]};
+ assert.equal(api.validateLtbDesignInputs({records:[invalid]}).ok,false,"invalid moment station coordinate rejected");
+}
+for (const bad of [true,false,[],[1],{},null,"   "]) {
+ const invalid={...record,restraintEvidence:[{...record.restraintEvidence[0],position_mm:bad}]};
+ assert.equal(api.validateLtbDesignInputs({records:[invalid]}).ok,false,"invalid restraint coordinate rejected");
+}
+for (const bad of [true,false,[],[1],{},null,"   "]) {
+ const invalid={...record,restraintEvidence:[{...record.restraintEvidence[0],lateralCapacity_N:bad}]};
+ assert.equal(api.validateLtbDesignInputs({records:[invalid]}).ok,false,"invalid restraint capacity rejected");
+}
+const booleanNodeModel={nodes:[{x:true,y:0},{x:3000,y:1000}],elements:model.elements};
+assert.equal(api.assessLtbDesignInputs({model:booleanNodeModel,ltbInputs:{records:[record]}}).status,"missing","boolean model coordinate rejected");
+const numericStringRecord={...record,memberLength_mm:String(record.memberLength_mm),cb:{...record.cb,value:"1.15"}};
+assert.equal(api.validateLtbDesignInputs({records:[numericStringRecord]}).ok,true,"non-empty numeric strings remain supported");
 console.log("LTB input register tests passed");
