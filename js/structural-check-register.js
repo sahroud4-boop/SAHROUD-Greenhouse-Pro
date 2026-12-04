@@ -2,7 +2,8 @@
 (function(root){
  "use strict";
  const STATUS={calculated:"محاسبه‌شده (غربالگری)",missing:"نیازمند ورودی",review:"نیازمند بازبینی مهندسی",absent:"پیاده‌سازی نشده"};
- const validPositive=v=>Number.isFinite(Number(v))&&Number(v)>0;
+ const numeric=v=>{if(typeof v==="number")return Number.isFinite(v)?v:null;if(typeof v==="string"&&v.trim()!==""){const n=Number(v);return Number.isFinite(n)?n:null;}return null;};
+ const validPositive=v=>{const n=numeric(v);return n!==null&&n>0;};
  const validIsoDate=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v??""));if(!m)return false;const t=Date.parse(String(v)+"T00:00:00Z");return Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===String(v)};
  function assessLtbInputReadiness(input={}){
   const model=input.model||{},elements=Array.isArray(model.elements)?model.elements:[],nodes=Array.isArray(model.nodes)?model.nodes:[];
@@ -13,28 +14,29 @@
   const findings=rafters.map(e=>{
    const id=String(e.id),matches=records.filter(r=>String(r?.memberId)===id),record=matches[0],profileName=e.section?.profile,profile=bank.find(p=>p?.name===profileName);
    const ni=nodes[e.i],nj=nodes[e.j];
-   const validCoordinate=v=>v!==null&&v!==undefined&&!(typeof v==="string"&&v.trim()==="")&&Number.isFinite(Number(v));
-   const length=ni&&nj&&[ni.x,ni.y,nj.x,nj.y].every(validCoordinate)?Math.hypot(Number(nj.x)-Number(ni.x),Number(nj.y)-Number(ni.y)):null;
-   const lb=Number(record?.lateralTorsionalUnbracedLength_mm),issues=[];
+   const validCoordinate=v=>numeric(v)!==null;
+   const x1=numeric(ni?.x),y1=numeric(ni?.y),x2=numeric(nj?.x),y2=numeric(nj?.y);
+   const length=ni&&nj&&[x1,y1,x2,y2].every(v=>v!==null)?Math.hypot(x2-x1,y2-y1):null;
+   const lb=numeric(record?.lateralTorsionalUnbracedLength_mm),issues=[];
    if(matches.length>1)issues.push("برای این رفتر بیش از یک رکورد مهار ثبت شده است");
    if(!record)issues.push("رکورد مهار عضو ثبت نشده");
    else {
     if(record.memberType!=="rafter")issues.push("نوع رکورد باید rafter باشد");
-    if(!Number.isFinite(lb)||lb<=0)issues.push("طول مهارنشده جانبی‌ـ‌پیچشی Lb ثبت نشده");
+    if(lb===null||lb<=0)issues.push("طول مهارنشده جانبی‌ـ‌پیچشی Lb ثبت نشده");
     if(length&&lb>length+1e-6)issues.push("طول Lb از طول هندسی عضو بیشتر است");
     for(const key of ["lateralRestraint","torsionalRestraint","endCondition","source"])if(!String(record[key]||"").trim())issues.push("شرح "+key+" ثبت نشده");
     const dateText=String(record.date??""),dateMatch=/^(\d{4})-(\d{2})-(\d{2})$/.exec(dateText);
     const validDate=!!dateMatch&&Number.isFinite(Date.parse(dateText+"T00:00:00Z"))&&new Date(dateText+"T00:00:00Z").toISOString().slice(0,10)===dateText;
     if(!validDate)issues.push("تاریخ رکورد باید یک روز تقویمی معتبر به شکل YYYY-MM-DD باشد");
-    if(Array.isArray(record.restraints)&&length!==null&&record.restraints.some(p=>!p||typeof p!=="object"||Array.isArray(p)||p.position_mm===null||p.position_mm===undefined||(typeof p.position_mm==="string"&&p.position_mm.trim()==="")||!Number.isFinite(Number(p.position_mm))||Number(p.position_mm)<0||Number(p.position_mm)>length+1e-6))issues.push("مختصات یکی از مهارهای ثبت‌شده نامعتبر یا خارج از طول عضو است");
+    if(Array.isArray(record.restraints)&&length!==null&&record.restraints.some(p=>!p||typeof p!=="object"||Array.isArray(p)||p.position_mm===null||p.position_mm===undefined||numeric(p.position_mm)===null||numeric(p.position_mm)<0||numeric(p.position_mm)>length+1e-6))issues.push("مختصات یکی از مهارهای ثبت‌شده نامعتبر یا خارج از طول عضو است");
    }
-   if(!length||!Number.isFinite(length)||length<=0)issues.push("طول هندسی عضو از گره‌های مدل قابل استخراج نیست");
+   if(length===null||!Number.isFinite(length)||length<=0)issues.push("طول هندسی عضو از گره‌های مدل قابل استخراج نیست");
    if(!profile)issues.push("مقطع عضو در بانک مقاطع پیدا نشد");
    else {
-    for(const key of ["E","Fy","Wx","Wy","J","Cw"])if(!Number.isFinite(Number(profile[key]))||Number(profile[key])<=0)issues.push("خاصیت معتبر "+key+" در بانک مقاطع موجود نیست");
+    for(const key of ["E","Fy","Wx","Wy","J","Cw"])if(!validPositive(profile[key]))issues.push("خاصیت معتبر "+key+" در بانک مقاطع موجود نیست");
     if(!String(profile.source||"").trim()||!String(profile.standard||"").trim()||!String(profile.grade||"").trim()||!/^https?:\/\//i.test(String(profile.sourceUrl||""))||!validIsoDate(profile.sourceDate))issues.push("ردیابی منبع و تاریخ دیتاشیت مقطع کامل نیست");
    }
-   return {memberId:id,profile:profileName||null,length_mm:length,Lb_mm:Number.isFinite(lb)?lb:null,status:issues.length?"missing":"review",issues};
+   return {memberId:id,profile:profileName||null,length_mm:length,Lb_mm:lb,status:issues.length?"missing":"review",issues};
   });
   const missing=findings.filter(x=>x.status==="missing");
   return {status:missing.length?"missing":"review",rafters:findings,detail:missing.length?"مدارک پایه برای همه رفترها کامل نیست: "+missing.map(x=>x.memberId+" — "+x.issues.join("، ")).join(" | "):"طول عضو، Lb، شرح مهار، شرایط انتهایی و خواص مستند E/Fy/W/J/Cw ثبت شده‌اند؛ این فقط آمادگی مستندات پایه است. Cb/نمودار لنگر، سختی و ظرفیت مهارها، محل اعمال بار، مقطع/محور واجد شرایط، ضابطه طراحی و معادلات مقاومت هنوز باید تعیین و پیاده‌سازی شوند؛ هیچ ظرفیت LTB محاسبه نشده است."};
@@ -42,16 +44,16 @@
  function assessEulerDemandScreen(input={}){
   const model=input.model||{},analysis=input.analysis||{},bank=Array.isArray(input.sectionBank)?input.sectionBank:[];
   const elements=Array.isArray(model.elements)?model.elements:[],nodes=Array.isArray(model.nodes)?model.nodes:[],members=Array.isArray(analysis.members)?analysis.members:[];
-  const Kx=Number(input.Kx),Ky=Number(input.Ky),columns=elements.filter(e=>String(e.id||"").startsWith("ستون-"));
+  const Kx=numeric(input.Kx),Ky=numeric(input.Ky),columns=elements.filter(e=>String(e.id||"").startsWith("ستون-"));
   if(!columns.length||!validPositive(Kx)||!validPositive(Ky))return {status:"missing",columns:[],detail:"برای غربالگری بار محوری ستون‌ها، ستون‌های مدل و ضرایب مؤثر Kx/Ky مثبت و مشخص لازم‌اند."};
   const findings=columns.map(e=>{
    const member=members.find(m=>String(m.id)===String(e.id)),profile=bank.find(p=>p.name===e.section?.profile),ni=nodes[e.i],nj=nodes[e.j];
-   const validCoordinate=v=>v!==null&&v!==undefined&&!(typeof v==="string"&&v.trim()==="")&&Number.isFinite(Number(v));const L=ni&&nj&&[ni.x,ni.y,nj.x,nj.y].every(validCoordinate)?Math.hypot(Number(nj.x)-Number(ni.x),Number(nj.y)-Number(ni.y)):null,issues=[];
-   if(!member||!Array.isArray(member.force_diagram_local)||!member.force_diagram_local.length||member.force_diagram_local.some(p=>!p||typeof p!=="object"||p.N_N===null||p.N_N===undefined||(typeof p.N_N==="string"&&p.N_N.trim()==="")||!Number.isFinite(Number(p.N_N))))issues.push("نمودار نیروی محوری عضو تحلیل‌شده در دسترس نیست");
+   const validCoordinate=v=>numeric(v)!==null;const x1=numeric(ni?.x),y1=numeric(ni?.y),x2=numeric(nj?.x),y2=numeric(nj?.y);const L=ni&&nj&&[x1,y1,x2,y2].every(v=>v!==null)?Math.hypot(x2-x1,y2-y1):null,issues=[];
+   if(!member||!Array.isArray(member.force_diagram_local)||!member.force_diagram_local.length||member.force_diagram_local.some(p=>!p||typeof p!=="object"||p.N_N===null||p.N_N===undefined||numeric(p.N_N)===null))issues.push("نمودار نیروی محوری عضو تحلیل‌شده در دسترس نیست");
    if(!profile||![profile.area,profile.E,profile.Ix,profile.Iy].every(validPositive))issues.push("A، E، Ix و Iy معتبر از بانک مقاطع لازم است");
-   if(!validPositive(L))issues.push("طول هندسی ستون نامعتبر است");
+   if(L===null||!Number.isFinite(L)||L<=0)issues.push("طول هندسی ستون نامعتبر است");
    if(issues.length)return {memberId:String(e.id),status:"missing",issues};
-   const compression_N=Math.max(0,...member.force_diagram_local.map(p=>-Number(p.N_N)));
+   const compression_N=Math.max(0,...member.force_diagram_local.map(p=>-numeric(p.N_N)));
    const pcrX=Math.PI**2*Number(profile.E)*Number(profile.Ix)/(Kx*L)**2,pcrY=Math.PI**2*Number(profile.E)*Number(profile.Iy)/(Ky*L)**2,pcrMin=Math.min(pcrX,pcrY),ratio=compression_N/pcrMin;
    if(![compression_N,pcrX,pcrY,pcrMin,ratio].every(Number.isFinite)||pcrX<=0||pcrY<=0||pcrMin<=0||ratio<0){
     return {memberId:String(e.id),status:"missing",issues:["نتایج غربالگری اویلر از نظر عددی نامعتبر یا خارج از محدوده قابل نمایش است؛ مقادیر ورودی و واحدها را بررسی کنید"]};
@@ -67,7 +69,7 @@
   const elements=model&&Array.isArray(model.elements)?model.elements:[];
   const columns=elements.filter(e=>String(e.id||"").startsWith("ستون-"));
   const allElastic=members.length>0&&members.every(m=>{const s=m.section||{};return [s.A,s.W,s.Fy].every(validPositive)&&["x","y"].includes(s.bendingAxis)});
-  const kx=Number(input.Kx),ky=Number(input.Ky);
+  const kx=numeric(input.Kx),ky=numeric(input.Ky);
   const profiles=columns.map(e=>bank.find(p=>p.name===e.section?.profile)).filter(Boolean);
   const eulerReady=columns.length>0&&validPositive(kx)&&validPositive(ky)&&profiles.length===columns.length&&profiles.every(p=>[p.area,p.E,p.Ix,p.Iy].every(validPositive));
   const referencedProfiles=[...new Set(elements.map(e=>e.section?.profile).filter(Boolean))];
