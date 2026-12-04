@@ -18,6 +18,10 @@ ltb=api.assessLtbInputReadiness({model:ltbModel,sectionBank:[ltbProfile],memberR
 assert.equal(ltb.status,"missing","null restraint point is safely rejected");
 ltb=api.assessLtbInputReadiness({model:ltbModel,sectionBank:[ltbProfile],memberRestraints:{records:[{...ltbRecord,restraints:[{position_mm:"   ",type:"blank coordinate"}]}]}});
 assert.equal(ltb.status,"missing","whitespace-only restraint coordinate is safely rejected");
+ltb=api.assessLtbInputReadiness({model:ltbModel,sectionBank:[ltbProfile],memberRestraints:{records:[{...ltbRecord,restraints:[{position_mm:null,type:"null coordinate"}]}]}});
+assert.equal(ltb.status,"missing","null restraint coordinate must not coerce to zero");
+ltb=api.assessLtbInputReadiness({model:ltbModel,sectionBank:[ltbProfile],memberRestraints:{records:[{...ltbRecord,restraints:[{type:"undefined coordinate"}]}]}});
+assert.equal(ltb.status,"missing","undefined restraint coordinate is rejected");
 ltb=api.assessLtbInputReadiness({model:ltbModel,sectionBank:[ltbProfile],memberRestraints:{records:[ltbRecord, {...ltbRecord}]}});
 assert.equal(ltb.status,"missing","duplicate restraint records for one rafter are rejected");assert.match(ltb.rafters[0].issues.join(" "),/بیش از یک رکورد/);
 ltb=api.assessLtbInputReadiness({model:ltbModel,sectionBank:[ltbProfile],memberRestraints:{records:[ltbRecord]}});

@@ -26,7 +26,7 @@
     const dateText=String(record.date??""),dateMatch=/^(\d{4})-(\d{2})-(\d{2})$/.exec(dateText);
     const validDate=!!dateMatch&&Number.isFinite(Date.parse(dateText+"T00:00:00Z"))&&new Date(dateText+"T00:00:00Z").toISOString().slice(0,10)===dateText;
     if(!validDate)issues.push("تاریخ رکورد باید یک روز تقویمی معتبر به شکل YYYY-MM-DD باشد");
-    if(Array.isArray(record.restraints)&&length!==null&&record.restraints.some(p=>!p||typeof p!=="object"||Array.isArray(p)||(typeof p.position_mm==="string"&&p.position_mm.trim()==="")||!Number.isFinite(Number(p.position_mm))||Number(p.position_mm)<0||Number(p.position_mm)>length+1e-6))issues.push("مختصات یکی از مهارهای ثبت‌شده نامعتبر یا خارج از طول عضو است");
+    if(Array.isArray(record.restraints)&&length!==null&&record.restraints.some(p=>!p||typeof p!=="object"||Array.isArray(p)||p.position_mm===null||p.position_mm===undefined||(typeof p.position_mm==="string"&&p.position_mm.trim()==="")||!Number.isFinite(Number(p.position_mm))||Number(p.position_mm)<0||Number(p.position_mm)>length+1e-6))issues.push("مختصات یکی از مهارهای ثبت‌شده نامعتبر یا خارج از طول عضو است");
    }
    if(!length||!Number.isFinite(length)||length<=0)issues.push("طول هندسی عضو از گره‌های مدل قابل استخراج نیست");
    if(!profile)issues.push("مقطع عضو در بانک مقاطع پیدا نشد");
