@@ -41,4 +41,6 @@ audit=api.auditLtbUnbracedLengthConsistency({memberRecords:[{...record,lateralTo
 assert.equal(audit.results[0].status,"missing");
 audit=api.auditLtbUnbracedLengthConsistency({memberRecords:[{...record,lateralTorsionalUnbracedLength_mm:1500,restraints:[{...points[0],position_mm:null},points[1],points[2]]}],ltbRecords:[ltbBase]});
 assert.equal(audit.results[0].status,"missing","null effective restraint coordinate is rejected");
+audit=api.auditLtbUnbracedLengthConsistency({memberRecords:[{...record,lateralTorsionalUnbracedLength_mm:1500,restraints:[{...points[0],position_mm:"   "},points[1],points[2]]}],ltbRecords:[ltbBase]});
+assert.equal(audit.results[0].status,"missing","whitespace-only effective restraint coordinate is rejected");
 console.log("LTB unbraced-length consistency tests passed");
