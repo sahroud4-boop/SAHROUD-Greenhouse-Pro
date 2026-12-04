@@ -1,7 +1,8 @@
 /* Build independent linear frame load-case models from explicitly classified generated loads. */
 (function(root){
  "use strict";
- const numeric=value=>value===null||value===undefined||(typeof value==="string"&&!value.trim())?NaN:Number(value);\n function splitFrameLoadCases(model){
+ const numeric=value=>value===null||value===undefined||(typeof value==="string"&&!value.trim())?NaN:Number(value);
+ function splitFrameLoadCases(model){
   if(!model||!Array.isArray(model.nodes)||!Array.isArray(model.elements)||!Array.isArray(model.restraints)||!Array.isArray(model.elementLoads))return {ok:false,error:"مدل قاب کامل یا بارهای گسترده معتبر نیست."};
   if(Array.isArray(model.loads)&&model.loads.length)return {ok:false,error:"مدل دارای بارهای گره‌ای بدون برچسب حالت است؛ برای جلوگیری از طبقه‌بندی حدسی، ابتدا بارهای گره‌ای را در مدل‌های مستقل تعریف کنید."};
   const cases={G:[],S:[],Q:[],W:[]};
