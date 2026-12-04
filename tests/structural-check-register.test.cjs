@@ -81,4 +81,32 @@ assert.equal(r.checks.find(x=>x.id==="section-data").status,"missing");
 assert.equal(r.summary.notImplemented,9,"the current register contains nine explicitly absent design checks");
 r=api.assessStructuralChecks({analysis:{...a,equilibrium:{passed:false}},model:m,sectionBank:[p],Kx:1,Ky:1});assert.equal(r.checks.find(x=>x.id==="equilibrium").status,"review");
 r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[p],Kx:null,Ky:1});assert.equal(r.checks.find(x=>x.id==="euler").status,"missing");
+
+// Reject JavaScript values that only become numbers through coercion.
+for (const bad of [true,false,[],[1],{},null,"   "]) {
+  const badProfile={...ltbProfile,E:bad};
+  const check=api.assessLtbInputReadiness({model:ltbModel,sectionBank:[badProfile],memberRestraints:{records:[ltbRecord]}});
+  assert.equal(check.status,"missing","invalid profile properties must not coerce to numbers");
+}
+for (const bad of [true,false,[],[1],{},null,"   "]) {
+  const check=api.assessEulerDemandScreen({analysis:a,model:m,sectionBank:[{...p,Ix:bad}],Kx:1,Ky:1});
+  assert.equal(check.status,"missing","invalid section stiffness must not coerce to numbers");
+}
+for (const bad of [true,false,[],[1],{},null,"   "]) {
+  const check=api.assessEulerDemandScreen({analysis:a,model:m,sectionBank:[p],Kx:bad,Ky:1});
+  assert.equal(check.status,"missing","invalid effective length factors must not coerce to numbers");
+}
+for (const bad of [true,false,[],[1],{},null,"   "]) {
+  const badAnalysis={...a,members:[{...a.members[0],force_diagram_local:[{N_N:bad}]}]};
+  const check=api.assessEulerDemandScreen({analysis:badAnalysis,model:m,sectionBank:[p],Kx:1,Ky:1});
+  assert.equal(check.status,"missing","invalid axial force samples must not coerce to numbers");
+}
+for (const bad of [true,false,[],[1],{},null,"   "]) {
+  const check=api.assessLtbInputReadiness({model:ltbModel,sectionBank:[ltbProfile],memberRestraints:{records:[{...ltbRecord,lateralTorsionalUnbracedLength_mm:bad}]}});
+  assert.equal(check.status,"missing","invalid Lb values must not coerce to numbers");
+}
+const booleanNode={nodes:[{x:true,y:0},{x:0,y:3000}],elements:m.elements};
+assert.equal(api.assessEulerDemandScreen({analysis:a,model:booleanNode,sectionBank:[p],Kx:1,Ky:1}).status,"missing","boolean coordinates must not coerce to numbers");
+const booleanRestraint=api.assessLtbInputReadiness({model:ltbModel,sectionBank:[ltbProfile],memberRestraints:{records:[{...ltbRecord,restraints:[{position_mm:true}]}]}});
+assert.equal(booleanRestraint.status,"missing","boolean restraint coordinates must not coerce to numbers");
 console.log("Structural check register tests passed");
