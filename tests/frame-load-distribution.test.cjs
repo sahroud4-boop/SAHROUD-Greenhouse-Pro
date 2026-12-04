@@ -26,4 +26,12 @@ for(const bad of [
  {pressureKPa:1,tributaryWidthM:2,start:{x:"",y:0},end:{x:1,y:0},mode:"global-x"},
  {pressureKPa:1,tributaryWidthM:2,start:{x:0,y:0},end:{x:1,y:null},mode:"global-x"}
 ]) assert.equal(convert(bad),null);
-console.log("PASS: area pressure conversion, load projections, inward normal, suction, resultant, and blank/null numeric rejection");
+for (const badValue of [true,false,[],[1],{},null,"   "]) {
+ assert.equal(convert({pressureKPa:badValue,tributaryWidthM:2,start:{x:0,y:0},end:{x:1000,y:0},mode:"global-x"}),null,"invalid pressure rejected");
+ assert.equal(convert({pressureKPa:1,tributaryWidthM:badValue,start:{x:0,y:0},end:{x:1000,y:0},mode:"global-x"}),null,"invalid tributary width rejected");
+ assert.equal(convert({pressureKPa:1,tributaryWidthM:2,start:{x:badValue,y:0},end:{x:1000,y:0},mode:"global-x"}),null,"invalid node coordinate rejected");
+ assert.equal(convert({pressureKPa:1,tributaryWidthM:2,start:{x:0,y:0},end:{x:1000,y:badValue},mode:"global-x"}),null,"invalid node coordinate rejected");
+}
+const numericStrings=convert({pressureKPa:"1.5",tributaryWidthM:"2",start:{x:"0",y:"0"},end:{x:"1000",y:"0"},mode:"global-x"});
+assert.ok(numericStrings,"non-empty numeric strings remain supported");
+console.log("PASS: area pressure conversion, load projections, inward normal, suction, resultant, and strict numeric validation");
