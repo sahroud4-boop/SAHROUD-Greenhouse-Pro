@@ -23,6 +23,11 @@
   "cm":{dimension:"length",factor:.01,si:"m"},
   "m":{dimension:"length",factor:1,si:"m"}
  };
+ function strictNumber(value){
+  if(typeof value==="number")return Number.isFinite(value)?value:null;
+  if(typeof value!=="string"||!value.trim())return null;
+  const n=Number(value.trim());return Number.isFinite(n)?n:null;
+ }
  function normalize(unit){
   return String(unit??"").trim().replace(/²/g,"2").replace(/³/g,"3").replace(/·/g,"").replace(/\s+/g,"").replace(/\\/g,"/");
  }
@@ -31,12 +36,12 @@
   return entry?{unit:key,dimension:entry.dimension,factorToSI:entry.factor,siUnit:entry.si}:null;
  }
  function convert(value,from,to){
-  const n=Number(value),a=parse(from),b=parse(to);
-  if(!Number.isFinite(n)||!a||!b||a.dimension!==b.dimension) return null;
+  const n=strictNumber(value),a=parse(from),b=parse(to);
+  if(n===null||!a||!b||a.dimension!==b.dimension) return null;
   return n*a.factorToSI/b.factorToSI;
  }
  function validateLoadRecord(record,expectedDimension){
-  if(!record||!Number.isFinite(Number(record.value)))return {ok:false,reason:"مقدار بار عددی و متناهی نیست.",parsedUnit:null};
+  if(!record||strictNumber(record.value)===null)return {ok:false,reason:"مقدار بار باید عدد متناهی و غیرخالی باشد.",parsedUnit:null};
   const parsed=parse(record.unit);
   if(!parsed)return {ok:false,reason:"واحد ناشناخته است؛ آن را با نماد استاندارد ثبت کنید.",parsedUnit:null};
   if(expectedDimension&&parsed.dimension!==expectedDimension)return {ok:false,reason:"بعد فیزیکی واحد با نوع ورودی مورد انتظار سازگار نیست.",parsedUnit:parsed};
