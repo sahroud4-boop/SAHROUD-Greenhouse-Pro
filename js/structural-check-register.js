@@ -53,6 +53,9 @@
    if(issues.length)return {memberId:String(e.id),status:"missing",issues};
    const compression_N=Math.max(0,...member.force_diagram_local.map(p=>-Number(p.N_N)));
    const pcrX=Math.PI**2*Number(profile.E)*Number(profile.Ix)/(Kx*L)**2,pcrY=Math.PI**2*Number(profile.E)*Number(profile.Iy)/(Ky*L)**2,pcrMin=Math.min(pcrX,pcrY),ratio=compression_N/pcrMin;
+   if(![compression_N,pcrX,pcrY,pcrMin,ratio].every(Number.isFinite)||pcrX<=0||pcrY<=0||pcrMin<=0||ratio<0){
+    return {memberId:String(e.id),status:"missing",issues:["نتایج غربالگری اویلر از نظر عددی نامعتبر یا خارج از محدوده قابل نمایش است؛ مقادیر ورودی و واحدها را بررسی کنید"]};
+   }
    return {memberId:String(e.id),profile:profile.name,length_mm:L,compression_N,pcrX_N:pcrX,pcrY_N:pcrY,pcrMin_N:pcrMin,ratio,governingAxis:pcrX<=pcrY?"x":"y",status:"review",issues:["غربالگری بار محوری در برابر بار بحرانی اویلر؛ ظرفیت طراحی آیین‌نامه‌ای نیست و اثرات نقص، تسلیم، کمانش موضعی و مرتبه دوم را پوشش نمی‌دهد"]};
   });
   const missing=findings.filter(x=>x.status==="missing");
