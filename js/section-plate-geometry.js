@@ -1,10 +1,13 @@
 /* Geometric plate-element ratios only; deliberately no code classification or resistance. */
 (function(root){
  "use strict";
- const positive=v=>Number.isFinite(Number(v))&&Number(v)>0;
+ const numeric=v=>(typeof v==="number"&&Number.isFinite(v))||(typeof v==="string"&&v.trim()!==""&&Number.isFinite(Number(v)));
+ const positive=v=>numeric(v)&&Number(v)>0;
  function auditISectionPlateGeometry(profile){
   if(!profile||!["i","rhs","shs"].includes(profile.shape))return {status:"missing",profile:profile?.name||null,reason:"این غربالگری هندسه ایده‌آل مقاطع I، RHS و SHS را پشتیبانی می‌کند."};
-  const d=Number(profile.depth),bf=Number(profile.flangeWidth),tw=Number(profile.webThickness),tf=Number(profile.flangeThickness);
+  const raw=[profile.depth,profile.flangeWidth,profile.webThickness,profile.flangeThickness];
+  if(!raw.every(positive))return {status:"missing",profile:profile.name||null,reason:"ابعاد خارجی و ضخامت‌ها باید عدد واقعی مثبت یا رشته عددی معتبر باشند؛ ورودی غیرعددی پذیرفته نیست."};
+  const [d,bf,tw,tf]=raw.map(Number);
   if(![d,bf,tw,tf].every(positive)||2*tf>=d||(profile.shape==="i"?tw>=bf:2*tw>=bf))return {status:"missing",profile:profile.name||null,reason:"ابعاد خارجی و ضخامت‌های جان/دیواره باید مثبت و سازگار باشند؛ در مقطع I جان باید از عرض بال کوچک‌تر باشد و در مقاطع توخالی عرض تخت دیواره مثبت بماند."};
   if(profile.shape==="shs"&&Math.abs(d-bf)>1e-6)return {status:"missing",profile:profile.name||null,reason:"برای SHS، عمق و عرض خارجی باید برابر باشند؛ برای مقطع مستطیلی از RHS استفاده کنید."};
   if(profile.shape==="i"){
