@@ -10,6 +10,7 @@ r=api.validateMemberRestraints({records:[zeroPositionRecord]});assert.equal(r.ok
 r=api.validateMemberRestraints({records:[{...record,restraints:[{position_mm:-1,type:"مختصات منفی"}]}]});assert.equal(r.ok,false);
 r=api.validateMemberRestraints({records:[{...record,restraints:[{position_mm:null,type:"مختصات تهی"}]}]});assert.equal(r.ok,false,"null restraint coordinate is rejected");
 r=api.validateMemberRestraints({records:[{...record,restraints:[{position_mm:"",type:"مختصات خالی"}]}]});assert.equal(r.ok,false,"empty restraint coordinate is rejected");
+r=api.validateMemberRestraints({records:[{...record,restraints:[{position_mm:"   ",type:"مختصات فقط فاصله"}]}]});assert.equal(r.ok,false,"whitespace-only restraint coordinate is rejected");
 r=api.assessMemberRestraints({records:[record],memberIds:["R1","C1"]});assert.equal(r.summary.documented,1);assert.equal(r.summary.missing,1);assert.equal(r.summary.designApproval,false);
 r=api.validateMemberRestraints({records:[{...record,unbracedLengthX_mm:0}]});assert.equal(r.ok,false);
 r=api.validateMemberRestraints({records:[record,{...record}]});assert.equal(r.ok,false);
