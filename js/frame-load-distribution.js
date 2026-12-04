@@ -5,7 +5,7 @@
  */
 (function(root){
  "use strict";
- const numeric=value=>value===null||value===undefined||(typeof value==="string"&&!value.trim())?NaN:Number(value);
+ const numeric=value=>{if(typeof value==="number")return Number.isFinite(value)?value:NaN;if(typeof value==="string"&&value.trim()!==""){const n=Number(value);return Number.isFinite(n)?n:NaN;}return NaN;};
  function surfacePressureToMemberLoad(input){
   if(!input||!input.start||!input.end) return null;
   const pressure=numeric(input.pressureKPa),width=numeric(input.tributaryWidthM);
