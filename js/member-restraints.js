@@ -2,7 +2,8 @@
 (function(root){
  "use strict";
  const TYPES=["column","rafter","brace","longitudinal","other"];
- const positive=v=>Number.isFinite(Number(v))&&Number(v)>0;
+ const numeric=v=>(typeof v==="number"&&Number.isFinite(v))||(typeof v==="string"&&v.trim()!==""&&Number.isFinite(Number(v)));
+ const positive=v=>numeric(v)&&Number(v)>0;
  function validateMemberRestraints(input={}){
   const records=Array.isArray(input.records)?input.records:[];
   const errors=[],warnings=[],seen=new Set(),validated=[];
@@ -27,7 +28,7 @@
    if(r.restraints!==undefined&&!Array.isArray(r.restraints))errors.push(at+"restraints باید آرایه باشد");
    if(Array.isArray(r.restraints))r.restraints.forEach((p,j)=>{
     if(!p||typeof p!=="object"||Array.isArray(p)){errors.push(at+"محل مهار "+(j+1)+" باید شیء دارای مختصات و نوع باشد");return}
-    if(p.position_mm===null||p.position_mm===undefined||p.position_mm===""||(typeof p.position_mm==="string"&&p.position_mm.trim()==="")||!Number.isFinite(Number(p.position_mm))||Number(p.position_mm)<0)errors.push(at+"محل مهار "+(j+1)+" باید مختصات معتبر و نامنفی mm داشته باشد");
+    if(!numeric(p.position_mm)||Number(p.position_mm)<0)errors.push(at+"محل مهار "+(j+1)+" باید مختصات معتبر و نامنفی mm داشته باشد");
     if(!String(p.type||"").trim())errors.push(at+"نوع مهار "+(j+1)+" ثبت نشده است");
    });
    validated.push({...r,memberId:id});
@@ -60,7 +61,7 @@
    if(!positive(declared))issues.push("طول مهارنشده جانبی-پیچشی مستند نشده است");
    const points=(Array.isArray(r?.restraints)?r.restraints:[]).filter(p=>p?.effectiveForLtb===true);
    if(points.length<2)issues.push("حداقل دو نقطه انتهایی/میانی با اثر LTB صریح و مستند لازم است");
-   const positions=points.map(p=>p.position_mm===null||p.position_mm===undefined||p.position_mm===""||(typeof p.position_mm==="string"&&p.position_mm.trim()==="")?NaN:Number(p.position_mm));
+   const positions=points.map(p=>numeric(p.position_mm)?Number(p.position_mm):NaN);
    if(positions.some(x=>!Number.isFinite(x)||x<0||!positive(length)||x>length+tolerance))issues.push("مختصات یکی از نقاط مهار LTB خارج از طول عضو یا نامعتبر است");
    if(points.some(p=>!String(p.source||"").trim()))issues.push("منبع هر نقطه مؤثر بر LTB باید ثبت شود");
    const sorted=[...positions].sort((a,b)=>a-b);
