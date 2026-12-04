@@ -27,7 +27,7 @@
    if(r.restraints!==undefined&&!Array.isArray(r.restraints))errors.push(at+"restraints باید آرایه باشد");
    if(Array.isArray(r.restraints))r.restraints.forEach((p,j)=>{
     if(!p||typeof p!=="object"||Array.isArray(p)){errors.push(at+"محل مهار "+(j+1)+" باید شیء دارای مختصات و نوع باشد");return}
-    if(p.position_mm===null||p.position_mm===undefined||p.position_mm===""||!Number.isFinite(Number(p.position_mm))||Number(p.position_mm)<0)errors.push(at+"محل مهار "+(j+1)+" باید مختصات معتبر و نامنفی mm داشته باشد");
+    if(p.position_mm===null||p.position_mm===undefined||p.position_mm===""||(typeof p.position_mm==="string"&&p.position_mm.trim()==="")||!Number.isFinite(Number(p.position_mm))||Number(p.position_mm)<0)errors.push(at+"محل مهار "+(j+1)+" باید مختصات معتبر و نامنفی mm داشته باشد");
     if(!String(p.type||"").trim())errors.push(at+"نوع مهار "+(j+1)+" ثبت نشده است");
    });
    validated.push({...r,memberId:id});
