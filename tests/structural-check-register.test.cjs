@@ -7,6 +7,9 @@ assert.equal(r.summary.designApproval,false);assert.equal(r.checks.find(x=>x.id=
 const rafter={id:"رفتر چپ دهانه 1",i:0,j:1,section:{profile:"RAF-1"}};
 const ltbModel={nodes:[{x:0,y:0},{x:3000,y:1000}],elements:[rafter]};
 const ltbProfile={name:"RAF-1",area:1200,E:200000,Ix:8e6,Iy:2e6,Fy:240,Wx:90000,Wy:45000,J:2.4e5,Cw:8.2e10,source:"Manufacturer datasheet PDF",sourceUrl:"https://manufacturer.example/raf.pdf",sourceDate:"2025-03-15",standard:"EN 10210-2",grade:"S235"};
+const blankCoordinateModel={nodes:[{x:"   ",y:0},{x:3000,y:1000}],elements:[rafter]};
+ltb=api.assessLtbInputReadiness({model:blankCoordinateModel,sectionBank:[ltbProfile],memberRestraints:{records:[ltbRecord]}});
+assert.equal(ltb.status,"missing","whitespace-only model node coordinates must not coerce to zero");assert.match(ltb.rafters[0].issues.join(" "),/طول هندسی عضو/);
 const ltbRecord={memberId:rafter.id,memberType:"rafter",unbracedLengthX_mm:1500,unbracedLengthY_mm:1500,lateralTorsionalUnbracedLength_mm:1500,lateralRestraint:"مهار جانبی مستند",torsionalRestraint:"مهار پیچشی مستند",endCondition:"شرایط انتهایی طبق نقشه",source:"نقشه S-04",date:"2026-12-01",restraints:[{position_mm:1500,type:"مهار جانبی-پیچشی طبق نقشه"}]};
 let ltb=api.assessLtbInputReadiness({model:ltbModel,sectionBank:[ltbProfile],memberRestraints:{records:[{...ltbRecord,restraints:[{position_mm:0,type:"end restraint"}]}]}});
 assert.equal(ltb.status,"review","zero coordinate at member end is valid");
