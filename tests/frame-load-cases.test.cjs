@@ -15,6 +15,7 @@ assert.equal(splitFrameLoadCases({...model,loads:[{node:1,fy:-1}]}).ok,false);
 assert.equal(splitFrameLoadCases({...model,elementLoads:[{element:0,qx:1,qy:0}]}).ok,false);
 assert.equal(splitFrameLoadCases({...model,elementLoads:[{element:5,loadAudit:{components:[{caseKey:"G",qx:0,qy:-1}]}}]}).ok,false);
 assert.equal(splitFrameLoadCases({...model,elementLoads:[{element:0,loadAudit:{components:[{caseKey:"X",qx:0,qy:-1}]}}]}).ok,false);
-assert.equal(splitFrameLoadCases({...model,elementLoads:[{element:0,loadAudit:{components:[{caseKey:"G",qx:NaN,qy:-1}]}}]}).ok,false);\nassert.equal(splitFrameLoadCases({...model,elementLoads:[{element:0,loadAudit:{components:[{caseKey:"G",qx:"",qy:-1}]}}]}).ok,false);\nassert.equal(splitFrameLoadCases({...model,elementLoads:[{element:0,loadAudit:{components:[{caseKey:"G",qx:null,qy:-1}]}}]}).ok,false);
+assert.equal(splitFrameLoadCases({...model,elementLoads:[{element:0,loadAudit:{components:[{caseKey:"G",qx:NaN,qy:-1}]}}]}).ok,false);
+assert.equal(splitFrameLoadCases({...model,elementLoads:[{element:0,loadAudit:{components:[{caseKey:"G",qx:"",qy:-1}]}}]}).ok,false);\nassert.equal(splitFrameLoadCases({...model,elementLoads:[{element:0,loadAudit:{components:[{caseKey:"G",qx:null,qy:-1}]}}]}).ok,false);
 assert.equal(splitFrameLoadCases({...model,elementLoads:[]}).ok,false);
 console.log("PASS: explicit independent frame load cases, preservation of topology, and rejection of unclassified or invalid loads");
