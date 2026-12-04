@@ -47,7 +47,7 @@
   const findings=columns.map(e=>{
    const member=members.find(m=>String(m.id)===String(e.id)),profile=bank.find(p=>p.name===e.section?.profile),ni=nodes[e.i],nj=nodes[e.j];
    const L=ni&&nj&&[ni.x,ni.y,nj.x,nj.y].every(v=>Number.isFinite(Number(v)))?Math.hypot(Number(nj.x)-Number(ni.x),Number(nj.y)-Number(ni.y)):null,issues=[];
-   if(!member||!Array.isArray(member.force_diagram_local)||!member.force_diagram_local.length||member.force_diagram_local.some(p=>!Number.isFinite(Number(p.N_N))))issues.push("نمودار نیروی محوری عضو تحلیل‌شده در دسترس نیست");
+   if(!member||!Array.isArray(member.force_diagram_local)||!member.force_diagram_local.length||member.force_diagram_local.some(p=>!p||typeof p!=="object"||p.N_N===null||p.N_N===undefined||(typeof p.N_N==="string"&&p.N_N.trim()==="")||!Number.isFinite(Number(p.N_N))))issues.push("نمودار نیروی محوری عضو تحلیل‌شده در دسترس نیست");
    if(!profile||![profile.area,profile.E,profile.Ix,profile.Iy].every(validPositive))issues.push("A، E، Ix و Iy معتبر از بانک مقاطع لازم است");
    if(!validPositive(L))issues.push("طول هندسی ستون نامعتبر است");
    if(issues.length)return {memberId:String(e.id),status:"missing",issues};
