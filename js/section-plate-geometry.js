@@ -12,6 +12,8 @@
   if(profile.shape==="shs"&&Math.abs(d-bf)>1e-6)return {status:"missing",profile:profile.name||null,reason:"برای SHS، عمق و عرض خارجی باید برابر باشند؛ برای مقطع مستطیلی از RHS استفاده کنید."};
   if(profile.shape==="i"){
    const flangeOutstand=(bf-tw)/2,webClear=d-2*tf;
+   const ratios=[flangeOutstand/tf,webClear/tw];
+   if(![flangeOutstand,webClear,...ratios].every(Number.isFinite))return {status:"missing",profile:profile.name||null,reason:"نسبت‌های هندسی به‌دلیل سرریز یا نامعتبر بودن محاسبات عددی قابل گزارش نیستند."};
    return {status:"review",profile:profile.name||null,geometry:"idealized-symmetric-I",units:"mm",
     flangeOutstand_mm:flangeOutstand,webClearHeight_mm:webClear,flangeThickness_mm:tf,webThickness_mm:tw,
     flangeOutstandToThickness:flangeOutstand/tf,webClearHeightToThickness:webClear/tw,
@@ -19,6 +21,8 @@
     limitation:"فقط نسبت‌های هندسی محاسبه می‌شوند؛ طبقه‌بندی مقطع، حد مجاز، مقاومت یا تأیید آیین‌نامه‌ای محاسبه نمی‌شود."};
   }
   const flatWidth=bf-2*tw,flatHeight=d-2*tf;
+  const ratios=[flatWidth/tf,flatHeight/tw];
+  if(![flatWidth,flatHeight,...ratios].every(Number.isFinite))return {status:"missing",profile:profile.name||null,reason:"نسبت‌های هندسی به‌دلیل سرریز یا نامعتبر بودن محاسبات عددی قابل گزارش نیستند."};
   return {status:"review",profile:profile.name||null,geometry:profile.shape==="shs"?"idealized-square-hollow":"idealized-rectangular-hollow",units:"mm",
    flatWidth_mm:flatWidth,flatHeight_mm:flatHeight,topBottomWallThickness_mm:tf,sideWallThickness_mm:tw,
    flatWidthToThickness:flatWidth/tf,flatHeightToThickness:flatHeight/tw,
