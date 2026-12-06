@@ -101,3 +101,6 @@
  }
  root.SAHROUDMemberRestraints={validateMemberRestraints,assessMemberRestraints,auditLtbUnbracedLengthConsistency,TYPES,selfTest};
 })(typeof globalThis!=="undefined"?globalThis:window);
+
+/* Load the optional interactive LTB evidence audit UI after this API is registered. */
+(function(){const s=document.createElement('script');s.src='js/ltb-restraint-audit-panel.js';s.defer=true;document.head.appendChild(s);})();
