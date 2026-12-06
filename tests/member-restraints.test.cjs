@@ -49,3 +49,11 @@ audit=api.auditLtbUnbracedLengthConsistency({memberRecords:[{...record,lateralTo
 assert.equal(audit.results[0].status,"missing","whitespace-only effective restraint coordinate is rejected");
 audit=api.auditLtbUnbracedLengthConsistency({memberRecords:[{...record,lateralTorsionalUnbracedLength_mm:1500,restraints:[{...points[0],position_mm:false},points[1],points[2]]}],ltbRecords:[ltbBase]}); assert.equal(audit.results[0].status,"missing","boolean LTB restraint coordinate is rejected");
 console.log("LTB unbraced-length consistency tests passed");
+
+const panelSource=fs.readFileSync(path.join(__dirname,"..","js","ltb-restraint-audit-panel.js"),"utf8");
+const moduleSource=fs.readFileSync(path.join(__dirname,"..","js","member-restraints.js"),"utf8");
+assert.match(panelSource,/auditLtbUnbracedLengthConsistency/,"interactive panel calls the existing audit API");
+assert.match(panelSource,/querySelector\("#structure"\)/,"panel mounts into the structure page");
+assert.match(panelSource,/نمونه آزمایشی/,"the loaded sample is clearly labeled as non-design demo data");
+assert.match(moduleSource,/ltb-restraint-audit-panel\.js/,"member restraint module loads the UI panel");
+console.log("LTB audit panel integration contract tests passed");
