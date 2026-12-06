@@ -52,6 +52,7 @@ jobs:
         run: |
           node --check js/structural-check-register.js
           node --check js/member-restraints.js
+          node --check js/ltb-restraint-audit-panel.js
           node --check js/ltb-input-register.js
           node --check js/section-plate-geometry.js
 
