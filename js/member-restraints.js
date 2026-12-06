@@ -45,7 +45,9 @@
 
  function auditLtbUnbracedLengthConsistency(input={}){
   const memberRecords=Array.isArray(input.memberRecords)?input.memberRecords:[],ltbRecords=Array.isArray(input.ltbRecords)?input.ltbRecords:[];
-  const tolerance=positive(input.tolerance_mm)?Number(input.tolerance_mm):1;
+  const toleranceRaw=input.tolerance_mm===undefined||input.tolerance_mm===null||input.tolerance_mm===""?1:(numeric(input.tolerance_mm)?Number(input.tolerance_mm):null);
+  if(toleranceRaw===null||toleranceRaw<=0||toleranceRaw>10)return {ok:false,results:[],summary:{members:memberRecords.length,consistent:0,missing:memberRecords.length,mismatch:0,designApproval:false},detail:"تلرانس ممیزی باید عدد مثبت و حداکثر ۱۰ mm باشد؛ تلرانس نامعتبر یا بیش از حد بزرگ، ممیزی را متوقف می‌کند."};
+  const tolerance=toleranceRaw;
   if(memberRecords.length===0)return {ok:false,results:[],summary:{members:0,consistent:0,missing:0,mismatch:0,designApproval:false},detail:"دفتر ممیزی فاقد رکورد عضو است؛ نتیجه خالی به‌معنای سازگاری یا تأیید نیست."};
   const byId=new Map(),duplicateIds=new Set(),memberIds=new Set(),duplicateMemberIds=new Set();
   memberRecords.forEach(r=>{const key=String(r?.memberId||"");if(memberIds.has(key))duplicateMemberIds.add(key);else memberIds.add(key)});
