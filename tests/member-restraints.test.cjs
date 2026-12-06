@@ -26,6 +26,8 @@ console.log("Member restraint register tests passed");
 
 let audit=api.auditLtbUnbracedLengthConsistency({memberRecords:[],ltbRecords:[]});
 assert.equal(audit.ok,false,"empty audit must not pass vacuously");assert.equal(audit.summary.designApproval,false);
+audit=api.auditLtbUnbracedLengthConsistency({memberRecords:[{...record,lateralTorsionalUnbracedLength_mm:1500,restraints:points}],ltbRecords:[ltbBase],tolerance_mm:100000});assert.equal(audit.ok,false,"excessive audit tolerance must be rejected");assert.match(audit.detail,/حداکثر ۱۰ mm/);
+audit=api.auditLtbUnbracedLengthConsistency({memberRecords:[{...record,lateralTorsionalUnbracedLength_mm:1500,restraints:points}],ltbRecords:[ltbBase],tolerance_mm:" "});assert.equal(audit.ok,false,"blank audit tolerance must be rejected");
 const ltbBase={memberId:"R1",memberLength_mm:3000};
 const points=[{position_mm:0,type:"اتصال انتهایی",effectiveForLtb:true,source:"جزئیات A"},{position_mm:1500,type:"مهار میانی",effectiveForLtb:true,source:"جزئیات B"},{position_mm:3000,type:"اتصال انتهایی",effectiveForLtb:true,source:"جزئیات C"}];
 audit=api.auditLtbUnbracedLengthConsistency({memberRecords:[{...record,lateralTorsionalUnbracedLength_mm:1500,restraints:points}],ltbRecords:[ltbBase]});
