@@ -15,6 +15,7 @@
     <div><label>دفتر اعضا و نقاط مهار (JSON)</label><textarea id="ltbAuditMemberJson" rows="14" dir="ltr" style="text-align:left;font-family:monospace" spellcheck="false"></textarea></div>
     <div><label>طول هندسی عضوها در دفتر LTB (JSON)</label><textarea id="ltbAuditGeometryJson" rows="14" dir="ltr" style="text-align:left;font-family:monospace" spellcheck="false"></textarea></div>
    </div>
+   <div class="toolbar" style="margin:8px 0"><button type="button" class="btn-soft" id="ltbAuditExtractFrame">برداشت طول رفترها از تحلیل قاب</button></div>
    <div class="g2">
     <div><label>تلرانس ممیزی (mm، حداکثر ۱۰)</label><input id="ltbAuditTolerance" type="number" min="0.001" max="10" step="0.1" value="1"></div>
     <div class="toolbar" style="align-self:end"><button type="button" id="ltbAuditRun">اجرای ممیزی</button><button type="button" class="btn-soft" id="ltbAuditSample">بارگذاری نمونه آزمایشی</button><button type="button" class="btn-soft" id="ltbAuditClear">پاک‌کردن ورودی‌ها</button></div>
@@ -37,6 +38,17 @@
    }catch(e){output.innerHTML="";status.textContent="خطا در ورودی یا ممیزی: "+e.message;status.className="status error";}
   }
   function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+  panel.querySelector("#ltbAuditExtractFrame").addEventListener("click",()=>{
+   try{
+    const bridge=window.SAHROUDGetFrameAnalysisSnapshot;
+    if(typeof bridge!=="function")throw new Error("رابط برداشت خروجی تحلیل قاب در برنامه موجود نیست.");
+    const snapshot=bridge(),elements=Array.isArray(snapshot.model?.elements)?snapshot.model.elements:[],members=Array.isArray(snapshot.analysis?.members)?snapshot.analysis.members:[];
+    const rafters=elements.filter(e=>String(e.id||"").startsWith("رفتر "));
+    const rows=rafters.map(e=>{const member=members.find(m=>String(m.id)===String(e.id));if(!member||!(Number(member.length_mm)>0))throw new Error("طول تحلیل‌شده برای عضو "+e.id+" یافت نشد.");return {memberId:String(e.id),memberLength_mm:Number(member.length_mm),source:"طول از مدل و تحلیل قاب؛ نقاط و اثر مهار LTB تعیین نشده‌اند"};});
+    if(!rows.length)throw new Error("عضو رفتر با پیشوند «رفتر » در مدل تحلیل‌شده شناسایی نشد.");
+    geometryBox.value=JSON.stringify(rows,null,2);output.innerHTML="";status.textContent="طول تحلیل‌شده "+rows.length+" رفتر برداشت شد. نقاط مهار، Lb و اثربخشی LTB همچنان باید جداگانه با مستندات واقعی تکمیل شوند.";
+   }catch(e){status.textContent="برداشت ناموفق: "+e.message;status.className="status error";}
+  });
   panel.querySelector("#ltbAuditRun").addEventListener("click",run);
   panel.querySelector("#ltbAuditSample").addEventListener("click",loadSample);
   panel.querySelector("#ltbAuditClear").addEventListener("click",()=>{memberBox.value="";geometryBox.value="";output.innerHTML="";status.textContent="ورودی‌ها پاک شدند.";});
