@@ -3018,6 +3018,13 @@ function exportFrameCombinations(){
 <script src="js/dripline-zone.js"></script>
 <script src="js/pump-selection.js"></script>
 <script src="js/pump-npsh.js"></script>
+/* Expose a read-only snapshot of current, unmodified frame analysis for downstream evidence registers. */
+window.SAHROUDGetFrameAnalysisSnapshot=function(){
+ if(!frameAnalysisLast||!frameAnalysisLast.model||!frameAnalysisLast.output)throw new Error("ابتدا مدل قاب گلخانه را تولید و تحلیل کنید.");
+ const current=JSON.parse($("frameModel").value||"{}");
+ if(JSON.stringify(current)!==JSON.stringify(frameAnalysisLast.model))throw new Error("مدل پس از تحلیل تغییر کرده است؛ تحلیل قاب را دوباره اجرا کنید.");
+ return {model:frameAnalysisLast.model,analysis:frameAnalysisLast.output};
+};
 <script src="js/greenhouse-3d.js"></script>
 <script src="js/structural-units.js"></script>
 <script src="js/frame-load-distribution.js"></script>
