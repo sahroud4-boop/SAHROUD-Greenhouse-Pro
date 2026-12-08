@@ -56,4 +56,9 @@ assert.match(panelSource,/auditLtbUnbracedLengthConsistency/,"interactive panel 
 assert.match(panelSource,/querySelector\("#structure"\)/,"panel mounts into the structure page");
 assert.match(panelSource,/نمونه آزمایشی/,"the loaded sample is clearly labeled as non-design demo data");
 assert.match(moduleSource,/ltb-restraint-audit-panel\.js/,"member restraint module loads the UI panel");
+assert.match(panelSource,/ltbAuditExtractFrame/,"panel exposes frame-analysis extraction control");
+assert.match(panelSource,/SAHROUDGetFrameAnalysisSnapshot/,"panel consumes frame-analysis snapshot bridge");
+assert.match(panelSource,/memberLength_mm:Number\(member\.length_mm\)/,"panel extracts member length without inventing restraints");
+assert.match(fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8"),/window\.SAHROUDGetFrameAnalysisSnapshot=function/,"app exposes guarded current-analysis snapshot");
+
 console.log("LTB audit panel integration contract tests passed");
