@@ -46,3 +46,16 @@ assert.equal(api.assessLtbDesignInputs({model:booleanNodeModel,ltbInputs:{record
 const numericStringRecord={...record,memberLength_mm:String(record.memberLength_mm),cb:{...record.cb,value:"1.15"}};
 assert.equal(api.validateLtbDesignInputs({records:[numericStringRecord]}).ok,true,"non-empty numeric strings remain supported");
 console.log("LTB input register tests passed");
+
+const twoRafterModel={nodes:[{x:0,y:0},{x:3000,y:1000},{x:6000,y:2000}],elements:[
+ {id:record.memberId,i:0,j:1},{id:"رفتر راست دهانه 1",i:1,j:2}
+]};
+const isolated=api.assessLtbDesignInputs({model:twoRafterModel,ltbInputs:{records:[record]}});
+assert.equal(isolated.rafters[0].status,"review","complete rafter evidence remains independently reviewable");
+assert.equal(isolated.rafters[1].status,"missing","missing evidence is isolated to its own rafter");
+assert.equal(isolated.status,"missing","overall audit remains incomplete when one rafter is missing");
+const orphan=api.assessLtbDesignInputs({model,ltbInputs:{records:[record,{...record,memberId:"رفتر حذف‌شده"}]}});
+assert.deepEqual(Array.from(orphan.orphanRecords),["رفتر حذف‌شده"],"orphan LTB records are explicitly surfaced");
+assert.equal(orphan.status,"missing","orphan evidence blocks a complete audit");
+const duplicateAudit=api.assessLtbDesignInputs({model,ltbInputs:{records:[record,{...record}]}});
+assert.ok(duplicateAudit.rafters[0].issues.some(x=>x.includes("بیش از یک رکورد")),"duplicate evidence is attached to the affected member");
