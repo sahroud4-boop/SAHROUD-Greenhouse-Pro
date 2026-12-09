@@ -68,3 +68,15 @@ assert.match(ltbPanelSource,/ltbAuditDraftMoment/,"panel exposes analyzed moment
 assert.match(ltbPanelSource,/buildLtbMomentDiagramDraft/,"panel calls the structured LTB draft builder");
 assert.match(ltbPanelSource,/designBox\.value=JSON\.stringify\(\{records:draft\.records\}/,"panel writes drafted LTB records without replacing them with inferred restraint data");
 assert.match(ltbPanelSource,/existingInputs:existing/,"panel preserves existing engineer-entered LTB evidence");
+
+const ltbContext={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,"..","js","ltb-input-register.js"),"utf8"),ltbContext);
+const ltbApi=ltbContext.SAHROUDLtbInputRegister;assert.ok(ltbApi,"LTB input register API loads");
+const ltbSelf=ltbApi.selfTest();assert.equal(ltbSelf.passed,true,"LTB design-input self tests pass");
+const incompleteAssessment=ltbApi.assessLtbDesignInputs({model:{elements:[{id:"رفتر 1",i:0,j:1}],nodes:[{x:0,y:0},{x:5000,y:0}]},ltbInputs:{records:[]}});
+assert.equal(incompleteAssessment.status,"missing","missing LTB evidence is never reported as complete");
+assert.equal(incompleteAssessment.rafters[0].status,"missing");
+assert.equal(incompleteAssessment.validation.ok,true,"empty schema has no field errors but missing rafter evidence remains a separate finding");
+assert.match(panel,/ltbAuditValidateDesign/,"panel exposes the design-input evidence audit control");
+assert.match(panel,/assessLtbDesignInputs/,"panel runs the LTB evidence assessment against the current frame model");
+assert.match(panel,/ظرفیت LTB/,"panel explicitly disclaims resistance/design approval");
+console.log("LTB design-input assessment UI contract tests passed");
