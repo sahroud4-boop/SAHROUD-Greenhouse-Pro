@@ -48,11 +48,31 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
 .long-truss-info{font-size:11px;color:var(--muted);margin:7px 0 0;line-height:1.8}
 @media(max-width:650px){.long-truss-visual{height:300px}.long-truss-tools button{padding:7px;font-size:10px}}
 
+
+/* Permanent @iran flag mark */
+.iran-flag-widget{display:flex;align-items:center;gap:8px;flex:0 0 auto;padding:5px 9px;border:1px solid rgba(255,255,255,.28);border-radius:11px;background:rgba(255,255,255,.09);color:#fff}
+.iran-flag-widget svg{display:block;width:76px;height:44px;overflow:visible;filter:drop-shadow(0 3px 4px rgba(0,0,0,.24));transform-origin:left center;animation:iranFlagWave 2.8s ease-in-out infinite}
+.iran-flag-widget .iran-flag-label{font-size:10px;font-weight:700;white-space:nowrap;letter-spacing:.2px}
+.iran-flag-cloth{transform-origin:8px 8px;animation:iranClothWave 2.8s ease-in-out infinite}
+@keyframes iranFlagWave{0%,100%{transform:perspective(120px) rotateY(-5deg) skewY(0deg)}50%{transform:perspective(120px) rotateY(9deg) skewY(-2deg)}}
+@keyframes iranClothWave{0%,100%{transform:skewY(0deg) scaleX(1)}25%{transform:skewY(2deg) scaleX(.97)}50%{transform:skewY(-1.5deg) scaleX(.94)}75%{transform:skewY(1deg) scaleX(.98)}}
+@media(max-width:650px){.iran-flag-widget{padding:3px 5px;gap:4px}.iran-flag-widget svg{width:53px;height:31px}.iran-flag-widget .iran-flag-label{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.iran-flag-widget svg,.iran-flag-cloth{animation:none}}
 </style>
 </head>
 <body>
 <header>
  <div class="brand"><div class="logo">S</div><div><h1>SAHROUD Greenhouse Pro</h1><p>سامانه مقدماتی طراحی هندسی، متره، هیدروپونیک و گزارش مهندسی · نسخه یکپارچه 3.74.0</p></div></div>
+ <div class="iran-flag-widget" title="پرچم جمهوری اسلامی ایران در حال اهتزاز" aria-label="پرچم جمهوری اسلامی ایران در حال اهتزاز">
+<svg viewBox="0 0 96 58" role="img" aria-label="پرچم سه‌رنگ ایران">
+<defs><clipPath id="iranFlagClip"><path d="M7 8 Q27 3 47 8 T89 8 L89 49 Q69 54 48 49 T7 49Z"/></clipPath></defs>
+<path d="M5 5 L5 53" stroke="#f4ead1" stroke-width="2.5" stroke-linecap="round"/>
+<g class="iran-flag-cloth" clip-path="url(#iranFlagClip)">
+<path d="M7 7 H91 V23 H7Z" fill="#239b56"/><path d="M7 23 H91 V39 H7Z" fill="#fff"/><path d="M7 39 H91 V55 H7Z" fill="#da292f"/>
+<g fill="#fff" opacity=".92" font-size="4.3" font-family="Tahoma" font-weight="bold"><text x="12" y="12">الله اکبر</text><text x="49" y="12">الله اکبر</text></g>
+<g fill="#239b56" opacity=".95" font-size="4.3" font-family="Tahoma" font-weight="bold"><text x="12" y="46">الله اکبر</text><text x="49" y="46">الله اکبر</text></g>
+<path d="M48 25 l-4 3 2 0 -2 4 4 -2 4 2 -2 -4 2 0z M48 24 v12 M43 29 h10" fill="none" stroke="#da292f" stroke-width="1.6" stroke-linejoin="round"/>
+</g></svg><span class="iran-flag-label">@iran</span></div>
  <div class="top-actions">
   <button class="btn-light" onclick="saveProject()">ذخیره پروژه</button>
   <button class="btn-light" onclick="exportBackup()">پشتیبان JSON</button>
