@@ -62,3 +62,9 @@ assert.match(panelSource,/memberLength_mm:Number\(member\.length_mm\)/,"panel ex
 assert.match(fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8"),/window\.SAHROUDGetFrameAnalysisSnapshot=function/,"app exposes guarded current-analysis snapshot");
 
 console.log("LTB audit panel integration contract tests passed");
+
+const ltbPanelSource=fs.readFileSync(path.join(__dirname,"..","js","ltb-restraint-audit-panel.js"),"utf8");
+assert.match(ltbPanelSource,/ltbAuditDraftMoment/,"panel exposes analyzed moment-diagram draft action");
+assert.match(ltbPanelSource,/buildLtbMomentDiagramDraft/,"panel calls the structured LTB draft builder");
+assert.match(ltbPanelSource,/designBox\.value=JSON\.stringify\(\{records:draft\.records\}/,"panel writes drafted LTB records without replacing them with inferred restraint data");
+assert.match(ltbPanelSource,/existingInputs:existing/,"panel preserves existing engineer-entered LTB evidence");

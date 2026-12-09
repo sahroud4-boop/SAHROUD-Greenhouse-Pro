@@ -16,6 +16,8 @@
     <div><label>طول هندسی عضوها در دفتر LTB (JSON)</label><textarea id="ltbAuditGeometryJson" rows="14" dir="ltr" style="text-align:left;font-family:monospace" spellcheck="false"></textarea></div>
    </div>
    <div class="toolbar" style="margin:8px 0"><button type="button" class="btn-soft" id="ltbAuditExtractFrame">برداشت طول رفترها از تحلیل قاب</button></div>
+   <div style="margin-top:10px"><label>دفتر ورودی LTB و نمودار لنگر تحلیل‌شده (JSON)</label><textarea id="ltbAuditDesignJson" rows="14" dir="ltr" style="width:100%;text-align:left;font-family:monospace" spellcheck="false"></textarea></div>
+   <div class="toolbar" style="margin:8px 0"><button type="button" class="btn-soft" id="ltbAuditDraftMoment">ساخت پیش‌نویس نمودار لنگر از تحلیل قاب</button></div>
    <div class="g2">
     <div><label>تلرانس ممیزی (mm، حداکثر ۱۰)</label><input id="ltbAuditTolerance" type="number" min="0.001" max="10" step="0.1" value="1"></div>
     <div class="toolbar" style="align-self:end"><button type="button" id="ltbAuditRun">اجرای ممیزی</button><button type="button" class="btn-soft" id="ltbAuditSample">بارگذاری نمونه آزمایشی</button><button type="button" class="btn-soft" id="ltbAuditClear">پاک‌کردن ورودی‌ها</button></div>
@@ -23,7 +25,7 @@
    <div id="ltbAuditOutput"></div><div class="status" id="ltbAuditStatus" aria-live="polite"></div>
    <div class="notice">وضعیت «سازگار/بازبینی» صرفاً تطبیق طول ثبت‌شده با بیشترین فاصله نقاطی است که صریحاً اثر LTB آن‌ها علامت خورده و منبع دارند. این نتیجه ظرفیت مهار، مقاومت LTB، اتصال یا تأیید طراحی را اثبات نمی‌کند.</div>`;
   target.appendChild(panel);
-  const memberBox=panel.querySelector("#ltbAuditMemberJson"),geometryBox=panel.querySelector("#ltbAuditGeometryJson"),output=panel.querySelector("#ltbAuditOutput"),status=panel.querySelector("#ltbAuditStatus");
+  const memberBox=panel.querySelector("#ltbAuditMemberJson"),geometryBox=panel.querySelector("#ltbAuditGeometryJson"),designBox=panel.querySelector("#ltbAuditDesignJson"),output=panel.querySelector("#ltbAuditOutput"),status=panel.querySelector("#ltbAuditStatus");
   const sampleMember=[{memberId:"DEMO-R1",memberType:"rafter",unbracedLengthX_mm:1000,unbracedLengthY_mm:1000,lateralTorsionalUnbracedLength_mm:500,lateralRestraint:"نمونه آزمایشی - نیازمند مدرک واقعی",torsionalRestraint:"نمونه آزمایشی - نیازمند مدرک واقعی",endCondition:"شرایط انتهایی نمونه",source:"داده آزمایشی، نه نقشه اجرایی",date:"2026-12-06",restraints:[{position_mm:0,type:"نقطه انتهایی نمونه",effectiveForLtb:true,source:"نمونه آزمایشی"},{position_mm:500,type:"نقطه میانی نمونه",effectiveForLtb:true,source:"نمونه آزمایشی"},{position_mm:1000,type:"نقطه انتهایی نمونه",effectiveForLtb:true,source:"نمونه آزمایشی"}]}];
   const sampleGeometry=[{memberId:"DEMO-R1",memberLength_mm:1000}];
   function loadSample(){memberBox.value=JSON.stringify(sampleMember,null,2);geometryBox.value=JSON.stringify(sampleGeometry,null,2);output.innerHTML="";status.textContent="نمونه آموزشی بارگذاری شد؛ این مقادیر را برای ممیزی واقعی با داده مستند جایگزین کنید.";}
@@ -49,9 +51,25 @@
     geometryBox.value=JSON.stringify(rows,null,2);output.innerHTML="";status.textContent="طول تحلیل‌شده "+rows.length+" رفتر برداشت شد. نقاط مهار، Lb و اثربخشی LTB همچنان باید جداگانه با مستندات واقعی تکمیل شوند.";
    }catch(e){status.textContent="برداشت ناموفق: "+e.message;status.className="status error";}
   });
+  panel.querySelector("#ltbAuditDraftMoment").addEventListener("click",()=>{
+   try{
+    const bridge=window.SAHROUDGetFrameAnalysisSnapshot,api=window.SAHROUDLtbInputRegister;
+    if(typeof bridge!=="function")throw new Error("رابط برداشت خروجی تحلیل قاب در برنامه موجود نیست.");
+    if(!api||typeof api.buildLtbMomentDiagramDraft!=="function")throw new Error("ماژول پیش‌نویس ورودی LTB بارگذاری نشده است.");
+    const snapshot=bridge(),raw=designBox.value.trim(),existing=raw?JSON.parse(raw):{records:[]};
+    if(!existing||!Array.isArray(existing.records))throw new Error("دفتر ورودی LTB باید شیء دارای آرایه records باشد.");
+    const draft=api.buildLtbMomentDiagramDraft({model:snapshot.model,analysis:snapshot.analysis,existingInputs:existing});
+    if(!draft.ok)throw new Error(draft.detail||"ساخت پیش‌نویس نمودار لنگر ناموفق بود.");
+    designBox.value=JSON.stringify({records:draft.records},null,2);
+    geometryBox.value=JSON.stringify(draft.records.map(r=>({memberId:r.memberId,memberLength_mm:r.memberLength_mm,source:"طول و نمودار لنگر از تحلیل قاب جاری؛ اثر مهار و پارامترهای طراحی تعیین نشده‌اند"})),null,2);
+    output.innerHTML="";
+    status.textContent="پیش‌نویس داده‌های "+draft.records.length+" رفتر ساخته شد؛ نمودار لنگر از تحلیل قاب جاری برداشت شد. Cb، محور خمشی، شکل مقطع، ارتفاع بار، سختی/ظرفیت مهار و مبنای آیین‌نامه‌ای باید جداگانه تکمیل و مستند شوند.";
+    status.className="status";
+   }catch(e){status.textContent="ساخت پیش‌نویس ناموفق: "+e.message;status.className="status error";}
+  });
   panel.querySelector("#ltbAuditRun").addEventListener("click",run);
   panel.querySelector("#ltbAuditSample").addEventListener("click",loadSample);
-  panel.querySelector("#ltbAuditClear").addEventListener("click",()=>{memberBox.value="";geometryBox.value="";output.innerHTML="";status.textContent="ورودی‌ها پاک شدند.";});
+  panel.querySelector("#ltbAuditClear").addEventListener("click",()=>{memberBox.value="";geometryBox.value="";designBox.value="";output.innerHTML="";status.textContent="ورودی‌ها پاک شدند.";});
   loadSample();
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
