@@ -18,6 +18,7 @@
    <div class="toolbar" style="margin:8px 0"><button type="button" class="btn-soft" id="ltbAuditExtractFrame">برداشت طول رفترها از تحلیل قاب</button></div>
    <div style="margin-top:10px"><label>دفتر ورودی LTB و نمودار لنگر تحلیل‌شده (JSON)</label><textarea id="ltbAuditDesignJson" rows="14" dir="ltr" style="width:100%;text-align:left;font-family:monospace" spellcheck="false"></textarea></div>
    <div class="toolbar" style="margin:8px 0"><button type="button" class="btn-soft" id="ltbAuditDraftMoment">ساخت پیش‌نویس نمودار لنگر از تحلیل قاب</button></div>
+   <div class="toolbar" style="margin:8px 0"><button type="button" class="btn-soft" id="ltbAuditValidateDesign">ممیزی دفتر ورودی LTB در برابر تحلیل جاری</button></div>
    <div class="g2">
     <div><label>تلرانس ممیزی (mm، حداکثر ۱۰)</label><input id="ltbAuditTolerance" type="number" min="0.001" max="10" step="0.1" value="1"></div>
     <div class="toolbar" style="align-self:end"><button type="button" id="ltbAuditRun">اجرای ممیزی</button><button type="button" class="btn-soft" id="ltbAuditSample">بارگذاری نمونه آزمایشی</button><button type="button" class="btn-soft" id="ltbAuditClear">پاک‌کردن ورودی‌ها</button></div>
@@ -66,6 +67,22 @@
     status.textContent="پیش‌نویس داده‌های "+draft.records.length+" رفتر ساخته شد؛ نمودار لنگر از تحلیل قاب جاری برداشت شد. Cb، محور خمشی، شکل مقطع، ارتفاع بار، سختی/ظرفیت مهار و مبنای آیین‌نامه‌ای باید جداگانه تکمیل و مستند شوند.";
     status.className="status";
    }catch(e){status.textContent="ساخت پیش‌نویس ناموفق: "+e.message;status.className="status error";}
+  });
+  panel.querySelector("#ltbAuditValidateDesign").addEventListener("click",()=>{
+   try{
+    const bridge=window.SAHROUDGetFrameAnalysisSnapshot,api=window.SAHROUDLtbInputRegister;
+    if(typeof bridge!=="function")throw new Error("رابط برداشت خروجی تحلیل قاب در برنامه موجود نیست.");
+    if(!api||typeof api.assessLtbDesignInputs!=="function"||typeof api.validateLtbDesignInputs!=="function")throw new Error("ماژول ممیزی ورودی LTB بارگذاری نشده است.");
+    const snapshot=bridge(),input=JSON.parse(designBox.value||"{}");
+    if(!input||!Array.isArray(input.records))throw new Error("دفتر ورودی LTB باید شیء دارای آرایه records باشد.");
+    const report=api.assessLtbDesignInputs({model:snapshot.model,ltbInputs:input}),validation=api.validateLtbDesignInputs(input);
+    const rows=report.rafters.map(r=>'<tr><td>'+escapeHtml(r.memberId)+'</td><td>'+(r.status==="review"?"مدارک کامل — فقط بازبینی":"ناقص")+'</td><td>'+ (r.length_mm==null?"—":Number(r.length_mm).toFixed(1))+'</td><td>'+escapeHtml(r.issues.join("؛ ")||"خطای ساختاریافته‌ای در این بررسی یافت نشد")+'</td></tr>').join("");
+    const errors=validation.errors.map(e=>'<li>'+escapeHtml(e)+'</li>').join("");
+    const globals=report.globalIssues.map(e=>'<li>'+escapeHtml(e)+'</li>').join("");
+    output.innerHTML='<div class="result"><strong>نتیجه ممیزی مدارک: '+(report.status==="review"?"نیازمند بازبینی مهندسی":"ناقص — اقدام لازم")+'</strong><p class="muted">رفترها: '+report.rafters.length+' | خطاهای اعتبارسنجی: '+validation.errors.length+' | رکوردهای یتیم: '+report.orphanRecords.length+' | شناسه‌های تکراری: '+report.duplicateRecordIds.length+'</p><div class="tablewrap"><table><thead><tr><th>عضو</th><th>وضعیت</th><th>طول هندسی (mm)</th><th>یافته‌ها</th></tr></thead><tbody>'+ (rows||'<tr><td colspan="4">رفتر قابل ممیزی نیست.</td></tr>')+'</tbody></table></div>'+(errors?'<h4>خطاهای ورودی</h4><ul>'+errors+'</ul>':"")+(globals?'<h4>موارد سراسری</h4><ul>'+globals+'</ul>':"")+'</div>';
+    status.textContent="ممیزی مدارک انجام شد؛ حتی در صورت تکمیل همه ورودی‌ها، این گزارش ظرفیت LTB، اثربخشی مهار یا تأیید طراحی را محاسبه/اثبات نمی‌کند.";
+    status.className="status";
+   }catch(e){output.innerHTML="";status.textContent="ممیزی دفتر LTB ناموفق: "+e.message;status.className="status error";}
   });
   panel.querySelector("#ltbAuditRun").addEventListener("click",run);
   panel.querySelector("#ltbAuditSample").addEventListener("click",loadSample);
