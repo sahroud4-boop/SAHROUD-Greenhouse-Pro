@@ -99,20 +99,33 @@
  function assessLtbDesignInputs(input={}){
   const model=input.model||{},elements=Array.isArray(model.elements)?model.elements:[],nodes=Array.isArray(model.nodes)?model.nodes:[];
   const rafters=elements.filter(e=>String(e.id||"").startsWith("رفتر "));
-  const checked=validateLtbDesignInputs(input.ltbInputs||input);
-  const byId=new Map(checked.records.map(r=>[r.memberId,r]));
+  const ltbInput=input.ltbInputs||input,records=Array.isArray(ltbInput.records)?ltbInput.records:[];
+  const counts=new Map();records.forEach(r=>{const id=String(r?.memberId||"").trim();if(id)counts.set(id,(counts.get(id)||0)+1);});
+  const byId=new Map();records.forEach(r=>{const id=String(r?.memberId||"").trim();if(id&&!byId.has(id))byId.set(id,r);});
+  const rafterIds=new Set(rafters.map(e=>String(e.id)));
+  const orphanRecords=records.filter(r=>!rafterIds.has(String(r?.memberId||"").trim())).map(r=>String(r?.memberId||"").trim()||"(شناسه خالی)");
+  const duplicateRecordIds=[...counts.entries()].filter(([,count])=>count>1).map(([id])=>id);
   const findings=rafters.map(e=>{
    const id=String(e.id),record=byId.get(id),a=nodes[e.i],b=nodes[e.j];
-   const ax=numeric(a?.x),ay=numeric(a?.y),bx=numeric(b?.x),by=numeric(b?.y);const length=a&&b&&[ax,ay,bx,by].every(v=>v!==null)?Math.hypot(bx-ax,by-ay):null;
+   const ax=numeric(a?.x),ay=numeric(a?.y),bx=numeric(b?.x),by=numeric(b?.y);
+   const length=a&&b&&[ax,ay,bx,by].every(v=>v!==null)?Math.hypot(bx-ax,by-ay):null;
    const issues=[];
    if(!record)issues.push("مدرک ساختاریافته LTB برای عضو ثبت نشده است");
-   else if(!checked.ok)issues.push(...checked.errors);
+   else{
+    const local=validateLtbDesignInputs({records:[record]});
+    issues.push(...local.errors);
+    if(duplicateRecordIds.includes(id))issues.push("برای این عضو بیش از یک رکورد LTB ثبت شده است");
+   }
    if(!Number.isFinite(length)||length<=0)issues.push("طول هندسی عضو قابل استخراج نیست");
-   else if(record&&Math.abs(numeric(record.memberLength_mm)-length)>Math.max(1,1e-6*length))issues.push("طول ثبت‌شده با طول هندسی مدل یکسان نیست");
+   else if(record&&numeric(record.memberLength_mm)!==null&&Math.abs(numeric(record.memberLength_mm)-length)>Math.max(1,1e-6*length))issues.push("طول ثبت‌شده با طول هندسی مدل یکسان نیست");
    return {memberId:id,length_mm:length,status:issues.length?"missing":"review",issues};
   });
   const missing=findings.filter(x=>x.status==="missing");
-  return {status:!rafters.length||missing.length?"missing":"review",rafters:findings,validation:checked,detail:!rafters.length?"مدل قاب رفتر قابل شناسایی ندارد":missing.length?"مدارک تکمیلی LTB برای همه رفترها کامل نیست: "+missing.map(x=>x.memberId+" — "+x.issues.join("، ")).join(" | "):"Cb، نمودار لنگر، محل اعمال بار، سختی و ظرفیت مهارها و مبنای طراحی برای رفترها ثبت شده‌اند؛ این فقط ممیزی مدارک است و هیچ ظرفیت یا مقاومت LTB محاسبه نمی‌شود."};
+  const globalIssues=[];
+  if(orphanRecords.length)globalIssues.push("رکوردهای LTB بدون عضو متناظر در مدل: "+orphanRecords.join("، "));
+  if(duplicateRecordIds.some(id=>!rafterIds.has(id)))globalIssues.push("شناسه‌های تکراری خارج از فهرست رفترها: "+duplicateRecordIds.filter(id=>!rafterIds.has(id)).join("، "));
+  const incomplete=!rafters.length||missing.length>0||globalIssues.length>0;
+  return {status:incomplete?"missing":"review",rafters:findings,orphanRecords,duplicateRecordIds,globalIssues,validation:validateLtbDesignInputs(ltbInput),detail:!rafters.length?"مدل قاب رفتر قابل شناسایی ندارد":incomplete?"ممیزی ناقص است: "+[...missing.map(x=>x.memberId+" — "+x.issues.join("، ")),...globalIssues].join(" | "):"مدارک LTB برای هر رفتر به‌صورت مستقل کامل و با هندسه مدل سازگارند؛ این فقط ممیزی مدارک است و هیچ ظرفیت یا مقاومت LTB محاسبه نمی‌شود."};
  }
  root.SAHROUDLtbInputRegister={validateLtbDesignInputs,assessLtbDesignInputs,buildLtbMomentDiagramDraft,selfTest,SHAPES};
 })(typeof globalThis!=="undefined"?globalThis:window);
