@@ -76,7 +76,7 @@ const incompleteAssessment=ltbApi.assessLtbDesignInputs({model:{elements:[{id:"�
 assert.equal(incompleteAssessment.status,"missing","missing LTB evidence is never reported as complete");
 assert.equal(incompleteAssessment.rafters[0].status,"missing");
 assert.equal(incompleteAssessment.validation.ok,true,"empty schema has no field errors but missing rafter evidence remains a separate finding");
-assert.match(panel,/ltbAuditValidateDesign/,"panel exposes the design-input evidence audit control");
-assert.match(panel,/assessLtbDesignInputs/,"panel runs the LTB evidence assessment against the current frame model");
-assert.match(panel,/ظرفیت LTB/,"panel explicitly disclaims resistance/design approval");
+assert.match(panelSource,/ltbAuditValidateDesign/,"panel exposes the design-input evidence audit control");
+assert.match(panelSource,/assessLtbDesignInputs/,"panel runs the LTB evidence assessment against the current frame model");
+assert.match(panelSource,/ظرفیت LTB/,"panel explicitly disclaims resistance/design approval");
 console.log("LTB design-input assessment UI contract tests passed");
