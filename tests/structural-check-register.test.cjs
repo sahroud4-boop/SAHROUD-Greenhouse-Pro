@@ -81,7 +81,7 @@ assert.match(r.checks.find(x=>x.id==="local-buckling").detail,/طبقه‌بند
 const plateDetailed={results:[{status:"review",profile:"I1",geometry:"idealized-symmetric-I",flangeOutstandToThickness:7.2,webClearHeightToThickness:28}],summary:{total:1,review:1,missing:0}};
 r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[traceable],Kx:1,Ky:1,plateGeometry:plateDetailed});
 const plateDetail=r.checks.find(x=>x.id==="local-buckling").detail;
-assert.match(plateDetail,/I1/);assert.match(plateDetail,/7\\.20/);assert.match(plateDetail,/28\\.00/);assert.match(plateDetail,/فقط نسبت هندسی/);
+assert.match(plateDetail,/I1/);assert.ok(plateDetail.includes("7.20"));assert.ok(plateDetail.includes("28.00"));assert.match(plateDetail,/فقط نسبت هندسی/);
 
 assert.match(r.checks.find(x=>x.id==="section-data").detail,/اصالت دیتاشیت/);
 const missingSource={...traceable,source:"",sourceUrl:"",sourceDate:null};
