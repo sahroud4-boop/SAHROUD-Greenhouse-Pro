@@ -869,16 +869,19 @@ function analyzeFrame2D(model){
 function analyzeTruss3D(model){
  if(!model||!Array.isArray(model.nodes)||!Array.isArray(model.elements)||!Array.isArray(model.restraints)||!Array.isArray(model.loads))throw new Error("ساختار مدل خرپای فضایی ناقص است.");
  const n=model.nodes.length,nd=3*n;if(n<2||n>100||!model.elements.length)throw new Error("تعداد گره باید بین ۲ تا ۱۰۰ و تعداد اعضا حداقل یک باشد.");
- if(model.nodes.some(p=>!p||![p.x,p.y,p.z].every(v=>Number.isFinite(Number(v)))))throw new Error("مختصات X، Y و Z تمام گره‌ها باید عددی و متناهی باشند.");
+ const finiteInput=v=>(typeof v==="number"&&Number.isFinite(v))||(typeof v==="string"&&v.trim()!==""&&Number.isFinite(Number(v)))?Number(v):null;
+ const coords=model.nodes.map(p=>p&&[finiteInput(p.x),finiteInput(p.y),finiteInput(p.z)]);
+ if(coords.some(p=>!p||p.some(v=>v===null)))throw new Error("مختصات X، Y و Z تمام گره‌ها باید عددی، غیرخالی و متناهی باشند.");
  const K=Array.from({length:nd},()=>Array(nd).fill(0)),F=Array(nd).fill(0),elementData=[];
- for(const load of model.loads){if(!Number.isInteger(load.node)||load.node<0||load.node>=n)throw new Error("شماره گره بارگذاری نامعتبر است.");const fx=Number(load.fx??0),fy=Number(load.fy??0),fz=Number(load.fz??0);if(![fx,fy,fz].every(Number.isFinite))throw new Error("مؤلفه‌های نیرو باید عددی و متناهی باشند.");F[3*load.node]+=fx;F[3*load.node+1]+=fy;F[3*load.node+2]+=fz}
+ for(const load of model.loads){if(!load||!Number.isInteger(load.node)||load.node<0||load.node>=n)throw new Error("شماره گره بارگذاری نامعتبر است.");const component=k=>load[k]===undefined?0:finiteInput(load[k]);const fx=component("fx"),fy=component("fy"),fz=component("fz");if([fx,fy,fz].some(v=>v===null))throw new Error("مؤلفه‌های نیرو باید عددی، غیرخالی و متناهی باشند.");F[3*load.node]+=fx;F[3*load.node+1]+=fy;F[3*load.node+2]+=fz}
  for(const el of model.elements){
   if(!Number.isInteger(el.i)||!Number.isInteger(el.j)||el.i<0||el.j<0||el.i>=n||el.j>=n||el.i===el.j)throw new Error("اتصال یا شماره گره عضو خرپایی نامعتبر است.");
-  const ni=model.nodes[el.i],nj=model.nodes[el.j],dx=Number(nj.x)-Number(ni.x),dy=Number(nj.y)-Number(ni.y),dz=Number(nj.z)-Number(ni.z),L=Math.hypot(dx,dy,dz),A=Number(el.A),E=Number(el.E);
-  if(!(L>1e-9&&A>0&&E>0&&Number.isFinite(A)&&Number.isFinite(E)))throw new Error("طول، سطح مقطع و مدول الاستیسیته هر عضو باید معتبر و مثبت باشند.");
+  const ni=coords[el.i],nj=coords[el.j],dx=nj[0]-ni[0],dy=nj[1]-ni[1],dz=nj[2]-ni[2],L=Math.hypot(dx,dy,dz),A=finiteInput(el.A),E=finiteInput(el.E);
+  if(!(L>1e-9&&A!==null&&A>0&&E!==null&&E>0))throw new Error("طول، سطح مقطع و مدول الاستیسیته هر عضو باید معتبر و مثبت باشند.");
   const dir=[dx/L,dy/L,dz/L],b=[-dir[0],-dir[1],-dir[2],dir[0],dir[1],dir[2]],k=A*E/L;if(!Number.isFinite(k)||k<=0)throw new Error("سختی محوری عضو خرپایی خارج از محدوده عددی معتبر است؛ واحدها و مقادیر A، E و طول را بررسی کنید.");const dofs=[3*el.i,3*el.i+1,3*el.i+2,3*el.j,3*el.j+1,3*el.j+2];
   for(let a=0;a<6;a++)for(let c=0;c<6;c++)K[dofs[a]][dofs[c]]+=k*b[a]*b[c];
-  elementData.push({id:el.id||("T"+(elementData.length+1)),kind:el.kind||"عضو محوری",sectionRole:el.sectionRole||null,A,E,Fy:Number(el.Fy)>0?Number(el.Fy):null,profile:el.profile||null,dofs,dir,L,k});
+  const Fy=el.Fy===undefined||el.Fy===null||el.Fy===""?null:finiteInput(el.Fy);if(el.Fy!==undefined&&el.Fy!==null&&el.Fy!==""&&(Fy===null||Fy<=0))throw new Error("تنش تسلیم اختیاری عضو، در صورت ورود، باید عددی و مثبت باشد.");
+  elementData.push({id:el.id||("T"+(elementData.length+1)),kind:el.kind||"عضو محوری",sectionRole:el.sectionRole||null,A,E,Fy,profile:el.profile||null,dofs,dir,L,k});
  }
  const restrained=new Set();
  for(const item of model.restraints){if(!Number.isInteger(item.node)||item.node<0||item.node>=n||!Array.isArray(item.dofs)||item.dofs.length!==3||item.dofs.some(v=>typeof v!=="boolean"))throw new Error("تکیه‌گاه باید سه مقدار true/false داشته باشد.");item.dofs.forEach((v,j)=>{if(v)restrained.add(3*item.node+j)})}
@@ -886,7 +889,7 @@ function analyzeTruss3D(model){
  const uf=solveLinearSystem(free.map(i=>free.map(j=>K[i][j])),free.map(i=>F[i])),u=Array(nd).fill(0);free.forEach((d,i)=>u[d]=uf[i]);
  const reactionVector=matVec(K,u).map((v,i)=>v-F[i]),reactions=reactionVector.map((v,i)=>({node:Math.floor(i/3),dof:["Fx_N","Fy_N","Fz_N"][i%3],value:v})).filter(x=>restrained.has(3*x.node+["Fx_N","Fy_N","Fz_N"].indexOf(x.dof)));
  const members=elementData.map(ed=>{const d=[u[ed.dofs[3]]-u[ed.dofs[0]],u[ed.dofs[4]]-u[ed.dofs[1]],u[ed.dofs[5]]-u[ed.dofs[2]]],extension=d.reduce((v,x,i)=>v+x*ed.dir[i],0),N=ed.k*extension,stress=N/ed.A;return {id:ed.id,kind:ed.kind,sectionRole:ed.sectionRole,profile:ed.profile,length_mm:ed.L,A_mm2:ed.A,E_MPa:ed.E,Fy_MPa:ed.Fy,extension_mm:extension,axialForce_N:N,stress_MPa:stress,stressRatio:ed.Fy?Math.abs(stress)/ed.Fy:null}});
- const resultant=vector=>{let fx=0,fy=0,fz=0,mx=0,my=0,mz=0;for(let i=0;i<n;i++){const p=model.nodes[i],x=Number(p.x),y=Number(p.y),z=Number(p.z),px=vector[3*i],py=vector[3*i+1],pz=vector[3*i+2];fx+=px;fy+=py;fz+=pz;mx+=y*pz-z*py;my+=z*px-x*pz;mz+=x*py-y*px}return {fx,fy,fz,mx,my,mz}};
+ const resultant=vector=>{let fx=0,fy=0,fz=0,mx=0,my=0,mz=0;for(let i=0;i<n;i++){const p=coords[i],x=p[0],y=p[1],z=p[2],px=vector[3*i],py=vector[3*i+1],pz=vector[3*i+2];fx+=px;fy+=py;fz+=pz;mx+=y*pz-z*py;my+=z*px-x*pz;mz+=x*py-y*px}return {fx,fy,fz,mx,my,mz}};
  const applied=resultant(F),supportVector=Array(nd).fill(0);restrained.forEach(i=>supportVector[i]=reactionVector[i]);const support=resultant(supportVector),residual={},relative={};
  for(const key of ["fx","fy","fz","mx","my","mz"]){residual[key]=applied[key]+support[key];relative[key]=Math.abs(residual[key])/Math.max(1,Math.abs(applied[key]),Math.abs(support[key]))}
  const maxRelativeError=Math.max(...Object.values(relative)),equilibrium={applied,support,residual,relative,maxRelativeError,tolerance:1e-6,passed:maxRelativeError<=1e-6};
