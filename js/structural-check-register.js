@@ -71,6 +71,11 @@
    const diagram=Array.isArray(member?.force_diagram_local)?member.force_diagram_local:[];
    const issues=[];
    if(Av===null||Av<=0)issues.push("سطح مؤثر برش Av معتبر و مثبت در مقطع ثبت نشده");
+   if(Av!==null&&Av>0){
+    if(!String(section.AvSource||"").trim())issues.push("منبع اختصاصی Av از دیتاشیت ثبت نشده");
+    if(!/^https?:\/\//i.test(String(section.AvSourceUrl||"")))issues.push("پیوند HTTP(S) منبع Av ثبت نشده");
+    if(!validIsoDate(section.AvSourceDate))issues.push("تاریخ معتبر منبع Av به شکل YYYY-MM-DD ثبت نشده");
+   }
    if(!diagram.length||diagram.some(p=>!p||typeof p!=="object"||numeric(p.V_N)===null))issues.push("نمودار نیروی برشی معتبر در تحلیل عضو موجود نیست");
    if(issues.length)return {memberId:id,status:"missing",issues};
    const maxV=Math.max(...diagram.map(p=>Math.abs(numeric(p.V_N))));

@@ -740,7 +740,7 @@ function renderFrameProfileOptions(){
 function frameSectionPropertiesForAxis(profile,axis){
  if(!profile||!["x","y"].includes(axis))return null;
  const I=Number(axis==="x"?profile.Ix:profile.Iy),W=Number(axis==="x"?profile.Wx:profile.Wy);
- return {A:Number(profile.area),E:Number(profile.E),I,W:Number.isFinite(W)&&W>0?W:null,Av:Number(profile.Av)>0?Number(profile.Av):null,Fy:Number(profile.Fy),profile:profile.name,bendingAxis:axis};
+ return {A:Number(profile.area),E:Number(profile.E),I,W:Number.isFinite(W)&&W>0?W:null,Av:Number(profile.Av)>0?Number(profile.Av):null,AvSource:profile.Av>0?profile.source:null,AvSourceUrl:profile.Av>0?profile.sourceUrl:null,AvSourceDate:profile.Av>0?profile.sourceDate:null,Fy:Number(profile.Fy),profile:profile.name,bendingAxis:axis};
 }
 function frameEulerBucklingForAxis(profile,axis,Kx,Ky,length){
  if(!profile||!["x","y"].includes(axis))throw new Error("محور خمشی X یا Y برای غربالگری اویلر باید صریحاً مشخص شود.");

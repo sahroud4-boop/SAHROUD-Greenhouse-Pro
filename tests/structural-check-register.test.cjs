@@ -5,8 +5,8 @@ const api=context.SAHROUDStructuralCheckRegister;assert.ok(api&&typeof api.asses
 let r=api.assessStructuralChecks({});
 assert.equal(r.summary.designApproval,false);assert.equal(r.checks.find(x=>x.id==="frame").status,"missing");assert.equal(r.checks.find(x=>x.id==="code-scope").status,"review");assert.equal(r.checks.find(x=>x.id==="ltb").status,"absent");
 const shearAnalysis={members:[
- {id:"beam-1",section:{Av:500},force_diagram_local:[{V_N:10000},{V_N:-20000}]},
- {id:"beam-2",section:{Av:400},force_diagram_local:[{V_N:8000},{V_N:12000}]}
+ {id:"beam-1",section:{Av:500,AvSource:"Manufacturer datasheet",AvSourceUrl:"https://manufacturer.example/beam.pdf",AvSourceDate:"2025-03-15"},force_diagram_local:[{V_N:10000},{V_N:-20000}]},
+ {id:"beam-2",section:{Av:400,AvSource:"Manufacturer datasheet",AvSourceUrl:"https://manufacturer.example/beam.pdf",AvSourceDate:"2025-03-15"},force_diagram_local:[{V_N:8000},{V_N:12000}]}
 ]};
 const shear=api.assessShearDemandScreen({analysis:shearAnalysis});
 assert.equal(shear.status,"review");
@@ -14,6 +14,14 @@ assert.equal(shear.governingMember,"beam-1");
 assert.equal(shear.maxAverageShearStress_MPa,40);
 assert.equal(shear.members[0].maxV_N,20000);
 assert.match(shear.detail,/ظرفیت برشی یا نسبت بهره‌برداری آیین‌نامه‌ای نیست/);
+assert.equal(api.assessShearDemandScreen({analysis:{members:[{id:"missing-av-source",section:{Av:500},force_diagram_local:[{V_N:1000}]}]}}).status,"missing","Av without explicit datasheet provenance is rejected");
+assert.match(api.assessShearDemandScreen({analysis:{members:[{id:"missing-av-source",section:{Av:500},force_diagram_local:[{V_N:1000}]}]}}).members[0].issues.join(" "),/منبع اختصاصی Av/);
+for (const badDate of ["2025-02-30","2025/03/15",null]) {
+ const invalid=api.assessShearDemandScreen({analysis:{members:[{id:"bad-av-date",section:{Av:500,AvSource:"datasheet",AvSourceUrl:"https://manufacturer.example/beam.pdf",AvSourceDate:badDate},force_diagram_local:[{V_N:1000}]}]}});
+ assert.equal(invalid.status,"missing","invalid Av source date must be rejected");
+}
+const badAvUrl=api.assessShearDemandScreen({analysis:{members:[{id:"bad-av-url",section:{Av:500,AvSource:"datasheet",AvSourceUrl:"javascript:alert(1)",AvSourceDate:"2025-03-15"},force_diagram_local:[{V_N:1000}]}]}});
+assert.equal(badAvUrl.status,"missing","non-HTTP Av source URL must be rejected");
 assert.equal(api.assessShearDemandScreen({analysis:{members:[]}}).status,"missing");
 assert.equal(api.assessShearDemandScreen({analysis:{members:[{id:"bad",section:{Av:0},force_diagram_local:[{V_N:100}]}]}}).status,"missing");
 assert.equal(api.assessShearDemandScreen({analysis:{members:[{id:"bad",section:{Av:100},force_diagram_local:[{V_N:null}]}]}}).status,"missing");
