@@ -63,6 +63,26 @@
   const missing=findings.filter(x=>x.status==="missing");
   return {status:missing.length?"missing":"review",columns:findings,detail:missing.length?"برخی ستون‌ها ورودی ناقص دارند: "+missing.map(x=>x.memberId+" — "+x.issues.join("، ")).join(" | "):"نسبت N/Pcr اویلر برای ستون‌ها قابل گزارش است؛ تفسیر آن صرفاً غربالگری الاستیک است، نه ضریب بهره‌برداری طراحی."};
  }
+ function assessShearDemandScreen(input={}){
+  const analysis=input.analysis||{},members=Array.isArray(analysis.members)?analysis.members:[];
+  if(!members.length)return {status:"missing",members:[],detail:"ابتدا تحلیل قاب و نمودار نیروی برشی اعضا باید تولید شود."};
+  const findings=members.map(member=>{
+   const id=String(member?.id||"عضو بدون شناسه"),section=member?.section||{},Av=numeric(section.Av);
+   const diagram=Array.isArray(member?.force_diagram_local)?member.force_diagram_local:[];
+   const issues=[];
+   if(Av===null||Av<=0)issues.push("سطح مؤثر برش Av معتبر و مثبت در مقطع ثبت نشده");
+   if(!diagram.length||diagram.some(p=>!p||typeof p!=="object"||numeric(p.V_N)===null))issues.push("نمودار نیروی برشی معتبر در تحلیل عضو موجود نیست");
+   if(issues.length)return {memberId:id,status:"missing",issues};
+   const maxV=Math.max(...diagram.map(p=>Math.abs(numeric(p.V_N))));
+   const tau=maxV/Av;
+   if(!Number.isFinite(maxV)||!Number.isFinite(tau))return {memberId:id,status:"missing",issues:["تنش برشی از نظر عددی نامعتبر است"]};
+   return {memberId:id,Av_mm2:Av,maxV_N:maxV,maxAverageShearStress_MPa:tau,status:"review",issues:["تنش برشی متوسط V/Av فقط غربالگری تقاضاست؛ توزیع تنش، ظرفیت برشی آیین‌نامه‌ای، کمانش جان و اثرات موضعی کنترل نشده‌اند"]};
+  });
+  const missing=findings.filter(x=>x.status==="missing");
+  const valid=findings.filter(x=>x.status==="review");
+  const max=valid.reduce((best,x)=>!best||x.maxAverageShearStress_MPa>best.maxAverageShearStress_MPa?x:best,null);
+  return {status:missing.length?"missing": "review",members:findings,maxAverageShearStress_MPa:max?.maxAverageShearStress_MPa??null,governingMember:max?.memberId??null,detail:missing.length?"برای بعضی اعضا داده کافی جهت غربالگری تنش برشی وجود ندارد: "+missing.map(x=>x.memberId+" — "+x.issues.join("، ")).join(" | "):"بیشینه تنش برشی متوسط V/Av برابر "+max.maxAverageShearStress_MPa.toFixed(3)+" MPa در "+max.memberId+" است؛ این مقدار ظرفیت برشی یا نسبت بهره‌برداری آیین‌نامه‌ای نیست."};
+ }
  function assessStructuralChecks(input={}){
   const analysis=input.analysis||null,model=input.model||null,bank=Array.isArray(input.sectionBank)?input.sectionBank:[];
   const members=analysis&&Array.isArray(analysis.members)?analysis.members:[];
@@ -80,6 +100,7 @@
   const profileTraceStatus=!referencedRecords.length||missingProfileRecords.length||incompleteProfileRecords.length?"missing":untraceableProfileRecords.length?"missing":"review";
   const profileTraceDetail=!referencedRecords.length?"در مدل تحلیل‌شده هنوز مقطع ثبت‌شده‌ای به اعضا متصل نیست":missingProfileRecords.length?"رکوردهای بانک مقاطع پیدا نشد: "+missingProfileRecords.map(x=>x.name).join("، "):incompleteProfileRecords.length?"خواص A، Fy، E، Ix، Iy، Wx و Wy برای این مقاطع کامل نیست: "+incompleteProfileRecords.map(x=>x.name).join("، "):untraceableProfileRecords.length?"برای این مقاطع عنوان منبع، استاندارد، گرید، پیوند HTTP(S) و تاریخ منبع کامل نیست: "+untraceableProfileRecords.map(x=>x.name).join("، "):"خواص اصلی، استاندارد، گرید، پیوند منبع و تاریخ ثبت شده‌اند؛ اصالت دیتاشیت و انطباق خواص همچنان نیازمند بررسی مهندس است";
   const eulerDemandScreen=assessEulerDemandScreen(input);
+  const shearDemandScreen=assessShearDemandScreen(input);
   const torsionMissing=referencedRecords.filter(x=>!x.profile||!validPositive(x.profile.J)||!validPositive(x.profile.Cw));
   const torsionStatus=!referencedRecords.length||torsionMissing.length||profileTraceStatus==="missing"?"missing":"review";
   const torsionDetail=!referencedRecords.length?"هیچ مقطع ارجاع‌شده‌ای برای ممیزی خواص پیچشی وجود ندارد":torsionMissing.length?"ثابت J (mm⁴) یا Cw (mm⁶) برای این مقاطع ثبت نشده است: "+torsionMissing.map(x=>x.name).join("، "):profileTraceStatus==="missing"?"ردیابی منبع، استاندارد، گرید، پیوند و تاریخ دیتاشیت برای همه مقاطع کامل نیست":"J و Cw همراه با مشخصات منبع ثبت شده‌اند؛ صحت دیتاشیت و تناسب خواص با شکل/محور مقطع باید مهندسی بازبینی شود؛ این وضعیت محاسبه ظرفیت یا کنترل LTB نیست";
@@ -99,6 +120,7 @@
    {id:"torsional-properties",name:"کامل‌بودن خواص پیچشی J و تابیدگی Cw",status:torsionStatus,detail:torsionDetail},
    {id:"elastic-demand",name:"تقاضای تنش الاستیک در طول اعضا",status:allElastic?"calculated":"missing",detail:allElastic?"غربالگری تنش نرمال با A، W و Fy و محور خمشی ثبت‌شده؛ نه کنترل مقاومت طراحی":"برای همه اعضا A، W، Fy و محور خمشی معتبر و متصل به مدل لازم است"},
    {id:"euler",name:"غربالگری کمانش اویلر و نسبت N/Pcr ستون‌ها",status:eulerReady?(eulerDemandScreen.status==="missing"?"missing":"review"):"missing",detail:eulerReady?eulerDemandScreen.detail:"مقطع معتبر ستون، Ag، E، Ix، Iy و ضرایب Kx/Ky مهندس لازم است"},
+   {id:"shear-demand",name:"غربالگری تنش برشی متوسط V/Av",status:shearDemandScreen.status,detail:shearDemandScreen.detail},
    {id:"shear-capacity",name:"مقاومت برشی مقطع",status:"absent",detail:"تنش برشی متوسط ممکن است گزارش شود؛ ظرفیت برشی و ضوابط طراحی پیاده‌سازی نشده است"},
    {id:"local-buckling",name:"کمانش موضعی و اعوجاجی مقاطع",status:(input.plateGeometry?.summary?.total>0&&input.plateGeometry.summary.missing===0)?"review":"missing",detail:(input.plateGeometry?.summary?.total>0&&input.plateGeometry.summary.missing===0)?"نسبت‌های هندسی اجزای ورقی برای مقاطع I متقارن، RHS و SHS در صورت ثبت شکل و ابعاد معتبر قابل محاسبه‌اند؛ طبقه‌بندی آیین‌نامه‌ای، حد مجاز، کمانش اعوجاجی و مقاومت هنوز پیاده‌سازی نشده و نیازمند ضابطه معتبر است":"هندسه معتبر اجزای مقطع برای همه پروفیل‌های ارجاع‌شده در مدل در دسترس نیست؛ برای محاسبه نسبت‌های هندسی، شکل پشتیبانی‌شده (I متقارن، RHS یا SHS) و ابعاد سازگار باید در بانک مقاطع ثبت شود"},
    {id:"ltb-input-readiness",name:"آمادگی مستندات پایه برای کمانش جانبی‌ـ‌پیچشی رفتر",status:ltbInputReadiness.status,detail:ltbInputReadiness.detail},
@@ -111,7 +133,7 @@
    {id:"bracing",name:"طراحی ظرفیت مهاربندی و پایداری کلی سه‌بعدی",status:"absent",detail:"مدل خرپای طولی فعلی محوری و ساده‌شده است؛ پایداری کلی و ظرفیت کامل مهاربندها تأیید نمی‌شود"},
    {id:"code-scope",name:"انطباق و دامنه کاربرد آیین‌نامه",status:"review",detail:"نشریه ۴۷۴ (۱۳۸۷) طراحی تیر و ستون را با AISC-89 شرح می‌دهد و در نامه ابلاغ، آن را راهنما و استفاده از روش جایگزین بهتر را با ارسال مستندات مجاز می‌داند. استاندارد ملی ۱۵۵۶۵-۱ به‌عنوان مرجع تخصصی سازه گلخانه باید از نسخه رسمی پورتال سازمان ملی استاندارد دریافت و دامنه/ویرایش آن بررسی شود. AISC 360-22 یک گزینه عمومی برای ساختمان‌ها و سایر سازه‌هاست و آخرین اصلاحیه‌های منتشرشده تا سپتامبر ۲۰۲۶ نیز باید لحاظ شوند؛ هیچ‌کدام بدون تعیین مرجع حاکم و تأیید مهندس به‌طور خودکار انتخاب نمی‌شود."}
   ];
-  return {statusLabels:STATUS,checks,summary:{total:checks.length,calculated:checks.filter(x=>x.status==="calculated").length,missing:checks.filter(x=>x.status==="missing").length,review:checks.filter(x=>x.status==="review").length,notImplemented:checks.filter(x=>x.status==="absent").length,designApproval:false}};
+  return {statusLabels:STATUS,checks,shearDemandScreen,summary:{total:checks.length,calculated:checks.filter(x=>x.status==="calculated").length,missing:checks.filter(x=>x.status==="missing").length,review:checks.filter(x=>x.status==="review").length,notImplemented:checks.filter(x=>x.status==="absent").length,designApproval:false}};
  }
- root.SAHROUDStructuralCheckRegister={assessStructuralChecks,assessLtbInputReadiness,assessEulerDemandScreen,STATUS};
+ root.SAHROUDStructuralCheckRegister={assessStructuralChecks,assessLtbInputReadiness,assessEulerDemandScreen,assessShearDemandScreen,STATUS};
 })(typeof globalThis!=="undefined"?globalThis:window);
