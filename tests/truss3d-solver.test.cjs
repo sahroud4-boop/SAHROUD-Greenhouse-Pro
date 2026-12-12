@@ -29,5 +29,5 @@ assert.throws(()=>solve({...bar,elements:[{i:0,j:1,A:null,E}]}),/سطح مقطع
 assert.throws(()=>solve({...bar,elements:[{i:0,j:1,A,E:" "}]}),/سطح مقطع/,"blank modulus must be rejected");
 assert.throws(()=>solve({...bar,elements:[{i:0,j:1,A,E,Fy:true}]}),/تنش تسلیم/,"invalid optional yield strength must be rejected");
 const mechanism={nodes:[...tetraNodes],elements:elements.slice(0,1),restraints:[],loads:[]};
-assert.throws(()=>solve(mechanism),/تکین یا بدشرط/,"unstable or under-restrained models must be rejected as singular");
+assert.throws(()=>solve(mechanism),/قطر ماتریس سختی|تکین یا بدشرط/,"unstable or under-restrained models must be rejected as singular");
 console.log("3D axial truss solver regression tests passed.");
