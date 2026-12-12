@@ -738,7 +738,7 @@ function findSectionProfile(name){return sectionProfileBank.find(p=>p.name.trim(
 function renderFrameProfileOptions(){
  for(const id of ["frameColumnProfile","frameRafterProfile","longTrussProfile","longTrussColumnProfile","longTrussRafterProfile","longTrussLongProfile","longTrussBraceProfile","longTrussTieProfile"]){
   const el=$(id);if(!el)continue;const current=el.value||"";
-  const placeholder=id==="longTrussProfile"?"ورود دستی / مقطع پیش‌فرض":id.startsWith("longTruss")?"استفاده از پیش‌فرض":"ورود دستی / انتخاب نشده";el.innerHTML='<option value="">'+placeholder+'</option>'+sectionProfileBank.map(p=>{const axis=p.bendingAxis,ready=sectionProfileFrameReadiness(p,axis).ready;return '<option value="'+esc(p.name)+'">'+esc(p.name)+(ready?'':' — ناقص/غیرقابل استفاده در قاب')+'</option>'}).join("");
+  const placeholder=id==="longTrussProfile"?"ورود دستی / مقطع پیش‌فرض":id.startsWith("longTruss")?"استفاده از پیش‌فرض":"ورود دستی / انتخاب نشده";el.innerHTML='<option value="">'+placeholder+'</option>'+sectionProfileBank.map(p=>{const readiness=sectionProfileFrameReadiness(p,p.bendingAxis),ready=readiness.ready;return '<option value="'+esc(p.name)+'" '+(ready?'':'disabled title="'+esc(readiness.reason)+'"')+'>'+esc(p.name)+(ready?'':' — ناقص/غیرقابل استفاده در قاب')+'</option>'}).join("");
   if(sectionProfileBank.some(p=>p.name===current))el.value=current;
  }
 }
@@ -774,7 +774,7 @@ function applyFrameProfile(role){
  const id=role==="columns"?"frameColumnProfile":"frameRafterProfile",p=findSectionProfile($(id)?.value);
  if(!p)return;
  const selected=frameSectionPropertiesForAxis(p,p.bendingAxis);
- if(!(selected&&selected.A>0&&selected.I>0&&selected.E>0&&selected.Fy>0)){status("autoFrameStatus","برای این مقطع، محور خمشی X یا Y را در بانک مشخص کنید و Ag، ممان اینرسی متناظر، E و Fy معتبر وارد کنید.",true);return}
+ if(!selected){const readiness=sectionProfileFrameReadiness(p,p.bendingAxis);status("autoFrameStatus","مقطع "+p.name+" قابل اعمال نیست: "+readiness.reason+" خواص را از دیتاشیت تکمیل کنید.",true);return}
  $("autoFrameA").value=selected.A;$("autoFrameE").value=selected.E;$("autoFrameI").value=selected.I;
  status("autoFrameStatus","خواص محور "+selected.bendingAxis+" مقطع "+p.name+" به مدل دوبعدی اعمال شد؛ W متناظر فقط با همین محور مصرف می‌شود.");
 }
@@ -1121,8 +1121,8 @@ function generateGreenhouseFrame(){
   if((Math.abs(roofLeft)>1e-14||Math.abs(roofRight)>1e-14)&&!["G","S","Q"].includes(roofVerticalCase))throw new Error("برای بار قائم سقف، نوع بار G یا S یا Q را صریحاً انتخاب کنید؛ طبقه‌بندی خودکار انجام نمی‌شود.");
   if(!(p.bays>0&&p.bayWidth>0&&p.height>0&&p.ridge>0))throw new Error("ابتدا هندسه معتبر گلخانه را محاسبه کنید؛ افزایش ارتفاع تاج باید مثبت باشد.");
   if(!(A>0&&E>0&&I>0))throw new Error("برای تحلیل، A و I باید از مشخصات مقطع معتبر وارد شوند و E نیز مثبت باشد.");
-   if(colProfile&&!(colSection&&colSection.A>0&&colSection.E>0&&colSection.I>0&&colSection.Fy>0))throw new Error("مقطع ستون: محور خمشی X یا Y را در بانک انتخاب کنید و Ag، ممان اینرسی همان محور، E و Fy معتبر را ثبت کنید.");
-   if(rafProfile&&!(rafSection&&rafSection.A>0&&rafSection.E>0&&rafSection.I>0&&rafSection.Fy>0))throw new Error("مقطع رفتر: محور خمشی X یا Y را در بانک انتخاب کنید و Ag، ممان اینرسی همان محور، E و Fy معتبر را ثبت کنید.");
+   if(colProfile&&!colSection){const readiness=sectionProfileFrameReadiness(colProfile,colProfile.bendingAxis);throw new Error("مقطع ستون («"+colProfile.name+"») قابل استفاده نیست: "+readiness.reason);}
+   if(rafProfile&&!rafSection){const readiness=sectionProfileFrameReadiness(rafProfile,rafProfile.bendingAxis);throw new Error("مقطع رفتر («"+rafProfile.name+"») قابل استفاده نیست: "+readiness.reason);}
   if([roofLeft,roofRight,roofWindLeft,roofWindRight,sideWindLeft,sideWindRight].some(v=>v===null||!Number.isFinite(v)))throw new Error("تمام بارهای سطحی باید عددی باشند.");
   const nodes=[],elements=[],restraints=[],elementLoads=[],base=[],eave=[];
   for(let j=0;j<=p.bays;j++){
