@@ -38,4 +38,18 @@ const generator=html.slice(generatorStart,generatorEnd);
 assert.match(generator,/if\(!calculateGeometry\(\)\)/,"model generation must refresh and validate geometry and bracing intervals before mapping");
 assert.match(generator,/loadBasis:"user-entered total longitudinal resultant/,"the model must preserve the user-entered load basis and its limitations");
 assert.match(html,/فشار باد، ضرایب شکل\/مواجهه، سطح بارگیر و ترکیب بار را خودکار محاسبه نمی‌کند/,"the UI must disclose that longitudinal load is not an automatic code wind calculation");
+
+const loadHelperStart=html.indexOf("function buildEqualEndWallLoadCase("),loadHelperEnd=html.indexOf("function representativeBracedPanels(",loadHelperStart);
+assert.ok(loadHelperStart>=0&&loadHelperEnd>loadHelperStart,"equal end-wall load helper must exist");
+const loadContext={};vm.runInNewContext(html.slice(loadHelperStart,loadHelperEnd),loadContext);
+const loadCase=loadContext.buildEqualEndWallLoadCase([1,2,3,4],12);
+assert.equal(loadCase.loads.length,4);
+assert.ok(Math.abs(loadCase.totalN-12000)<1e-9);
+assert.ok(Math.abs(loadCase.resultantN-12000)<1e-9,"distributed nodal forces must preserve the exact global resultant");
+assert.ok(loadCase.loads.every(x=>x.fx===0&&x.fz===0&&x.fy===3000));
+assert.equal(loadCase.direction,"+Y");
+assert.equal(loadContext.buildEqualEndWallLoadCase([1,2],-6).direction,"-Y");
+assert.throws(()=>loadContext.buildEqualEndWallLoadCase([1,1],1),/گره‌های بارگذاری/,"duplicate load nodes must be rejected");
+assert.throws(()=>loadContext.buildEqualEndWallLoadCase([],1),/گره‌های بارگذاری/,"empty load node sets must be rejected");
+assert.throws(()=>loadContext.buildEqualEndWallLoadCase([1],NaN),/گره‌های بارگذاری/,"non-finite total load must be rejected");
 console.log("3D axial truss solver regression tests passed.");

@@ -939,7 +939,16 @@ function longTrussProfileData(name){
   }
   return {ok:issues.length===0,issues,detail:issues.join("؛ ")};
  }
- function representativeBracedPanels(p,stationCount=5){const totalBays=Math.max(1,Math.ceil(p.length/p.spacing));return [...new Set(getSelectedBracingBays().map(bay=>Math.min(stationCount-2,Math.max(0,Math.round((bay-1)*(stationCount-2)/Math.max(1,totalBays-1))))))].sort((a,b)=>a-b)}
+ function buildEqualEndWallLoadCase(topNodes,totalForceKn){
+ const force=Number(totalForceKn);
+ if(!Array.isArray(topNodes)||!topNodes.length||new Set(topNodes).size!==topNodes.length||topNodes.some(n=>!Number.isInteger(n)||n<0)||!Number.isFinite(force))throw new Error("گره‌های بارگذاری یا برآیند نیروی طولی معتبر نیستند.");
+ const totalN=force*1000,perNodeN=totalN/topNodes.length;
+ const loads=topNodes.map(node=>({node,fx:0,fy:perNodeN,fz:0}));
+ const resultantN=loads.reduce((sum,l)=>sum+l.fy,0);
+ if(!Number.isFinite(resultantN)||Math.abs(resultantN-totalN)>Math.max(1e-8,Math.abs(totalN)*1e-12))throw new Error("برآیند بارهای گره‌ای با نیروی کل واردشده برابر نیست.");
+ return {loads,totalN,perNodeN,resultantN,nodeCount:topNodes.length,direction:force>=0?"+Y":"-Y",distribution:"equal"};
+}
+function representativeBracedPanels(p,stationCount=5){const totalBays=Math.max(1,Math.ceil(p.length/p.spacing));return [...new Set(getSelectedBracingBays().map(bay=>Math.min(stationCount-2,Math.max(0,Math.round((bay-1)*(stationCount-2)/Math.max(1,totalBays-1))))))].sort((a,b)=>a-b)}
 function generateLongitudinalTruss(){
  try{
   if(!calculateGeometry())throw new Error("ابتدا هندسه فعلی و آرایش دهانه‌های مهاربندی را محاسبه و معتبر کنید.");
@@ -964,12 +973,12 @@ function generateLongitudinalTruss(){
    for(let j=0;j<p.bays;j++){addMember(eave[si][j],ridge[si+1][j],"مهاربند سقف چپ A دهانه "+(j+1)+" پنل "+(si+1),"مهاربند سقفی","braces");addMember(ridge[si][j],eave[si+1][j],"مهاربند سقف چپ B دهانه "+(j+1)+" پنل "+(si+1),"مهاربند سقفی","braces");addMember(ridge[si][j],eave[si+1][j+1],"مهاربند سقف راست A دهانه "+(j+1)+" پنل "+(si+1),"مهاربند سقفی","braces");addMember(eave[si][j+1],ridge[si+1][j],"مهاربند سقف راست B دهانه "+(j+1)+" پنل "+(si+1),"مهاربند سقفی","braces")}
   }
   for(let si=0;si<stationCount;si++)for(let j=0;j<=p.bays;j++)restraints.push({node:base[si][j],dofs:[true,si===0||si===stationCount-1,true]});
-  const topNodes=[...eave[0],...ridge[0]],loadPerNode=totalForce*1000/topNodes.length;for(const node of topNodes)loads.push({node,fx:0,fy:loadPerNode,fz:0});
+  const topNodes=[...eave[0],...ridge[0]],loadCase=buildEqualEndWallLoadCase(topNodes,totalForce);loads.push(...loadCase.loads);
   const sectionAudit=auditLongTrussMemberSections({elements,sections});if(!sectionAudit.ok)throw new Error("ممیزی تطابق مقاطع خرپای طولی ناموفق: "+sectionAudit.detail);
    const generationInputs={bays:p.bays,bayWidth:p.bayWidth,length:p.length,height:p.height,ridge:p.ridge,footingDepth:p.footingDepth,columnEmbedment:p.columnEmbedment,bracingBays:selectedBays,bracedPanels,force:totalForce,sections};
-  const model={units:"N, mm, MPa, mm2",modelType:"idealized-3D-axial-longitudinal-bracing",generationInputs,bracedPanels,loadBasis:"user-entered total longitudinal resultant in kN; converted to N and distributed equally among the front eave and ridge nodes; not automatically derived from site wind pressure, exposure, pressure coefficients, tributary area or a governing load combination",assumptions:"five representative longitudinal stations; selected actual bays are mapped to nearest representative panels for this axial-only model; exact selected bay locations and quantities are recorded in the geometric model and takeoff; group-specific sections; transverse cross-sections triangulated with equivalent base-to-ridge axial web bars; base nodes restrained in X/Z and at both ends in Y; all bars axial-only; end-wall total Y force distributed equally to upper front nodes; this equal nodal distribution is a simplified scenario input and is not a validated end-wall wind load distribution",stationY_mm:ys,sections,nodes,elements,restraints,loads};
+  const model={units:"N, mm, MPa, mm2",modelType:"idealized-3D-axial-longitudinal-bracing",generationInputs,bracedPanels,loadDistribution:{...loadCase,loads:undefined},loadBasis:"user-entered total longitudinal resultant in kN; converted to N and distributed equally among the front eave and ridge nodes; not automatically derived from site wind pressure, exposure, pressure coefficients, tributary area or a governing load combination",assumptions:"five representative longitudinal stations; selected actual bays are mapped to nearest representative panels for this axial-only model; exact selected bay locations and quantities are recorded in the geometric model and takeoff; group-specific sections; transverse cross-sections triangulated with equivalent base-to-ridge axial web bars; base nodes restrained in X/Z and at both ends in Y; all bars axial-only; end-wall total Y force distributed equally to upper front nodes; this equal nodal distribution is a simplified scenario input and is not a validated end-wall wind load distribution",stationY_mm:ys,sections,nodes,elements,restraints,loads};
   $("longTrussModel").value=JSON.stringify(model,null,2);longTrussAnalysisLast=null;$("longTrussOutput").innerHTML="";
-  status("longTrussStatus","مدل طولی 3D ساخته شد: "+nodes.length+" گره، "+elements.length+" عضو و پنج گروه مقطع مستقل؛ نیروی کل "+fmt(totalForce)+" kN به "+topNodes.length+" گره جلویی توزیع شد.");renderLongTrussModel(model);
+  status("longTrussStatus","مدل طولی 3D ساخته شد: "+nodes.length+" گره، "+elements.length+" عضو؛ برآیند "+fmt(totalForce)+" kN در جهت "+loadCase.direction+"، به‌طور مساوی بین "+loadCase.nodeCount+" گره جلویی (هر گره "+fmt(loadCase.perNodeN/1000,4)+" kN) توزیع شد.");renderLongTrussModel(model);
  }catch(e){status("longTrussStatus","خطا در تولید مدل: "+e.message,true)}
 }
 
