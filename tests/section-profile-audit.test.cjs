@@ -6,6 +6,22 @@ assert.ok(start>=0&&end>start,"section readiness functions must remain present i
 const context={};vm.runInNewContext(html.slice(start,end),context);
 const readiness=context.sectionProfileFrameReadiness,properties=context.frameSectionPropertiesForAxis;
 assert.equal(typeof readiness,"function");assert.equal(typeof properties,"function");
+const helperStart=html.indexOf("function frameMemberMatchesSection("),helperEnd=html.indexOf("function evaluateSectionCandidates(",helperStart);
+assert.ok(helperStart>=0&&helperEnd>helperStart,"member-to-section audit helper must remain present");
+const auditContext={};vm.runInNewContext(html.slice(helperStart,helperEnd),auditContext);
+const matches=auditContext.frameMemberMatchesSection;
+const expected={A:1200,E:200000,I:8e6,W:90000,Fy:240};
+const member={A:1200,E:200000,I:8e6,section:{W:90000,Fy:240,profile:"TEST-I",bendingAxis:"x"}};
+assert.equal(matches(member,expected,"TEST-I","x"),true,"all selected section properties must match");
+for(const [field,value] of [["A",1100],["E",190000],["I",7e6]]){
+ assert.equal(matches({...member,[field]:value},expected,"TEST-I","x"),false,field+" mismatch must be detected");
+}
+for(const [field,value] of [["W",80000],["Fy",235]]){
+ assert.equal(matches({...member,section:{...member.section,[field]:value}},expected,"TEST-I","x"),false,field+" mismatch must be detected");
+}
+assert.equal(matches({...member,section:{...member.section,profile:"OTHER"}},expected,"TEST-I","x"),false,"profile identity mismatch must be detected");
+assert.equal(matches({...member,section:{...member.section,bendingAxis:"y"}},expected,"TEST-I","x"),false,"bending axis mismatch must be detected");
+assert.equal(matches({...member,section:{...member.section,W:null}},expected,"TEST-I","x"),false,"missing section modulus must be detected");
 const base={name:"TEST-I",area:1200,E:200000,Ix:8e6,Iy:2e6,Wx:90000,Wy:45000,Fy:240};
 assert.equal(readiness(base,"x").ready,true);
 assert.equal(readiness(base,"y").ready,true);
