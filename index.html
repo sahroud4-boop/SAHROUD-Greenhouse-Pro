@@ -895,25 +895,25 @@ function analyzeTruss3D(model){
 }
 const longTrussProfileFields={default:"longTrussProfile",columns:"longTrussColumnProfile",rafters:"longTrussRafterProfile",longitudinal:"longTrussLongProfile",braces:"longTrussBraceProfile",ties:"longTrussTieProfile"};
 function longTrussProfileData(name){
- if(!name)return null;const p=findSectionProfile(name);if(!p)throw new Error("مقطع انتخاب‌شده در بانک پیدا نشد: "+name);
- const A=Number(p.area),E=Number(p.E),Fy=Number(p.Fy)>0?Number(p.Fy):null;
- if(!(A>0&&E>0&&Number.isFinite(A)&&Number.isFinite(E)))throw new Error("برای مقطع "+name+"، Ag و E معتبر لازم است.");
- return {profile:p.name,A,E,Fy};
-}
-function applyLongTrussProfile(role="default"){
- const id=longTrussProfileFields[role]||longTrussProfileFields.default,name=$(id)?.value||"";
- if(!name){status("longTrussStatus",role==="default"?"ورود دستی به‌عنوان مقطع پیش‌فرض فعال است.":"این گروه از مقطع پیش‌فرض استفاده می‌کند.");return}
- try{const p=longTrussProfileData(name);if(role==="default"){$("longTrussA").value=p.A;$("longTrussE").value=p.E;$("longTrussFy").value=p.Fy??""}status("longTrussStatus","مقطع "+p.profile+" برای گروه "+role+" انتخاب شد؛ مشخصات از بانک مقاطع خوانده می‌شود.")}
- catch(e){status("longTrussStatus",e.message,true)}
-}
-function longTrussSections(){
- const fallbackName=$("longTrussProfile")?.value||"",fallback=fallbackName?longTrussProfileData(fallbackName):{profile:"manual",A:num("longTrussA"),E:num("longTrussE"),Fy:num("longTrussFy")>0?num("longTrussFy"):null};
- const labels={columns:"ستون‌ها",rafters:"رفترها",longitudinal:"اعضای طولی",braces:"مهاربندها",ties:"کلاف‌ها و قطری‌ها"},sections={};
- for(const role of ["columns","rafters","longitudinal","braces","ties"]){
-  const name=$(longTrussProfileFields[role])?.value||"";
-  if(name)sections[role]=longTrussProfileData(name);
-  else if(fallback.A>0&&fallback.E>0&&Number.isFinite(fallback.A)&&Number.isFinite(fallback.E))sections[role]={...fallback};
-  else throw new Error("برای گروه "+labels[role]+" مقطع مستقل از بانک انتخاب کنید یا مقطع پیش‌فرض را با Ag و E معتبر تکمیل کنید.");
+  if(!name)return null;const p=findSectionProfile(name);if(!p)throw new Error("مقطع انتخاب‌شده در بانک پیدا نشد: "+name);
+  const A=Number(p.area),E=Number(p.E),Fy=Number(p.Fy),sourceDate=String(p.sourceDate||""),parts=sourceDate.split("-").map(Number),date=parts.length===3?new Date(Date.UTC(parts[0],parts[1]-1,parts[2])):null;
+  const traceable=!!String(p.source||"").trim()&&/^https?:\/\//i.test(String(p.sourceUrl||""))&&/^\d{4}-\d{2}-\d{2}$/.test(sourceDate)&&date&&date.getUTCFullYear()===parts[0]&&date.getUTCMonth()===parts[1]-1&&date.getUTCDate()===parts[2];
+  if(!(A>0&&E>0&&Fy>0&&[A,E,Fy].every(Number.isFinite)))throw new Error("برای مقطع "+name+"، سطح مقطع Ag، مدول E و تنش تسلیم Fy معتبر و مثبت لازم است.");
+  if(!traceable)throw new Error("برای استفاده مهندسی از مقطع "+name+"، عنوان دیتاشیت، نشانی HTTP/HTTPS و تاریخ معتبر منبع را در بانک مقاطع ثبت کنید.");
+  return {profile:p.name,A,E,Fy,source:p.source,sourceUrl:p.sourceUrl,sourceDate:p.sourceDate};
+ }
+ function auditLongTrussMemberSections(model){
+  if(!model||!Array.isArray(model.elements)||!model.sections)return {ok:false,detail:"مدل یا مشخصات گروهی موجود نیست."};
+  const roles=["columns","rafters","longitudinal","braces","ties"],issues=[];
+  for(const role of roles){
+   const sec=model.sections[role],members=model.elements.filter(el=>el.sectionRole===role);
+   if(!sec||!members.length){issues.push("گروه "+role+" فاقد مقطع یا عضو است.");continue}
+   for(const el of members){
+    const same=(actual,wanted)=>wanted==null?actual==null:Number.isFinite(Number(actual))&&Number.isFinite(Number(wanted))&&Math.abs(Number(actual)-Number(wanted))<=Math.max(1e-8,Math.abs(Number(wanted))*1e-8);
+    if(el.profile!==sec.profile||!same(el.A,sec.A)||!same(el.E,sec.E)||!same(el.Fy,sec.Fy)||el.sourceUrl!==(sec.sourceUrl||null)||el.sourceDate!==(sec.sourceDate||null)){issues.push("عدم تطابق مقطع/خواص در "+String(el.id||"عضو بدون شناسه"));break}
+   }
+  }
+  return {ok:issues.length===0,issues,detail:issues.join("؛ ")};
  }
  return sections;
 }
@@ -926,7 +926,7 @@ function generateLongitudinalTruss(){
   const stationCount=5,ys=Array.from({length:stationCount},(_,i)=>p.length*1000*i/(stationCount-1)),nodes=[],elements=[],restraints=[],loads=[],base=[],eave=[],ridge=[];
   const addNode=(x,y,z)=>{const id=nodes.length;nodes.push({x,y,z});return id};
   for(let si=0;si<stationCount;si++){base[si]=[];eave[si]=[];ridge[si]=[];for(let j=0;j<=p.bays;j++){const x=j*p.bayWidth*1000;base[si][j]=addNode(x,ys[si],-p.columnEmbedment*1000);eave[si][j]=addNode(x,ys[si],p.height*1000)}for(let j=0;j<p.bays;j++)ridge[si][j]=addNode((j+.5)*p.bayWidth*1000,ys[si],(p.height+p.ridge)*1000)}
-  const addMember=(i,j,id,kind,role)=>{const sec=sections[role];elements.push({id,i,j,A:sec.A,E:sec.E,Fy:sec.Fy,profile:sec.profile,sectionRole:role,kind})};
+  const addMember=(i,j,id,kind,role)=>{const sec=sections[role];elements.push({id,i,j,A:sec.A,E:sec.E,Fy:sec.Fy,profile:sec.profile,source:sec.source||null,sourceUrl:sec.sourceUrl||null,sourceDate:sec.sourceDate||null,sectionRole:role,kind})};
   for(let si=0;si<stationCount;si++){
    for(let j=0;j<=p.bays;j++){addMember(base[si][j],eave[si][j],"ستون محیطی "+(j+1)+" - مقطع "+(si+1),"ستون/تکیه‌گاه محیطی","columns");if(j<p.bays)addMember(base[si][j],base[si][j+1],"کلاف پای عرضی "+(j+1)+" - مقطع "+(si+1),"کلاف عرضی مفهومی","ties")}
    for(let j=0;j<p.bays;j++){addMember(eave[si][j],ridge[si][j],"رفتر چپ دهانه "+(j+1)+" - مقطع "+(si+1),"رفتر عرضی محوری","rafters");addMember(ridge[si][j],eave[si][j+1],"رفتر راست دهانه "+(j+1)+" - مقطع "+(si+1),"رفتر عرضی محوری","rafters");addMember(base[si][j],ridge[si][j],"قطری عرضی معادل چپ دهانه "+(j+1)+" - مقطع "+(si+1),"قطری عرضی معادل","ties");addMember(base[si][j+1],ridge[si][j],"قطری عرضی معادل راست دهانه "+(j+1)+" - مقطع "+(si+1),"قطری عرضی معادل","ties")}
@@ -942,7 +942,8 @@ function generateLongitudinalTruss(){
   }
   for(let si=0;si<stationCount;si++)for(let j=0;j<=p.bays;j++)restraints.push({node:base[si][j],dofs:[true,si===0||si===stationCount-1,true]});
   const topNodes=[...eave[0],...ridge[0]],loadPerNode=totalForce*1000/topNodes.length;for(const node of topNodes)loads.push({node,fx:0,fy:loadPerNode,fz:0});
-  const generationInputs={bays:p.bays,bayWidth:p.bayWidth,length:p.length,height:p.height,ridge:p.ridge,footingDepth:p.footingDepth,columnEmbedment:p.columnEmbedment,bracingBays:selectedBays,bracedPanels,force:totalForce,sections};
+  const sectionAudit=auditLongTrussMemberSections({elements,sections});if(!sectionAudit.ok)throw new Error("ممیزی تطابق مقاطع خرپای طولی ناموفق: "+sectionAudit.detail);
+   const generationInputs={bays:p.bays,bayWidth:p.bayWidth,length:p.length,height:p.height,ridge:p.ridge,footingDepth:p.footingDepth,columnEmbedment:p.columnEmbedment,bracingBays:selectedBays,bracedPanels,force:totalForce,sections};
   const model={units:"N, mm, MPa, mm2",modelType:"idealized-3D-axial-longitudinal-bracing",generationInputs,bracedPanels,assumptions:"five representative longitudinal stations; selected actual bays are mapped to nearest representative panels for this axial-only model; exact selected bay locations and quantities are recorded in the geometric model and takeoff; group-specific sections; transverse cross-sections triangulated with equivalent base-to-ridge axial web bars; base nodes restrained in X/Z and at both ends in Y; all bars axial-only; end-wall total Y force distributed equally to upper front nodes",stationY_mm:ys,sections,nodes,elements,restraints,loads};
   $("longTrussModel").value=JSON.stringify(model,null,2);longTrussAnalysisLast=null;$("longTrussOutput").innerHTML="";
   status("longTrussStatus","مدل طولی 3D ساخته شد: "+nodes.length+" گره، "+elements.length+" عضو و پنج گروه مقطع مستقل؛ نیروی کل "+fmt(totalForce)+" kN به "+topNodes.length+" گره جلویی توزیع شد.");renderLongTrussModel(model);
@@ -1083,7 +1084,7 @@ function renderLongTrussOutput(model,out,runAt){
  renderLongTrussMemberRows();
 }
 function runLongitudinalTruss(){
- try{const model=JSON.parse($("longTrussModel").value),g=model.generationInputs;if(g){const p=geometryParams(),current={bays:p.bays,bayWidth:p.bayWidth,length:p.length,height:p.height,ridge:p.ridge,footingDepth:p.footingDepth,columnEmbedment:p.columnEmbedment,bracingBays:getSelectedBracingBays(),bracedPanels:representativeBracedPanels(p,5),force:num("longTrussForce"),sections:longTrussSections()};if(["bays","bayWidth","length","height","ridge","footingDepth","columnEmbedment","force"].some(k=>g[k]!==current[k])||JSON.stringify(g.bracingBays)!==JSON.stringify(current.bracingBays)||JSON.stringify(g.sections)!==JSON.stringify(current.sections))throw new Error("ورودی‌های هندسه، مقاطع گروهی یا بار با مدل تولیدشده یکسان نیستند؛ ابتدا مدل طولی را دوباره تولید کنید.")}const out=analyzeTruss3D(model),runAt=new Date().toISOString();longTrussAnalysisLast={model,output:out,runAt};renderLongTrussModel(model,out);renderLongTrussOutput(model,out,runAt);status("longTrussStatus",out.equilibrium.passed?"تحلیل 3D انجام شد؛ کنترل تعادل کلی قبول است. نتایج محوری و جابه‌جایی را با محدودیت‌های مدل بررسی کنید.":"تحلیل انجام شد اما کنترل تعادل کلی ناموفق است؛ قیود و بارگذاری را بازبینی کنید.",!out.equilibrium.passed)}
+ try{const model=JSON.parse($("longTrussModel").value),g=model.generationInputs;if(g){const p=geometryParams(),current={bays:p.bays,bayWidth:p.bayWidth,length:p.length,height:p.height,ridge:p.ridge,footingDepth:p.footingDepth,columnEmbedment:p.columnEmbedment,bracingBays:getSelectedBracingBays(),bracedPanels:representativeBracedPanels(p,5),force:num("longTrussForce"),sections:longTrussSections()};if(["bays","bayWidth","length","height","ridge","footingDepth","columnEmbedment","force"].some(k=>g[k]!==current[k])||JSON.stringify(g.bracingBays)!==JSON.stringify(current.bracingBays)||JSON.stringify(g.sections)!==JSON.stringify(current.sections))throw new Error("ورودی‌های هندسه، مقاطع گروهی یا بار با مدل تولیدشده یکسان نیستند؛ ابتدا مدل طولی را دوباره تولید کنید.")}const sectionAudit=auditLongTrussMemberSections(model);if(!sectionAudit.ok)throw new Error("تحلیل به علت عدم تطابق مقاطع متوقف شد: "+sectionAudit.detail);const out=analyzeTruss3D(model),runAt=new Date().toISOString();longTrussAnalysisLast={model,output:out,runAt};renderLongTrussModel(model,out);renderLongTrussOutput(model,out,runAt);status("longTrussStatus",out.equilibrium.passed?"تحلیل 3D انجام شد؛ کنترل تعادل کلی قبول است. نتایج محوری و جابه‌جایی را با محدودیت‌های مدل بررسی کنید.":"تحلیل انجام شد اما کنترل تعادل کلی ناموفق است؛ قیود و بارگذاری را بازبینی کنید.",!out.equilibrium.passed)}
  catch(e){longTrussAnalysisLast=null;$("longTrussOutput").innerHTML="";status("longTrussStatus","خطا در تحلیل 3D: "+e.message,true)}
 }
 function runTruss3DSelfTests(){
