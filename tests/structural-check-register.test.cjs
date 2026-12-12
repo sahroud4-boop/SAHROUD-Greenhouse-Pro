@@ -4,6 +4,23 @@ const context={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,"..","js
 const api=context.SAHROUDStructuralCheckRegister;assert.ok(api&&typeof api.assessStructuralChecks==="function");
 let r=api.assessStructuralChecks({});
 assert.equal(r.summary.designApproval,false);assert.equal(r.checks.find(x=>x.id==="frame").status,"missing");assert.equal(r.checks.find(x=>x.id==="code-scope").status,"review");assert.equal(r.checks.find(x=>x.id==="ltb").status,"absent");
+const shearAnalysis={members:[
+ {id:"beam-1",section:{Av:500},force_diagram_local:[{V_N:10000},{V_N:-20000}]},
+ {id:"beam-2",section:{Av:400},force_diagram_local:[{V_N:8000},{V_N:12000}]}
+]};
+const shear=api.assessShearDemandScreen({analysis:shearAnalysis});
+assert.equal(shear.status,"review");
+assert.equal(shear.governingMember,"beam-1");
+assert.equal(shear.maxAverageShearStress_MPa,40);
+assert.equal(shear.members[0].maxV_N,20000);
+assert.match(shear.detail,/ظرفیت برشی یا نسبت بهره‌برداری آیین‌نامه‌ای نیست/);
+assert.equal(api.assessShearDemandScreen({analysis:{members:[]}}).status,"missing");
+assert.equal(api.assessShearDemandScreen({analysis:{members:[{id:"bad",section:{Av:0},force_diagram_local:[{V_N:100}]}]}}).status,"missing");
+assert.equal(api.assessShearDemandScreen({analysis:{members:[{id:"bad",section:{Av:100},force_diagram_local:[{V_N:null}]}]}}).status,"missing");
+r=api.assessStructuralChecks({analysis:shearAnalysis});
+assert.equal(r.checks.find(x=>x.id==="shear-demand").status,"review");
+assert.equal(r.checks.find(x=>x.id==="shear-capacity").status,"absent");
+
 const rafter={id:"رفتر چپ دهانه 1",i:0,j:1,section:{profile:"RAF-1"}};
 const ltbModel={nodes:[{x:0,y:0},{x:3000,y:1000}],elements:[rafter]};
 const ltbProfile={name:"RAF-1",area:1200,E:200000,Ix:8e6,Iy:2e6,Fy:240,Wx:90000,Wy:45000,J:2.4e5,Cw:8.2e10,source:"Manufacturer datasheet PDF",sourceUrl:"https://manufacturer.example/raf.pdf",sourceDate:"2025-03-15",standard:"EN 10210-2",grade:"S235"};
