@@ -25,4 +25,9 @@ assert.equal(readiness(oldProfile,"x").ready,false,"legacy profiles missing W re
 const traceable={...base,Av:500,source:"Manufacturer datasheet",sourceUrl:"https://example.com/section.pdf",sourceDate:"2025-03-15"};
 assert.equal(properties(traceable,"x").Av,500);
 assert.equal(properties({...traceable,sourceDate:"2025-02-30"},"x").Av,null,"invalid Av provenance must not transfer");
+const optionsBlock=html.slice(html.indexOf("function renderFrameProfileOptions()"),html.indexOf("function sectionProfileFrameReadiness("));
+assert.match(optionsBlock,/disabled title=/,"incomplete bank profiles must be visibly disabled in frame selectors");
+assert.match(html,/مقطع ستون \(«"\+colProfile\.name/,"frame generation must explain why a selected column profile is unusable");
+assert.match(html,/مقطع رفتر \(«"\+rafProfile\.name/,"frame generation must explain why a selected rafter profile is unusable");
+assert.match(html,/قابل اعمال نیست: "\+readiness\.reason/,"profile application must expose the exact missing-property reason");
 console.log("Section profile frame-readiness regression tests passed.");
