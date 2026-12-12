@@ -921,8 +921,11 @@ function longTrussProfileData(name){
  }
  function auditLongTrussMemberSections(model){
   if(!model||!Array.isArray(model.elements)||!model.sections)return {ok:false,detail:"مدل یا مشخصات گروهی موجود نیست."};
-  const roles=["columns","rafters","longitudinal","braces","ties"],issues=[];
-  for(const role of roles){
+  const allowedRoles=["columns","rafters","longitudinal","braces","ties"],requiredRoles=["columns","rafters","longitudinal","ties"],issues=[];
+  for(const role of requiredRoles)if(!model.elements.some(el=>el.sectionRole===role))issues.push("گروه الزامی "+role+" هیچ عضوی ندارد.");
+  const presentRoles=[...new Set(model.elements.map(el=>el.sectionRole))];
+  for(const role of presentRoles){
+   if(!allowedRoles.includes(role)){issues.push("نقش مقطع ناشناخته در مدل: "+String(role));continue}
    const sec=model.sections[role],members=model.elements.filter(el=>el.sectionRole===role);
    if(!sec||!members.length){issues.push("گروه "+role+" فاقد مقطع یا عضو است.");continue}
    for(const el of members){
