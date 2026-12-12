@@ -1224,6 +1224,11 @@ function frameElasticExtremeFiberStress(member,A,W,Fy){
  const axialCritical=axialRows.reduce((best,row)=>row.axialStressAbs>best.axialStressAbs?row:best,axialRows[0]);
  return {criticalEnd:critical.end,stressAbs:critical.stressAbs,ratio:critical.stressAbs/Fy,ends:rows,axialCriticalEnd:axialCritical.end,axialStressAbs:axialCritical.axialStressAbs,axialRatio:axialCritical.axialStressAbs/Fy,axialEnds:axialRows};
 }
+function frameMemberMatchesSection(el,expected,profileName,axis){
+ if(!el||!el.section||el.section.profile!==profileName||el.section.bendingAxis!==axis)return false;
+ const pairs=[["A",el.A,expected.A],["E",el.E,expected.E],["I",el.I,expected.I],["W",el.section.W,expected.W],["Fy",el.section.Fy,expected.Fy]];
+ return pairs.every(([,actual,wanted])=>Number.isFinite(Number(actual))&&Number.isFinite(Number(wanted))&&Number(wanted)>0&&Math.abs(Number(actual)-Number(wanted))<=Math.max(1e-8,Math.abs(Number(wanted))*1e-8));
+}
 function evaluateSectionCandidates(){
  try{
   const baseModel=JSON.parse($("frameModel").value);
@@ -1249,8 +1254,8 @@ function evaluateSectionCandidates(){
    });
    if(!candidates.some(p=>p.name===baselineName))throw new Error("مشخصات مقطع پایه "+role.label+" برای محور "+axis.toUpperCase()+" ناقص است؛ Ag، I و W همان محور، E، Fy و جرم واحد طول لازم‌اند.");
    const expectedProps=frameSectionPropertiesForAxis(baseline,axis);
-   const expected={A:expectedProps.A,E:expectedProps.E,I:expectedProps.I};
-   const mismatch=members.some(el=>Math.abs(Number(el.A)-expected.A)>Math.max(1e-8,expected.A*1e-8)||Math.abs(Number(el.E)-expected.E)>Math.max(1e-8,expected.E*1e-8)||Math.abs(Number(el.I)-expected.I)>Math.max(1e-8,expected.I*1e-8)||!el.section||el.section.profile!==baseline.name||el.section.bendingAxis!==axis);
+   const expected={A:expectedProps.A,E:expectedProps.E,I:expectedProps.I,W:expectedProps.W,Fy:expectedProps.Fy};
+    const mismatch=members.some(el=>!frameMemberMatchesSection(el,expected,baseline.name,axis));
    if(mismatch)throw new Error("مقطع انتخاب‌شده برای "+role.label+" با خواص مدل تولیدشده یکسان نیست؛ مقطع را اعمال و قاب را دوباره تولید کنید.");
    const ranked=[];
    for(const profile of candidates){
