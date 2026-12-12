@@ -46,7 +46,7 @@ assert.match(optionsBlock,/disabled title=/,"incomplete bank profiles must be vi
 assert.match(html,/مقطع ستون \(«"\+colProfile\.name/,"frame generation must explain why a selected column profile is unusable");
 assert.match(html,/مقطع رفتر \(«"\+rafProfile\.name/,"frame generation must explain why a selected rafter profile is unusable");
 assert.match(html,/قابل اعمال نیست: "\+readiness\.reason/,"profile application must expose the exact missing-property reason");
-const ltStart=html.indexOf("function longTrussProfileData("),ltEnd=html.indexOf("function applyLongTrussProfile(",ltStart);
+const ltStart=html.indexOf("function longTrussProfileData("),ltEnd=html.indexOf("function representativeBracedPanels(",ltStart);
 assert.ok(ltStart>=0&&ltEnd>ltStart,"longitudinal truss section audit functions must exist");
 const profiles=[{name:"LT-1",area:1000,E:200000,Fy:240,source:"Official datasheet",sourceUrl:"https://example.com/lt1.pdf",sourceDate:"2025-03-15"}];
 const ltContext={findSectionProfile:name=>profiles.find(p=>p.name===name)};
