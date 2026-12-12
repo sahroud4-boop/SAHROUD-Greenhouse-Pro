@@ -50,12 +50,12 @@ const ltStart=html.indexOf("function longTrussProfileData("),ltEnd=html.indexOf(
 assert.ok(ltStart>=0&&ltEnd>ltStart,"longitudinal truss section audit functions must exist");
 const profiles=[{name:"LT-1",area:1000,E:200000,Fy:240,source:"Official datasheet",sourceUrl:"https://example.com/lt1.pdf",sourceDate:"2025-03-15"}];
 const ltContext={findSectionProfile:name=>profiles.find(p=>p.name===name)};
-vm.runInNewContext(html.slice(ltStart,ltEnd),ltContext);
+vm.runInNewContext(html.slice(ltStart,ltEnd)+"\nglobalThis.__auditLongTrussMemberSections=auditLongTrussMemberSections;",ltContext);
 const ltProfile=ltContext.longTrussProfileData("LT-1");
 assert.equal(ltProfile.A,1000);assert.equal(ltProfile.Fy,240);
 const ltSections=Object.fromEntries(["columns","rafters","longitudinal","braces","ties"].map(role=>[role,ltProfile]));
 const ltElements=Object.entries(ltSections).map(([sectionRole,sec])=>({id:sectionRole,A:sec.A,E:sec.E,Fy:sec.Fy,profile:sec.profile,sourceUrl:sec.sourceUrl,sourceDate:sec.sourceDate,sectionRole}));
-const audit=ltContext.auditLongTrussMemberSections;
+const audit=ltContext.__auditLongTrussMemberSections;
 assert.equal(audit({elements:ltElements,sections:ltSections}).ok,true);
 assert.equal(audit({elements:ltElements.map((m,i)=>i===2?{...m,A:999}:m),sections:ltSections}).ok,false,"area mismatch must block truss analysis");
 assert.equal(audit({elements:ltElements.map((m,i)=>i===1?{...m,Fy:235}:m),sections:ltSections}).ok,false,"yield strength mismatch must block truss analysis");
