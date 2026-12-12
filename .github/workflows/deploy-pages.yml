@@ -55,7 +55,7 @@ jobs:
           node --check js/ltb-restraint-audit-panel.js
           node --check js/ltb-input-register.js
           node --check js/section-plate-geometry.js
-          node --check js/section-profile-audit.test.cjs
+          node --check tests/section-profile-audit.test.cjs
 
       - name: Run structural check register regression tests
         run: |
