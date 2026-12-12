@@ -720,7 +720,7 @@ function addSectionProfile(){
 function renderSectionProfileBank(){
  const body=$("profileBankRows");if(!body)return;
  body.innerHTML=sectionProfileBank.map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+esc(p.standard||"—")+'</td><td>'+esc(p.grade||"—")+'</td><td>'+fmt(p.mass,3)+'</td><td>'+fmt(p.Fy)+'</td><td>'+fmt(p.E)+'</td><td>'+fmt(p.area)+'</td><td>'+fmt(p.Ix)+'</td><td>'+fmt(p.Iy)+'</td><td>'+fmt(p.J)+'</td><td>'+fmt(p.Cw)+'</td><td>'+esc(p.source||"ثبت نشده")+'</td><td>'+(p.sourceUrl?'<a href="'+esc(p.sourceUrl)+'" target="_blank" rel="noopener noreferrer">مشاهده</a>':'ثبت نشده')+'</td><td>'+esc(p.sourceDate||'—')+'</td><td><button class="btn-red" onclick="deleteSectionProfile(\''+esc(p.id)+'\')">حذف</button></td></tr>').join("");
- const incompleteSource=sectionProfileBank.filter(p=>!String(p.source||"").trim()||!String(p.sourceUrl||"").trim()||!String(p.sourceDate||"").trim()).length; const untraceableAv=sectionProfileBank.filter(p=>Number(p.Av)>0&&(!String(p.source||"").trim()||!/^https?:\/\//i.test(String(p.sourceUrl||""))||!/^\d{4}-\d{2}-\d{2}$/.test(String(p.sourceDate||"")))).length; const incompleteProps=sectionProfileBank.filter(p=>!(Number(p.area)>0&&Number(p.Fy)>0&&Number(p.E)>0&&Number(p.Ix)>0&&Number(p.Iy)>0&&Number(p.Wx)>0&&Number(p.Wy)>0)).length; $("profileBankSummary").textContent="تعداد مقاطع ثبت‌شده: "+fmt(sectionProfileBank.length,0)+" | فاقد ثبت کامل مرجع (عنوان/پیوند/تاریخ): "+fmt(incompleteSource,0)+" | Av فاقد مرجع کامل: "+fmt(untraceableAv,0)+" | فاقد بعضی خواص اصلی تحلیل (A، Fy، E، Ix/Iy، Wx/Wy): "+fmt(incompleteProps,0)+". بانک فقط شامل داده‌های واردشده توسط کاربر است؛ مقاطع ناقص را پیش از تحلیل از دیتاشیت معتبر تکمیل کنید.";renderFrameProfileOptions();
+ const incompleteSource=sectionProfileBank.filter(p=>!String(p.source||"").trim()||!String(p.sourceUrl||"").trim()||!String(p.sourceDate||"").trim()).length; const untraceableAv=sectionProfileBank.filter(p=>Number(p.Av)>0&&(!String(p.source||"").trim()||!/^https?:\/\//i.test(String(p.sourceUrl||""))||!/^\d{4}-\d{2}-\d{2}$/.test(String(p.sourceDate||"")))).length; const incompleteProps=sectionProfileBank.filter(p=>!["x","y"].some(axis=>sectionProfileFrameReadiness(p,axis).ready)).length; $("profileBankSummary").textContent="تعداد مقاطع ثبت‌شده: "+fmt(sectionProfileBank.length,0)+" | آماده تحلیل قاب در حداقل یک محور (A، E، I، W، Fy): "+fmt(sectionProfileBank.length-incompleteProps,0)+" | فاقد خواص کافی برای تحلیل قاب: "+fmt(incompleteProps,0)+" | فاقد ثبت کامل مرجع: "+fmt(incompleteSource,0)+" | Av فاقد مرجع کامل: "+fmt(untraceableAv,0)+". مقاطع ناقص در بانک حفظ می‌شوند، اما به‌عنوان مقطع قابل استفاده در تحلیل قاب انتخاب/اعمال نمی‌شوند؛ تکمیل از دیتاشیت معتبر لازم است.";renderFrameProfileOptions();
 }
 function deleteSectionProfile(id){if(!confirm("این مقطع از بانک محلی حذف شود؟"))return;sectionProfileBank=sectionProfileBank.filter(p=>p.id!==id);persistSectionProfileBank()}
 function exportSectionProfiles(){download("SAHROUD_Profile_Bank.json",JSON.stringify({schemaVersion:"1.1",exportedAt:new Date().toISOString(),profiles:sectionProfileBank},null,2),"application/json")}
@@ -738,16 +738,24 @@ function findSectionProfile(name){return sectionProfileBank.find(p=>p.name.trim(
 function renderFrameProfileOptions(){
  for(const id of ["frameColumnProfile","frameRafterProfile","longTrussProfile","longTrussColumnProfile","longTrussRafterProfile","longTrussLongProfile","longTrussBraceProfile","longTrussTieProfile"]){
   const el=$(id);if(!el)continue;const current=el.value||"";
-  const placeholder=id==="longTrussProfile"?"ورود دستی / مقطع پیش‌فرض":id.startsWith("longTruss")?"استفاده از پیش‌فرض":"ورود دستی / انتخاب نشده";el.innerHTML='<option value="">'+placeholder+'</option>'+sectionProfileBank.map(p=>'<option value="'+esc(p.name)+'">'+esc(p.name)+'</option>').join("");
+  const placeholder=id==="longTrussProfile"?"ورود دستی / مقطع پیش‌فرض":id.startsWith("longTruss")?"استفاده از پیش‌فرض":"ورود دستی / انتخاب نشده";el.innerHTML='<option value="">'+placeholder+'</option>'+sectionProfileBank.map(p=>{const axis=p.bendingAxis,ready=sectionProfileFrameReadiness(p,axis).ready;return '<option value="'+esc(p.name)+'">'+esc(p.name)+(ready?'':' — ناقص/غیرقابل استفاده در قاب')+'</option>'}).join("");
   if(sectionProfileBank.some(p=>p.name===current))el.value=current;
  }
 }
+function sectionProfileFrameReadiness(profile,axis){
+ if(!profile)return {ready:false,reason:"مقطع انتخاب نشده است."};
+ if(!["x","y"].includes(axis))return {ready:false,reason:"محور خمشی X یا Y تعیین نشده است."};
+ const required={A:profile.area,E:profile.E,I:axis==="x"?profile.Ix:profile.Iy,W:axis==="x"?profile.Wx:profile.Wy,Fy:profile.Fy};
+ const missing=Object.entries(required).filter(([,raw])=>raw===null||raw===undefined||String(raw).trim()===""||!Number.isFinite(Number(raw))||Number(raw)<=0).map(([key])=>key);
+ return missing.length?{ready:false,missing,reason:"خواص مثبت و معتبر "+missing.join("، ")+" ثبت نشده است."}:{ready:true,missing:[],reason:""};
+}
 function frameSectionPropertiesForAxis(profile,axis){
- if(!profile||!["x","y"].includes(axis))return null;
+ const readiness=sectionProfileFrameReadiness(profile,axis);
+ if(!readiness.ready)return null;
  const I=Number(axis==="x"?profile.Ix:profile.Iy),W=Number(axis==="x"?profile.Wx:profile.Wy);
  const avDate=String(profile.sourceDate||""),parts=avDate.split("-").map(Number),date=parts.length===3?new Date(Date.UTC(parts[0],parts[1]-1,parts[2])):null;
  const avTraceable=Number(profile.Av)>0&&!!String(profile.source||"").trim()&&/^https?:\/\//i.test(String(profile.sourceUrl||""))&&/^\d{4}-\d{2}-\d{2}$/.test(avDate)&&date&&date.getUTCFullYear()===parts[0]&&date.getUTCMonth()===parts[1]-1&&date.getUTCDate()===parts[2];
- return {A:Number(profile.area),E:Number(profile.E),I,W:Number.isFinite(W)&&W>0?W:null,Av:avTraceable?Number(profile.Av):null,AvSource:avTraceable?profile.source:null,AvSourceUrl:avTraceable?profile.sourceUrl:null,AvSourceDate:avTraceable?profile.sourceDate:null,Fy:Number(profile.Fy),profile:profile.name,bendingAxis:axis};
+ return {A:Number(profile.area),E:Number(profile.E),I,W,Av:avTraceable?Number(profile.Av):null,AvSource:avTraceable?profile.source:null,AvSourceUrl:avTraceable?profile.sourceUrl:null,AvSourceDate:avTraceable?profile.sourceDate:null,Fy:Number(profile.Fy),profile:profile.name,bendingAxis:axis};
 }
 function frameEulerBucklingForAxis(profile,axis,Kx,Ky,length){
  if(!profile||!["x","y"].includes(axis))throw new Error("محور خمشی X یا Y برای غربالگری اویلر باید صریحاً مشخص شود.");
