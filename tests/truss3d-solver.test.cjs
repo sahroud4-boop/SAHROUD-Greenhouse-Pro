@@ -30,4 +30,12 @@ assert.throws(()=>solve({...bar,elements:[{i:0,j:1,A,E:" "}]}),/سطح مقطع/
 assert.throws(()=>solve({...bar,elements:[{i:0,j:1,A,E,Fy:true}]}),/تنش تسلیم/,"invalid optional yield strength must be rejected");
 const mechanism={nodes:[...tetraNodes],elements:elements.slice(0,1),restraints:[],loads:[]};
 assert.throws(()=>solve(mechanism),/قطر ماتریس سختی|تکین یا بدشرط/,"unstable or under-restrained models must be rejected as singular");
+
+const generatorStart=html.indexOf("function generateLongitudinalTruss()");
+const generatorEnd=html.indexOf("/* Interactive 3D visualization",generatorStart);
+assert.ok(generatorStart>=0&&generatorEnd>generatorStart,"longitudinal model generator must remain present");
+const generator=html.slice(generatorStart,generatorEnd);
+assert.match(generator,/if\(!calculateGeometry\(\)\)/,"model generation must refresh and validate geometry and bracing intervals before mapping");
+assert.match(generator,/loadBasis:"user-entered total longitudinal resultant/,"the model must preserve the user-entered load basis and its limitations");
+assert.match(html,/فشار باد، ضرایب شکل\/مواجهه، سطح بارگیر و ترکیب بار را خودکار محاسبه نمی‌کند/,"the UI must disclose that longitudinal load is not an automatic code wind calculation");
 console.log("3D axial truss solver regression tests passed.");
