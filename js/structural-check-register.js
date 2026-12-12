@@ -110,6 +110,18 @@
   const memberRestraintsSelfTest=root.SAHROUDMemberRestraints?.selfTest?.()||null;
   const ltbInputSelfTest=root.SAHROUDLtbInputRegister?.selfTest?.()||null;
   const ltbInputReadiness=assessLtbInputReadiness(input);
+  const plateResults=Array.isArray(input.plateGeometry?.results)?input.plateGeometry.results:[];
+  const plateGeometryDetail=plateResults.length?plateResults.map(p=>{
+   if(p.status!=="review")return String(p.profile||"مقطع نامشخص")+": "+String(p.reason||"هندسه قابل محاسبه نیست");
+   const values=p.geometry==="idealized-symmetric-I"?[
+    "پیش‌آمدگی بال/tf="+Number(p.flangeOutstandToThickness).toFixed(2),
+    "ارتفاع آزاد جان/tw="+Number(p.webClearHeightToThickness).toFixed(2)
+   ]:[
+    "عرض تخت/tf="+Number(p.flatWidthToThickness).toFixed(2),
+    "ارتفاع تخت/tw="+Number(p.flatHeightToThickness).toFixed(2)
+   ];
+   return String(p.profile||"مقطع نامشخص")+": "+values.join("؛ ");
+  }).join(" | "):"خروجی تفصیلی نسبت‌های هندسی برای مقاطع ارجاع‌شده در دسترس نیست.";
   const checks=[
    {id:"plate-geometry-self-test",name:"آزمون داخلی ماژول هندسه مقاطع ورقی",status:plateGeometrySelfTest?(plateGeometrySelfTest.passed?"calculated":"review"):"absent",detail:plateGeometrySelfTest?("آزمون‌های داخلی: "+plateGeometrySelfTest.summary.passed+"/"+plateGeometrySelfTest.summary.total+" موفق؛ ناموفق: "+plateGeometrySelfTest.summary.failed+(plateGeometrySelfTest.passed?"":" — "+plateGeometrySelfTest.checks.filter(x=>!x.passed).map(x=>x.name).join("، "))):"تابع آزمون خودکار ماژول هندسه مقاطع بارگذاری نشده است"},
    {id:"member-restraints-self-test",name:"آزمون داخلی ممیزی مهار اعضا و سازگاری LTB",status:memberRestraintsSelfTest?(memberRestraintsSelfTest.passed?"calculated":"review"):"absent",detail:memberRestraintsSelfTest?("آزمون‌های داخلی: "+memberRestraintsSelfTest.summary.passed+"/"+memberRestraintsSelfTest.summary.total+" موفق؛ ناموفق: "+memberRestraintsSelfTest.summary.failed+(memberRestraintsSelfTest.passed?"":" — "+memberRestraintsSelfTest.checks.filter(x=>!x.passed).map(x=>x.name).join("، "))):"تابع آزمون خودکار ماژول ممیزی مهار اعضا بارگذاری نشده است"},
@@ -122,7 +134,7 @@
    {id:"euler",name:"غربالگری کمانش اویلر و نسبت N/Pcr ستون‌ها",status:eulerReady?(eulerDemandScreen.status==="missing"?"missing":"review"):"missing",detail:eulerReady?eulerDemandScreen.detail:"مقطع معتبر ستون، Ag، E، Ix، Iy و ضرایب Kx/Ky مهندس لازم است"},
    {id:"shear-demand",name:"غربالگری تنش برشی متوسط V/Av",status:shearDemandScreen.status,detail:shearDemandScreen.detail},
    {id:"shear-capacity",name:"مقاومت برشی مقطع",status:"absent",detail:"تنش برشی متوسط ممکن است گزارش شود؛ ظرفیت برشی و ضوابط طراحی پیاده‌سازی نشده است"},
-   {id:"local-buckling",name:"کمانش موضعی و اعوجاجی مقاطع",status:(input.plateGeometry?.summary?.total>0&&input.plateGeometry.summary.missing===0)?"review":"missing",detail:(input.plateGeometry?.summary?.total>0&&input.plateGeometry.summary.missing===0)?"نسبت‌های هندسی اجزای ورقی برای مقاطع I متقارن، RHS و SHS در صورت ثبت شکل و ابعاد معتبر قابل محاسبه‌اند؛ طبقه‌بندی آیین‌نامه‌ای، حد مجاز، کمانش اعوجاجی و مقاومت هنوز پیاده‌سازی نشده و نیازمند ضابطه معتبر است":"هندسه معتبر اجزای مقطع برای همه پروفیل‌های ارجاع‌شده در مدل در دسترس نیست؛ برای محاسبه نسبت‌های هندسی، شکل پشتیبانی‌شده (I متقارن، RHS یا SHS) و ابعاد سازگار باید در بانک مقاطع ثبت شود"},
+   {id:"local-buckling",name:"کمانش موضعی و اعوجاجی مقاطع",status:(input.plateGeometry?.summary?.total>0&&input.plateGeometry.summary.missing===0)?"review":"missing",detail:(input.plateGeometry?.summary?.total>0&&input.plateGeometry.summary.missing===0)?"نسبت‌های هندسی اجزای ورقی محاسبه شده‌اند. "+plateGeometryDetail+"؛ این اعداد فقط نسبت هندسی‌اند؛ طبقه‌بندی آیین‌نامه‌ای، حد مجاز، کمانش اعوجاجی و مقاومت هنوز پیاده‌سازی نشده‌اند و به ضابطه معتبر نیاز دارند.":"هندسه معتبر اجزای مقطع برای همه پروفیل‌های ارجاع‌شده در مدل در دسترس نیست؛ برای محاسبه نسبت‌های هندسی، شکل پشتیبانی‌شده (I متقارن، RHS یا SHS) و ابعاد سازگار باید در بانک مقاطع ثبت شود. "+plateGeometryDetail},
    {id:"ltb-input-readiness",name:"آمادگی مستندات پایه برای کمانش جانبی‌ـ‌پیچشی رفتر",status:ltbInputReadiness.status,detail:ltbInputReadiness.detail},
    {id:"ltb-design-inputs",name:"کامل‌بودن شواهد تکمیلی طراحی LTB",status:ltbEvidence.status,detail:ltbEvidence.detail},
    {id:"ltb",name:"محاسبه مقاومت کمانش جانبی‌ـ‌پیچشی رفتر",status:"absent",detail:"معادلات مقاومت، ضریب گرادیان لنگر Cb، سختی/ظرفیت مهارها، اثر محل اعمال بار و ضابطه طراحی معتبر هنوز پیاده‌سازی نشده است؛ هیچ ظرفیت LTB محاسبه نمی‌شود"},
