@@ -52,4 +52,16 @@ assert.equal(loadContext.buildEqualEndWallLoadCase([1,2],-6).direction,"-Y");
 assert.throws(()=>loadContext.buildEqualEndWallLoadCase([1,1],1),/گره‌های بارگذاری/,"duplicate load nodes must be rejected");
 assert.throws(()=>loadContext.buildEqualEndWallLoadCase([],1),/گره‌های بارگذاری/,"empty load node sets must be rejected");
 assert.throws(()=>loadContext.buildEqualEndWallLoadCase([1],NaN),/گره‌های بارگذاری/,"non-finite total load must be rejected");
+
+const stationStart=html.indexOf("function representativeLongitudinalStations("),stationEnd=html.indexOf("function generateLongitudinalTruss(",stationStart);
+assert.ok(stationStart>=0&&stationEnd>stationStart,"representative station and brace mapping helpers must exist");
+const stationContext={};vm.runInNewContext(html.slice(stationStart,stationEnd),stationContext);
+const stationDefs=stationContext.representativeLongitudinalStations([0,3,6,9,12,15,18,20],5);
+assert.deepEqual(Array.from(stationDefs,x=>x.frameIndex),[0,2,4,5,7],"representative stations must use actual frame indices");
+assert.deepEqual(Array.from(stationDefs,x=>x.y),[0,6,12,15,20],"representative stations must preserve actual, potentially uneven frame coordinates");
+const braceMap=stationContext.mapSelectedBracingBaysToRepresentativePanels([0,3,6,9,12,15,18,20],[0,6,12,15,20],[1,4,7]);
+assert.deepEqual(Array.from(braceMap.panels),[0,2,3]);
+assert.deepEqual(Array.from(braceMap.panelMap,x=>[x.bay,x.representativePanel]),[[1,0],[4,2],[7,3]]);
+assert.throws(()=>stationContext.representativeLongitudinalStations([0,3,2],3),/صعودی/);
+assert.throws(()=>stationContext.mapSelectedBracingBaysToRepresentativePanels([0,3,6],[0,6],[0]),/خارج از محدوده/);
 console.log("3D axial truss solver regression tests passed.");
