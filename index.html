@@ -902,6 +902,23 @@ function longTrussProfileData(name){
   if(!traceable)throw new Error("برای استفاده مهندسی از مقطع "+name+"، عنوان دیتاشیت، نشانی HTTP/HTTPS و تاریخ معتبر منبع را در بانک مقاطع ثبت کنید.");
   return {profile:p.name,A,E,Fy,source:p.source,sourceUrl:p.sourceUrl,sourceDate:p.sourceDate};
  }
+ function applyLongTrussProfile(role="default"){
+  const id=longTrussProfileFields[role]||longTrussProfileFields.default,name=$(id)?.value||"";
+  if(!name){status("longTrussStatus",role==="default"?"ورود دستی به‌عنوان مقطع پیش‌فرض فعال است.":"این گروه از مقطع پیش‌فرض استفاده می‌کند.");return}
+  try{const p=longTrussProfileData(name);if(role==="default"){$("longTrussA").value=p.A;$("longTrussE").value=p.E;$("longTrussFy").value=p.Fy}status("longTrussStatus","مقطع "+p.profile+" برای گروه "+role+" انتخاب شد؛ مشخصات از بانک مقاطع خوانده می‌شود.")}
+  catch(e){status("longTrussStatus",e.message,true)}
+ }
+ function longTrussSections(){
+  const fallbackName=$("longTrussProfile")?.value||"",fallback=fallbackName?longTrussProfileData(fallbackName):{profile:"manual",A:num("longTrussA"),E:num("longTrussE"),Fy:num("longTrussFy")>0?num("longTrussFy"):null,source:"ورود دستی — بدون دیتاشیت ردیابی‌پذیر",sourceUrl:null,sourceDate:null};
+  const labels={columns:"ستون‌ها",rafters:"رفترها",longitudinal:"اعضای طولی",braces:"مهاربندها",ties:"کلاف‌ها و قطری‌ها"},sections={};
+  for(const role of ["columns","rafters","longitudinal","braces","ties"]){
+   const name=$(longTrussProfileFields[role])?.value||"";
+   if(name)sections[role]=longTrussProfileData(name);
+   else if(fallback.A>0&&fallback.E>0&&Number.isFinite(fallback.A)&&Number.isFinite(fallback.E)&&fallback.Fy>0)sections[role]={...fallback};
+   else throw new Error("برای گروه "+labels[role]+" مقطع مستقل از بانک انتخاب کنید یا مقطع پیش‌فرض را با Ag، E و Fy معتبر تکمیل کنید.");
+  }
+  return sections;
+ }
  function auditLongTrussMemberSections(model){
   if(!model||!Array.isArray(model.elements)||!model.sections)return {ok:false,detail:"مدل یا مشخصات گروهی موجود نیست."};
   const roles=["columns","rafters","longitudinal","braces","ties"],issues=[];
@@ -915,9 +932,7 @@ function longTrussProfileData(name){
   }
   return {ok:issues.length===0,issues,detail:issues.join("؛ ")};
  }
- return sections;
-}
-function representativeBracedPanels(p,stationCount=5){const totalBays=Math.max(1,Math.ceil(p.length/p.spacing));return [...new Set(getSelectedBracingBays().map(bay=>Math.min(stationCount-2,Math.max(0,Math.round((bay-1)*(stationCount-2)/Math.max(1,totalBays-1))))))].sort((a,b)=>a-b)}
+ function representativeBracedPanels(p,stationCount=5){const totalBays=Math.max(1,Math.ceil(p.length/p.spacing));return [...new Set(getSelectedBracingBays().map(bay=>Math.min(stationCount-2,Math.max(0,Math.round((bay-1)*(stationCount-2)/Math.max(1,totalBays-1))))))].sort((a,b)=>a-b)}
 function generateLongitudinalTruss(){
  try{
   const p=geometryParams(),sections=longTrussSections(),totalForce=num("longTrussForce");
