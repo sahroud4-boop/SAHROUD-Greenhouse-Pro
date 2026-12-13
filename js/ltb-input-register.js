@@ -108,6 +108,11 @@
   test("nonpositive Cb rejected",!validateLtbDesignInputs({records:[badCb]}).ok);
   const duplicate=validRecord();duplicate.memberId="rafter-test";
   test("duplicate member IDs rejected",!validateLtbDesignInputs({records:[validRecord(),duplicate]}).ok);
+  const duplicateBrace=validRecord();duplicateBrace.restraintEvidence.push({...duplicateBrace.restraintEvidence[0]});
+  test("duplicate restraint stations rejected",!validateLtbDesignInputs({records:[duplicateBrace]}).ok);
+  const missingStartBrace=validRecord();missingStartBrace.restraintEvidence[0].position_mm=600;
+  test("restraint stations must document member start and end",!validateLtbDesignInputs({records:[missingStartBrace]}).ok);
+
   return {passed:checks.every(x=>x.passed),summary:{total:checks.length,passed:checks.filter(x=>x.passed).length,failed:checks.filter(x=>!x.passed).length},checks};
  }
  function assessLtbDesignInputs(input={}){
