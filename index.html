@@ -750,9 +750,19 @@ function renderFrameProfileOptions(){
   if(sectionProfileBank.some(p=>p.name===current))el.value=current;
  }
 }
+function frameSectionAxisForRoll(rotationDeg){
+ const angle=Number(rotationDeg??0);if(!Number.isFinite(angle))return null;
+ const normalized=((angle%180)+180)%180,tolerance=1e-6;
+ if(Math.min(normalized,180-normalized)<=tolerance)return "x";
+ if(Math.abs(normalized-90)<=tolerance)return "y";
+ return null;
+}
 function sectionProfileFrameReadiness(profile,axis){
  if(!profile)return {ready:false,reason:"مقطع انتخاب نشده است."};
  if(!["x","y"].includes(axis))return {ready:false,reason:"محور خمشی X یا Y تعیین نشده است."};
+ const mappedAxis=frameSectionAxisForRoll(profile.sectionRotationDeg??0);
+ if(!mappedAxis)return {ready:false,reason:"زاویه نصب مقطع نسبت به صفحه قاب، محور اصلی را مایل می‌کند؛ حل‌گر قاب دوبعدی کوپل خمش را مدل نمی‌کند. فقط جهت‌گیری هم‌راستا در ۰/۱۸۰ یا ۹۰/۲۷۰ درجه قابل استفاده است."};
+ if(axis!==mappedAxis)return {ready:false,reason:"محور انتخابی "+axis.toUpperCase()+" با زاویه نصب "+Number(profile.sectionRotationDeg??0)+" درجه سازگار نیست؛ محور متناظر "+mappedAxis.toUpperCase()+" است."};
  const required={A:profile.area,E:profile.E,I:axis==="x"?profile.Ix:profile.Iy,W:axis==="x"?profile.Wx:profile.Wy,Fy:profile.Fy};
  const missing=Object.entries(required).filter(([,raw])=>raw===null||raw===undefined||String(raw).trim()===""||!Number.isFinite(Number(raw))||Number(raw)<=0).map(([key])=>key);
  return missing.length?{ready:false,missing,reason:"خواص مثبت و معتبر "+missing.join("، ")+" ثبت نشده است."}:{ready:true,missing:[],reason:""};
@@ -764,7 +774,7 @@ function frameSectionPropertiesForAxis(profile,axis){
  const I=Number(axis==="x"?profile.Ix:profile.Iy),W=Number(axis==="x"?profile.Wx:profile.Wy);
  const avDate=String(profile.sourceDate||""),parts=avDate.split("-").map(Number),date=parts.length===3?new Date(Date.UTC(parts[0],parts[1]-1,parts[2])):null;
  const avTraceable=Number(profile.Av)>0&&!!String(profile.source||"").trim()&&/^https?:\/\//i.test(String(profile.sourceUrl||""))&&/^\d{4}-\d{2}-\d{2}$/.test(avDate)&&date&&date.getUTCFullYear()===parts[0]&&date.getUTCMonth()===parts[1]-1&&date.getUTCDate()===parts[2];
- return {A:Number(profile.area),E:Number(profile.E),I,W,Av:avTraceable?Number(profile.Av):null,AvSource:avTraceable?profile.source:null,AvSourceUrl:avTraceable?profile.sourceUrl:null,AvSourceDate:avTraceable?profile.sourceDate:null,Fy:Number(profile.Fy),profile:profile.name,bendingAxis:axis,shape:profile.shape||null,Ix:Number(profile.Ix),Iy:Number(profile.Iy),J:Number(profile.J),Cw:Number(profile.Cw),depth:Number(profile.depth)||null};
+ return {A:Number(profile.area),E:Number(profile.E),I,W,sectionRotationDeg:Number(profile.sectionRotationDeg??0),Av:avTraceable?Number(profile.Av):null,AvSource:avTraceable?profile.source:null,AvSourceUrl:avTraceable?profile.sourceUrl:null,AvSourceDate:avTraceable?profile.sourceDate:null,Fy:Number(profile.Fy),profile:profile.name,bendingAxis:axis,shape:profile.shape||null,Ix:Number(profile.Ix),Iy:Number(profile.Iy),J:Number(profile.J),Cw:Number(profile.Cw),depth:Number(profile.depth)||null};
 }
 function frameEulerBucklingForAxis(profile,axis,Kx,Ky,length){
  if(!profile||!["x","y"].includes(axis))throw new Error("محور خمشی X یا Y برای غربالگری اویلر باید صریحاً مشخص شود.");
