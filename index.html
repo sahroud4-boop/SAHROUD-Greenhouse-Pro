@@ -1996,7 +1996,7 @@ function calculateGeometry(){
  const totalLongitudinalBays=frameYs.length-1;if(selectedBracingBays===null)selectedBracingBays=[...new Set([1,totalLongitudinalBays])];selectedBracingBays=selectedBracingBays.filter(x=>Number.isInteger(x)&&x>=1&&x<=totalLongitudinalBays);for(const bay of [1,totalLongitudinalBays])if(!selectedBracingBays.includes(bay))selectedBracingBays.push(bay);selectedBracingBays.sort((a,b)=>a-b);const braceIntervals=selectedBracingBays.map(bay=>({bay,y0:frameYs[bay-1],y1:frameYs[bay],span:frameYs[bay]-frameYs[bay-1]}));
  const takeoffEngine=globalThis.SAHROUDGreenhouseMemberTakeoff?.buildGreenhouseMemberTakeoff;
  if(typeof takeoffEngine!=="function")throw new Error("موتور مستقل متره اعضای سازه‌ای بارگذاری نشده است.");
- const takeoff=takeoffEngine({geometry:p,frames,slopeLength,braceIntervals});
+ const takeoff=takeoffEngine({geometry:p,frames,slopeLength,braceIntervals,longitudinalBays:totalLongitudinalBays});
  const {members,braceCount,braceTotalLength,totalSteelLength,weight,columnCutLength}=takeoff;
  const gutterLength=(p.bays+1)*p.length,steelOrderLength=totalSteelLength*(1+p.steelWaste/100),steelOrderWeight=weight===null?null:weight*(1+p.steelWaste/100),coverOrderArea=cover*(1+p.coverWaste/100);
  const fastenersCount=p.fastenersRate>0?coverOrderArea*p.fastenersRate:null;
