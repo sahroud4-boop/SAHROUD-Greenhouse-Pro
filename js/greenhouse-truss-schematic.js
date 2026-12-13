@@ -1,6 +1,7 @@
 (function(root){
 "use strict";
 const layoutApi=typeof module!=="undefined"&&module.exports?require("./greenhouse-member-layout.js"):root.SAHROUDGreenhouseMemberLayout;
+const trussApi=typeof module!=="undefined"&&module.exports?require("./greenhouse-transverse-truss.js"):root.SAHROUDGreenhouseTransverseTruss;
 function stationsFor(p,options){
  const L=Number(p.length),spacing=Number(p.spacing)||5;
  const ys=Array.isArray(options.frameYs)?options.frameYs.slice():Array.isArray(p.frameYs)?p.frameYs.slice():Array.from({length:Math.ceil(L/spacing)+1},(_,i)=>Math.min(L,i*spacing));
@@ -13,6 +14,7 @@ function buildGreenhouseTrussSchematicData(p,options={}){
  const geometry={...p,bays:Math.floor(Number(p.bays))},frameYs=stationsFor(geometry,options);
  const intervals=Array.isArray(options.braceIntervals)?options.braceIntervals:(Array.isArray(p.bracingBays)?p.bracingBays:[]).map(bay=>({bay,y0:frameYs[bay-1],y1:frameYs[bay]}));
  const layout=layoutApi.buildGreenhouseMemberLayout({geometry,frameYs,braceIntervals:intervals});
+ const transverseTruss=trussApi.buildTransversePrattTruss({width:Number(p.bayWidth),eaveHeight:Number(p.height),rise:Number(p.ridge),panels:Number(p.transverseTrussPanels)||4});
  const width=geometry.bays*Number(geometry.bayWidth);
  const longitudinal=[0,width].map((x,sideIndex)=>{
   const eaves=layout.members.eaves.filter(m=>Math.abs(m.start[0]-x)<1e-8);
@@ -22,7 +24,7 @@ function buildGreenhouseTrussSchematicData(p,options={}){
  });
  const transverse={columns:layout.members.columns.filter(m=>m.frame===1),rafters:layout.members.rafters.filter(m=>m.frame===1)};
  const selectedBays=[...new Set(intervals.map(x=>Number(x.bay)).filter(Number.isInteger))].sort((a,b)=>a-b);
- return {length:Number(p.length),height:Number(p.height),ridge:Number(p.ridge),frames:layout.frames,bays:geometry.bays,bayWidth:Number(p.bayWidth),width,frames:layout.frames,frameYs,selectedBays,longitudinal,transverse,layout,actualCounts:{columns:layout.counts.columns,rafters:layout.counts.rafters,eaves:layout.counts.eaves,ridges:layout.counts.ridges,purlins:layout.counts.purlins,braces:layout.counts.braces},actualLengths:{...layout.totalLengths}};
+ return {length:Number(p.length),height:Number(p.height),ridge:Number(p.ridge),transverseTruss,bays:geometry.bays,bayWidth:Number(p.bayWidth),width,frames:layout.frames,frameYs,selectedBays,longitudinal,transverse,layout,actualCounts:{columns:layout.counts.columns,rafters:layout.counts.rafters,eaves:layout.counts.eaves,ridges:layout.counts.ridges,purlins:layout.counts.purlins,braces:layout.counts.braces},actualLengths:{...layout.totalLengths}};
 }
 function drawGreenhouseTrussSchematic(canvas,p,options={}){
  if(!canvas||!p)return null;
@@ -53,15 +55,13 @@ function drawGreenhouseTrussSchematic(canvas,p,options={}){
  const q=(pt)=>[originX+pt[0]*scale,baseY-pt[1]*scale];
  data.transverse.columns.forEach(m=>line(q(m.start),q(m.end),"#087f5b",3));
  data.transverse.rafters.forEach(m=>line(q(m.start),q(m.end),"#c58a32",3.3));
- // Concept-only truss chord/web members are dashed and never included in the member layout or takeoff.
+ // Panelized transverse Pratt arrangement; tie and web members remain conceptual.
  for(let bay=0;bay<data.bays;bay++){
-  const x0=bay*data.bayWidth,x1=x0+data.bayWidth,mid=(x0+x1)/2,yTop=data.height+data.ridge;
-  line(q([x0,0,0]),q([x1,0,0]),"#899b91",1.8,[6,4]);
-  line(q([mid,0,0]),q([mid,yTop,0]),"#3478b9",1.6,[5,4]);
-  line(q([x0+data.bayWidth*.25,data.height+data.ridge*.5,0]),q([mid,0,0]),"#d97732",1.7,[5,4]);
-  line(q([x1-data.bayWidth*.25,data.height+data.ridge*.5,0]),q([mid,0,0]),"#d97732",1.7,[5,4]);
+  const x0=bay*data.bayWidth,truss=data.transverseTruss;
+  for(const m of truss.members.bottomChord)line(q([x0+m.start[0],m.start[1],0]),q([x0+m.end[0],m.end[1],0]),"#4776a8",1.8,[6,4]);
+  for(const m of [...truss.members.verticals,...truss.members.diagonals])line(q([x0+m.start[0],m.start[1],0]),q([x0+m.end[0],m.end[1],0]),"#8b67a9",1.8,[5,4]);
  }
- label("خط‌چین‌ها: اعضای خرپای پیشنهادی، صرفاً مفهومی",cx,ty+th-12,"#8a641e",10,"center");
+ label("خرپای پرات "+data.transverseTruss.panels+" پنل: وتر کششی و جان خط‌چین، پیشنهادی",cx,ty+th-12,"#8a641e",10,"center");
  label("ستون و رفتر پیوسته: اعضای فعلی مدل",cx,ty+42,"#087f5b",10,"center");
  return data;
 }
