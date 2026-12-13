@@ -3087,13 +3087,6 @@ function exportFrameCombinations(){
  download("SAHROUD_Frame_Load_Combinations.csv",csv,"text/csv;charset=utf-8");
 }
 ["sD","sL","sW","sS"].forEach(id=>{const el=$(id);if(el)el.addEventListener("input",()=>{for(const key of ["sourceRecordId","sourceRecordName","sourceRecordReference","sourceRecordEdition","sourceRecordStatus","sourceRecordUnit","sourceRecordValue"])delete el.dataset[key];});});
-</script>
-<script src="js/irrigation-network.js"></script>
-<script src="js/dripline-pressure.js"></script>
-<script src="js/dripline-zone.js"></script>
-<script src="js/pump-selection.js"></script>
-<script src="js/pump-npsh.js"></script>
-<script>
 /* Expose a read-only snapshot of current, unmodified frame analysis for downstream evidence registers. */
 window.SAHROUDGetFrameAnalysisSnapshot=function(){
  if(!frameAnalysisLast||!frameAnalysisLast.model||!frameAnalysisLast.output)throw new Error("ابتدا مدل قاب گلخانه را تولید و تحلیل کنید.");
@@ -3102,6 +3095,11 @@ window.SAHROUDGetFrameAnalysisSnapshot=function(){
  return {model:frameAnalysisLast.model,analysis:frameAnalysisLast.output};
 };
 </script>
+<script src="js/irrigation-network.js"></script>
+<script src="js/dripline-pressure.js"></script>
+<script src="js/dripline-zone.js"></script>
+<script src="js/pump-selection.js"></script>
+<script src="js/pump-npsh.js"></script>
 <script src="js/greenhouse-3d.js"></script>
 <script src="js/greenhouse-frame-geometry-audit.js"></script>
 <script src="js/greenhouse-member-takeoff.js"></script>
