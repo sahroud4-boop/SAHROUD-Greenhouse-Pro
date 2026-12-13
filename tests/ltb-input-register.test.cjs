@@ -88,6 +88,7 @@ assert.equal(f2.status,"pass","verified compact I-section should pass a modest t
 assert.ok(f2.strength.designStrength_Nmm>0&&f2.limits.Lp_mm>0&&f2.limits.Lr_mm>f2.limits.Lp_mm);
 assert.equal(api.assessAiscF2Ltb({...f2Input,section:{...f2Input.section,flangeThickness_mm:2}}).status,"not_assessed","noncompact flange must be rejected from F2 compact-only scope");
 assert.equal(api.assessAiscF2Ltb({...f2Input,section:{...f2Input.section,symmetryVerified:false}}).status,"not_assessed","unverified symmetry must block F2 calculation");
+assert.equal(api.assessAiscF2Ltb({...f2Input,section:{...f2Input.section,Ix_mm4:4e7}}).status,"not_assessed","weak-axis orientation must block this major-axis F2 calculator");
 assert.equal(api.assessAiscF2Ltb({...f2Input,member:{...f2Input.member,Lb_mm:0}}).status,"not_assessed","missing unbraced length must block calculation");
 assert.equal(api.assessAiscF2Ltb({...f2Input,member:{...f2Input.member,requiredMoment_Nmm:1e12}}).status,"fail","demand above design strength must fail");
 
