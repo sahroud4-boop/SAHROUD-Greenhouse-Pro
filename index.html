@@ -1299,8 +1299,10 @@ function frameElasticExtremeFiberStress(member,A,W,Fy){
 }
 function frameMemberMatchesSection(el,expected,profileName,axis){
  if(!el||!el.section||el.section.profile!==profileName||el.section.bendingAxis!==axis)return false;
- const pairs=[["A",el.A,expected.A],["E",el.E,expected.E],["I",el.I,expected.I],["W",el.section.W,expected.W],["Fy",el.section.Fy,expected.Fy],["sectionRotationDeg",el.section.sectionRotationDeg??0,expected.sectionRotationDeg??0]];
- return pairs.every(([,actual,wanted])=>Number.isFinite(Number(actual))&&Number.isFinite(Number(wanted))&&Number(wanted)>0&&Math.abs(Number(actual)-Number(wanted))<=Math.max(1e-8,Math.abs(Number(wanted))*1e-8));
+ const pairs=[["A",el.A,expected.A],["E",el.E,expected.E],["I",el.I,expected.I],["W",el.section.W,expected.W],["Fy",el.section.Fy,expected.Fy]];
+ const actualRotation=Number(el.section.sectionRotationDeg??0),wantedRotation=Number(expected.sectionRotationDeg??0);
+ const rotationMatches=Number.isFinite(actualRotation)&&Number.isFinite(wantedRotation)&&Math.abs(actualRotation-wantedRotation)<=1e-8;
+ return rotationMatches&&pairs.every(([,actual,wanted])=>Number.isFinite(Number(actual))&&Number.isFinite(Number(wanted))&&Number(wanted)>0&&Math.abs(Number(actual)-Number(wanted))<=Math.max(1e-8,Math.abs(Number(wanted))*1e-8));
 }
 function evaluateSectionCandidates(){
  try{
