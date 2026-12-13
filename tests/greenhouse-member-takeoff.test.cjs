@@ -11,7 +11,10 @@ function base(overrides={}){return {geometry:{bays:1,bayWidth:12,ridge:2.4,lengt
  assert.equal(r.members.find(x=>x.key==="eaves").count,2);
  assert.equal(r.members.find(x=>x.key==="ridges").count,1);
  assert.equal(r.members.find(x=>x.key==="purlins").count,2);
- assert.equal(r.braceCount,8);\n assert.equal(r.members.find(x=>x.key==="braces").profile,"L40x4");\n assert.equal(r.members.find(x=>x.key==="braces").massPerM,7);\n assert.ok(Math.abs(r.members.find(x=>x.key==="braces").weight-r.braceTotalLength*7)<1e-10);
+ assert.equal(r.braceCount,8);
+ assert.equal(r.members.find(x=>x.key==="braces").profile,"L40x4");
+ assert.equal(r.members.find(x=>x.key==="braces").massPerM,7);
+ assert.ok(Math.abs(r.members.find(x=>x.key==="braces").weight-r.braceTotalLength*7)<1e-10);
  assert.equal(r.braceMembers.length,8);
  assert.deepEqual(r.braceMembers[0].start,[0,0,0]);
  assert.deepEqual(r.braceMembers[0].end,[0,5,4]);
