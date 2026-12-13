@@ -3093,6 +3093,7 @@ function exportFrameCombinations(){
 <script src="js/dripline-zone.js"></script>
 <script src="js/pump-selection.js"></script>
 <script src="js/pump-npsh.js"></script>
+<script>
 /* Expose a read-only snapshot of current, unmodified frame analysis for downstream evidence registers. */
 window.SAHROUDGetFrameAnalysisSnapshot=function(){
  if(!frameAnalysisLast||!frameAnalysisLast.model||!frameAnalysisLast.output)throw new Error("ابتدا مدل قاب گلخانه را تولید و تحلیل کنید.");
@@ -3100,6 +3101,7 @@ window.SAHROUDGetFrameAnalysisSnapshot=function(){
  if(JSON.stringify(current)!==JSON.stringify(frameAnalysisLast.model))throw new Error("مدل پس از تحلیل تغییر کرده است؛ تحلیل قاب را دوباره اجرا کنید.");
  return {model:frameAnalysisLast.model,analysis:frameAnalysisLast.output};
 };
+</script>
 <script src="js/greenhouse-3d.js"></script>
 <script src="js/greenhouse-frame-geometry-audit.js"></script>
 <script src="js/greenhouse-member-takeoff.js"></script>
@@ -3112,7 +3114,8 @@ window.SAHROUDGetFrameAnalysisSnapshot=function(){
 <script src="js/member-restraints.js"></script>
 <script src="js/ltb-input-register.js"></script>
 <script src="js/ltb-flexural-strength.js"></script>
-<script src="js/section-plate-geometry.js"></script>\n<script src="js/column-buckling-evidence-audit.js"></script>
+<script src="js/section-plate-geometry.js"></script>
+<script src="js/column-buckling-evidence-audit.js"></script>
 <script src="js/column-buckling-evidence-audit-panel.js"></script>
 <script src="js/structural-load-register.js"></script>
 </body>
