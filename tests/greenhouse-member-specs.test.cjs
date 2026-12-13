@@ -42,5 +42,6 @@ assert.equal(weightByRole.rafters,takeoff.members.find(x=>x.key==="rafters").tot
 assert.equal(weightByRole.eaves,takeoff.members.find(x=>x.key==="eaves").totalLength*7.8);
 assert.equal(weightByRole.ridges,takeoff.members.find(x=>x.key==="ridges").totalLength*9.4);
 assert.equal(weightByRole.purlins,takeoff.members.find(x=>x.key==="purlins").totalLength*5.1);
-assert.equal(weightByRole.braces,0);
+assert.equal(takeoff.members.find(x=>x.key==="braces").totalLength,0);
+assert.equal(weightByRole.braces,null);
 console.log("Greenhouse member bank-to-geometry/takeoff synchronization tests passed.");
