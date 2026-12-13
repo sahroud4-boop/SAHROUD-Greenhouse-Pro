@@ -95,6 +95,9 @@ jobs:
       - name: Run greenhouse frame section assignment regression tests
         run: node tests/greenhouse-frame-section-assignment.test.cjs
 
+      - name: Run frame section axis mapping regression tests
+        run: node tests/frame-section-axis-mapping.test.cjs
+
       - name: Run greenhouse member takeoff regression tests
         run: node tests/greenhouse-member-takeoff.test.cjs
 
