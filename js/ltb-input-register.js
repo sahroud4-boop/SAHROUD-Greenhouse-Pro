@@ -103,7 +103,7 @@
    if(Number.isFinite(length)&&momentDiagram.some(p=>p.x_mm< -lengthTolerance||p.x_mm>length+lengthTolerance)){errors.push(id+": ایستگاه نمودار لنگر خارج از طول عضو است");diagramUsable=false;}
    if(momentDiagram.length>=2&&Number.isFinite(length)&&(Math.abs(momentDiagram[0].x_mm)>lengthTolerance||Math.abs(momentDiagram[momentDiagram.length-1].x_mm-length)>lengthTolerance)){errors.push(id+": نمودار تحلیل تمام طول عضو از ابتدا تا انتها را پوشش نمی‌دهد");diagramUsable=false;}
    if(!member||!diagramUsable) return;
-   records.push({...old,memberId:id,memberLength_mm:length,bendingAxis:old?.bendingAxis||e.section?.bendingAxis||null,sectionShape:old?.sectionShape||e.section?.shape||null,axisMapping:old?.axisMapping||{framePlane:"global_XY",frameMomentComponent:"local_Mz",sectionBendingAxis:null,orientationDescription:"",source:"",sourceUrl:"",sourceDate:""},cb:old?.cb||{value:null,source:"",date:""},momentDiagram,loadHeight:old?.loadHeight||{value_mm:null,reference:""},restraintEvidence:old?.restraintEvidence||[],designBasis:old?.designBasis||{standard:"",edition:"",clause:"",applicability:"",sourceUrl:"",sourceDate:""}});
+   records.push({...old,memberId:id,memberLength_mm:length,bendingAxis:old?.bendingAxis||e.section?.bendingAxis||null,sectionShape:old?.sectionShape||e.section?.shape||null,axisMapping:old?.axisMapping||{framePlane:"global_XY",frameMomentComponent:"local_Mz",sectionBendingAxis:null,orientationDescription:"",source:"",sourceUrl:"",sourceDate:""},cb:old?.cb||{value:null,source:"",date:""},momentDiagram,loadHeight:old?.loadHeight||{value_mm:null,reference:""},restraintEvidence:old?.restraintEvidence||[],designBasis:old?.designBasis||{standard:"",edition:"",clause:"",applicability:"",sourceUrl:"",sourceDate:""},braceDesignBasis:old?.braceDesignBasis||{method:"AISC360-22-APP6-3-2-POINT-TORSIONAL",designMethod:"",memberScope:"",sectionSymmetry:"",bracingRole:"",loadCaseId:"",spanLength_mm:null,numberOfBracedPoints:null,E_MPa:null,Iyeff_mm4:null,ho_mm:null,maxAxialForce_N:null,betaSecIsInfinite:false,betaSec_Nmm_per_rad:null,betaSecEvidence:"",braceDemandByStation:[],source:"",sourceUrl:"",sourceDate:""}});
   });
   return {ok:rafters.length>0&&errors.length===0,records,errors,summary:{rafters:rafters.length,drafted:records.length,errors:errors.length},detail:!rafters.length?"در مدل عضو رفتر قابل شناسایی نیست":errors.length?"پیش‌نویس نمودار لنگر برای همه رفترها ساخته نشد: "+errors.join(" | "):"پیش‌نویس نمودار لنگر از خروجی آخرین تحلیل ساخته شد. Cb، سختی/ظرفیت مهار، محل بار و مبنای طراحی عمداً تعیین نشده‌اند و باید جداگانه مستند شوند."};
  }
@@ -140,28 +140,55 @@
   return {passed:checks.every(x=>x.passed),summary:{total:checks.length,passed:checks.filter(x=>x.passed).length,failed:checks.filter(x=>!x.passed).length},checks};
  }
  function assessLtbBraceAdequacyReadiness(record={}){
-  const d=record.braceDesignBasis||{},missing=[];
+  const d=record.braceDesignBasis||{},missing=[],results=[];
   const need=(condition,label)=>{if(!condition)missing.push(label)};
-  need(d.method==="AISC360-22-APP6-3-2-POINT-TORSIONAL","روش باید صریحاً AISC 360-22 Appendix 6.3.2 point torsional bracing باشد");
+  need(d.method==="AISC360-22-APP6-3-2-POINT-TORSIONAL","روش باید AISC 360-22 Appendix 6.3.2 point torsional bracing باشد");
   need(["LRFD","ASD"].includes(d.designMethod),"روش طراحی LRFD یا ASD ثبت نشده است");
-  need(d.memberScope==="flexure_only_zero_axial","اعمال دامنه تیر با خمش و نیروی محوری صفر تأیید نشده است");
-  need(["singly","doubly"].includes(d.sectionSymmetry),"تقارن تک‌محور یا دو‌محور مقطع I ثبت نشده است");
-  need(d.bracingRole==="member_stability_only","مشخص نیست مهار فقط برای پایداری عضو است و جزو سیستم باربر جانبی کلی نیست");
+  need(d.memberScope==="flexure_only_zero_axial","دامنه عضو باید خمش در صفحه تقارن و نیروی محوری صفر باشد");
+  need(["singly","doubly"].includes(d.sectionSymmetry),"تقارن مقطع I ثبت نشده است");
+  need(d.bracingRole==="member_stability_only","مهار باید صرفاً برای پایداری عضو باشد، نه سیستم باربر جانبی کلی");
   need(String(d.loadCaseId||"").trim()!=="","شناسه ترکیب بار طراحی ثبت نشده است");
-  for(const [key,label] of [["spanLength_mm","طول دهانه L (mm)"],["numberOfBracedPoints","تعداد نقاط مهار n"],["E_MPa","مدول الاستیسیته E (MPa)"],["Iyeff_mm4","ممان اینرسی مؤثر خارج از صفحه Iyeff (mm⁴)"],["ho_mm","فاصله مرکز تا مرکز بال‌ها ho (mm)"],["Mr_Nmm","بیشینه لنگر موردنیاز Mr (N·mm)"],["maxMrOverCb_Nmm","بیشینه Mr/Cb در قطعات مجاور (N·mm)"]])need(positive(d[key]),label+" معتبر و مثبت نیست");
+  for(const [key,label] of [["spanLength_mm","طول عضو L (mm)"],["numberOfBracedPoints","تعداد نقاط مهار n"],["E_MPa","مدول الاستیسیته E (MPa)"],["Iyeff_mm4","ممان اینرسی مؤثر Iyeff (mm⁴)"],["ho_mm","فاصله مرکز تا مرکز بال‌ها ho (mm)"]])need(positive(d[key]),label+" معتبر و مثبت نیست");
   need(Number.isInteger(numeric(d.numberOfBracedPoints))&&numeric(d.numberOfBracedPoints)>=1,"تعداد نقاط مهار باید عدد صحیح مثبت باشد");
-  need(finite(d.maxAxialForce_N)&&Math.abs(numeric(d.maxAxialForce_N))<=1e-9,"صفر بودن نیروی محوری عضو با مقدار عددی مستند نشده است");
+  need(positive(record.memberLength_mm)&&Math.abs(numeric(d.spanLength_mm)-numeric(record.memberLength_mm))<=Math.max(1,1e-6*numeric(record.memberLength_mm)),"طول عضو در مبنای طراحی با طول رکورد عضو برابر نیست");
+  need(finite(d.maxAxialForce_N)&&Math.abs(numeric(d.maxAxialForce_N))<=1e-9,"صفر بودن نیروی محوری عضو مستند نشده یا عضو خارج از دامنه این کنترل است");
   const infiniteBeta=d.betaSecIsInfinite===true;
-  need(infiniteBeta||positive(d.betaSec_Nmm_per_rad),"سختی اعوجاجی جان βsec باید مثبت و مستند باشد یا حالت بی‌نهایت با دیتیل مهار تمام‌عمق توجیه شود");
-  if(infiniteBeta)need(String(d.betaSecEvidence||"").trim()!=="","مدرک دیتیل اتصال مهار نزدیک هر دو بال/دیافراگم تمام‌عمق برای βsec بی‌نهایت ثبت نشده است");
-  need(String(d.source||"").trim()!=="","منبع داده‌های طراحی مهار ثبت نشده است");
-  need(/^https?:\/\//i.test(String(d.sourceUrl||"")),"پیوند منبع داده‌های طراحی مهار معتبر نیست");
-  need(validDate(d.sourceDate),"تاریخ منبع داده‌های طراحی مهار معتبر نیست");
+  need(infiniteBeta||positive(d.betaSec_Nmm_per_rad),"سختی اعوجاجی جان βsec باید مثبت و مستند باشد یا با دیتیل مهار تمام‌عمق، بی‌نهایت توجیه شود");
+  if(infiniteBeta)need(String(d.betaSecEvidence||"").trim()!=="","مدرک اتصال مهار نزدیک هر دو بال/دیافراگم تمام‌عمق برای βsec بی‌نهایت ثبت نشده است");
+  need(String(d.source||"").trim()!=="","منبع مبنای طراحی مهار ثبت نشده است");
+  need(/^https?:\/\//i.test(String(d.sourceUrl||"")),"پیوند منبع مبنای طراحی مهار معتبر نیست");
+  need(validDate(d.sourceDate),"تاریخ منبع مبنای طراحی مهار معتبر نیست");
   const braces=Array.isArray(record.restraintEvidence)?record.restraintEvidence:[];
-  need(braces.length>0&&braces.every(b=>b?.restraintMode==="twist"),"تمام نقاط مورد ارزیابی باید مهار پیچشی نقطه‌ای مستند باشند");
-  const ready=missing.length===0;
-  return {status:ready?"ready_for_calculation":"not_assessed",method:"AISC 360-22 Appendix 6.3.2 — point torsional bracing",missing,detail:ready?"ورودی‌های پایه برای محاسبه فراهم‌اند؛ هنوز هیچ تقاضای مهار، کفایت سختی یا ظرفیت مقایسه نشده است.":"کفایت مهار ارزیابی نشده است: "+missing.join("؛ ")};
+  const stations=Array.isArray(d.braceDemandByStation)?d.braceDemandByStation:[];
+  need(braces.length>0&&braces.every(b=>b?.restraintMode==="twist"&&String(b?.connectionDetail||"").trim()&&positive(b?.torsionalStiffness_Nmm_per_rad)&&positive(b?.torsionalCapacity_Nmm)),"هر نقطه باید مهار پیچشی با دیتیل اتصال، سختی پیچشی و ظرفیت خمشی مستند داشته باشد");
+  need(stations.length===braces.length&&stations.length===numeric(d.numberOfBracedPoints),"برای تک‌تک مهارها باید تقاضای مجاور ثبت شود و تعداد آن با n و تعداد مهارهای واقعی برابر باشد");
+  const L=numeric(d.spanLength_mm),n=numeric(d.numberOfBracedPoints),E=numeric(d.E_MPa),Iy=numeric(d.Iyeff_mm4),ho=numeric(d.ho_mm);
+  const betaSec=infiniteBeta?Infinity:numeric(d.betaSec_Nmm_per_rad);
+  if(!missing.length){
+   const factor=d.designMethod==="LRFD"?1/0.75:3.0;
+   for(const brace of braces){
+    const station=stations.find(x=>Math.abs(numeric(x?.position_mm)-numeric(brace.position_mm))<=Math.max(1,1e-6*L));
+    const segments=Array.isArray(station?.adjacentSegments)?station.adjacentSegments:[];
+    if(!segments.length){missing.push("قطعات مجاور مهار در موقعیت "+brace.position_mm+" تعریف نشده‌اند");continue;}
+    const validSegments=segments.filter(x=>positive(x?.Lbr_mm)&&positive(x?.MrOverCb_Nmm));
+    if(validSegments.length!==segments.length){missing.push("Lbr و Mr/Cb تمام قطعات مجاور مهار "+brace.position_mm+" باید مثبت باشند");continue;}
+    const governing=validSegments.reduce((best,x)=>Math.pow(numeric(x.MrOverCb_Nmm),2)*numeric(x.Lbr_mm)>Math.pow(numeric(best.MrOverCb_Nmm),2)*numeric(best.Lbr_mm)?x:best);
+    const Lbr=numeric(governing.Lbr_mm),ratio=numeric(governing.MrOverCb_Nmm);
+    const base=3.6*L/(n*E*Iy)*Math.pow(ratio,2);
+    const requiredStrength=Math.max(base*(Lbr/(500*ho)),0.02*ratio*numeric(record.cb?.value||1));
+    const betaT=factor*base;
+    if(!(betaSec>betaT)){missing.push("βsec باید از βT بزرگ‌تر باشد؛ مهار پیچشی در موقعیت "+brace.position_mm+" به علت انعطاف اعوجاجی جان مؤثر نیست");continue;}
+    const requiredStiffness=betaT/(1-betaT/betaSec);
+    const actualStrength=numeric(brace.torsionalCapacity_Nmm),actualStiffness=numeric(brace.torsionalStiffness_Nmm_per_rad);
+    const strengthRatio=actualStrength/requiredStrength,stiffnessRatio=actualStiffness/requiredStiffness;
+    results.push({position_mm:numeric(brace.position_mm),governingLbr_mm:Lbr,governingMrOverCb_Nmm:ratio,requiredStrength_Nmm:requiredStrength,providedStrength_Nmm:actualStrength,strengthRatio,requiredStiffness_Nmm_per_rad:requiredStiffness,providedStiffness_Nmm_per_rad:actualStiffness,stiffnessRatio,status:strengthRatio>=1&&stiffnessRatio>=1?"pass":"fail"});
+   }
+  }
+  const ready=missing.length===0&&results.length===braces.length;
+  const passed=ready&&results.every(x=>x.status==="pass");
+  return {status:!ready?"not_assessed":passed?"pass":"fail",method:"AISC 360-22 Appendix 6.3.2 — point torsional bracing (A-6-9 to A-6-12)",missing,results,detail:!ready?"ارزیابی مهار انجام نشد: "+missing.join("؛ "):passed?"تقاضای سختی و مقاومت خمشی مهار در تمام نقاط از ظرفیت مستند بیشتر نیست؛ این نتیجه فقط کنترل مهار نقطه‌ای در دامنه اعلام‌شده است.":"حداقل یک مهار در سختی یا مقاومت خمشی ناکافی است."};
  }
+
  function assessLtbDesignInputs(input={}){
   const model=input.model||{},elements=Array.isArray(model.elements)?model.elements:[],nodes=Array.isArray(model.nodes)?model.nodes:[];
   const rafters=elements.filter(e=>String(e.id||"").startsWith("رفتر "));
