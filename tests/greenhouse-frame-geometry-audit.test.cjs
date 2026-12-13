@@ -14,6 +14,6 @@ const shifted=fixture();shifted.nodes[0].y=0;
 assert.equal(auditGeneratedFrameGeometry(shifted,geometry).ok,false,"buried column length mismatch must fail");
 const wrongRidge=fixture();wrongRidge.nodes[4].y+=25;
 assert.equal(auditGeneratedFrameGeometry(wrongRidge,geometry).ok,false,"ridge elevation mismatch must fail");
-const wrongConnectivity=fixture();wrongConnectivity.elements[1].j=3;
+const wrongConnectivity=fixture();wrongConnectivity.elements[2].j=3;
 assert.equal(auditGeneratedFrameGeometry(wrongConnectivity,geometry).ok,false,"rafter connectivity mismatch must fail");
 console.log("Greenhouse frame geometry integration tests passed (5 assertions).");
