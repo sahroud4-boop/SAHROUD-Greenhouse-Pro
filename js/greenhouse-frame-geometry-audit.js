@@ -35,7 +35,41 @@
   }
   return {ok:errors.length===0,errors,warnings,scope:"geometry-only",checked:{bays,nodes:nodes.length,elements:elements.length,units:"mm",columnEmbedmentIncluded:true}};
  }
- const api={auditGeneratedFrameGeometry};
+
+ function auditGeneratedFrameAgainstSharedLayout(model,input){
+  const errors=[],warnings=[];
+  const layoutApi=typeof module!=="undefined"&&module.exports?require("./greenhouse-member-layout.js"):root.SAHROUDGreenhouseMemberLayout;
+  if(!layoutApi||typeof layoutApi.buildGreenhouseMemberLayout!=="function")return {ok:false,errors:["موتور مشترک چیدمان اعضا در دسترس نیست."],warnings,scope:"shared-layout-geometry-only"};
+  if(!input||!input.geometry||!Array.isArray(input.frameYs))return {ok:false,errors:["هندسه یا مختصات قاب‌ها برای ممیزی مشترک ارائه نشده است."],warnings,scope:"shared-layout-geometry-only"};
+  let layout;
+  try{layout=layoutApi.buildGreenhouseMemberLayout({geometry:input.geometry,frameYs:input.frameYs,braceIntervals:[]})}
+  catch(e){return {ok:false,errors:["ساخت مرجع مشترک هندسه ناموفق است: "+e.message],warnings,scope:"shared-layout-geometry-only"}}
+  if(!model||model.modelType!=="greenhouse-generated-2D-frame")errors.push("مدل دوبعدی از مولد قاب گلخانه تولید نشده است.");
+  const nodes=Array.isArray(model&&model.nodes)?model.nodes:[],elements=Array.isArray(model&&model.elements)?model.elements:[];
+  const expectedColumns=layout.members.columns.filter(m=>m.frame===1),expectedRafters=layout.members.rafters.filter(m=>m.frame===1);
+  const expected=[...expectedColumns,...expectedRafters],expectedCount=expected.length;
+  if(elements.length!==expectedCount)errors.push("تعداد اعضای قاب دوبعدی با مقطع متناظر از موتور مشترک برابر نیست: انتظار "+expectedCount+"، موجود "+elements.length+".");
+  const tol=1e-7,near=(a,b)=>Number.isFinite(Number(a))&&Number.isFinite(Number(b))&&Math.abs(Number(a)-Number(b))<=tol*Math.max(1,Math.abs(Number(a)),Math.abs(Number(b)));
+  const nodeAt=(index,point,label)=>{const n=nodes[index];if(!n||!near(n.x,point[0]*1000)||!near(n.y,point[1]*1000))errors.push(label+" با تصویر دوبعدی مختصات موتور مشترک برابر نیست.")};
+  for(let j=0;j<=layout.bays;j++){
+   const col=expectedColumns[j],base=2*j,eave=base+1;
+   if(col){nodeAt(base,col.start,"پای ستون "+(j+1));nodeAt(eave,col.end,"سر ستون "+(j+1))}
+  }
+  for(let j=0;j<layout.bays;j++){
+   const left=expectedRafters[j*2],right=expectedRafters[j*2+1],ridgeIndex=2*(layout.bays+1)+j;
+   if(left)nodeAt(ridgeIndex,left.end,"گره تاج دهانه "+(j+1));
+   if(right)nodeAt(ridgeIndex,right.start,"گره تاج دهانه "+(j+1));
+  }
+  const expectedIds=[...Array.from({length:layout.bays+1},(_,i)=>"ستون-"+(i+1)),...Array.from({length:layout.bays},(_,i)=>["رفتر چپ دهانه "+(i+1),"رفتر راست دهانه "+(i+1)]).flat()];
+  for(let i=0;i<Math.min(expected.length,elements.length);i++){
+   const e=elements.find(x=>String(x.id)===expectedIds[i]),m=expected[i];
+   if(!e){errors.push("عضو "+expectedIds[i]+" در قاب دوبعدی وجود ندارد.");continue}
+   const a=nodes[e.i],b=nodes[e.j],actual=a&&b?Math.hypot(Number(b.x)-Number(a.x),Number(b.y)-Number(a.y)):NaN;
+   if(!near(actual,m.length*1000))errors.push("طول عضو "+expectedIds[i]+" با طول مرجع موتور مشترک برابر نیست.");
+  }
+  return {ok:errors.length===0,errors,warnings,scope:"shared-layout-geometry-only",checked:{frames:layout.frames,firstFrameColumns:expectedColumns.length,firstFrameRafters:expectedRafters.length,frameElements:elements.length,units:"mm",source:"SAHROUDGreenhouseMemberLayout"}};
+ }
+ const api={auditGeneratedFrameGeometry,auditGeneratedFrameAgainstSharedLayout};
  if(typeof module!=="undefined"&&module.exports)module.exports=api;
  root.SAHROUDGreenhouseFrameGeometryAudit=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
