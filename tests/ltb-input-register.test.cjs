@@ -82,7 +82,7 @@ assert.equal(api.assessLtbBraceAdequacyReadiness({...readyRecord,braceDesignBasi
 
 // Narrow AISC 360-22 F2 calculator: only verified doubly-symmetric compact I sections,
 // major-axis flexure, traceable Lb/Cb and a named load case are in scope.
-const f2Input={designMethod:"LRFD",section:{shape:"i",symmetry:"doubly",symmetryVerified:true,bendingAxis:"x",area_mm2:10000,E_MPa:200000,Fy_MPa:345,Ix_mm4:5e8,Iy_mm4:5e7,J_mm4:1e5,Cw_mm6:1e12,depth_mm:500,flangeWidth_mm:200,webThickness_mm:10,flangeThickness_mm:16},member:{Lb_mm:5000,Cb:1.15,requiredMoment_Nmm:1e8},evidence:{sectionSource:"آزمون هندسی مقطع",sectionSourceUrl:"https://example.com/section",sectionSourceDate:"2026-12-01",lbSource:"مدرک مهار آزمون",lbSourceUrl:"https://example.com/lb",lbSourceDate:"2026-12-01",cbSource:"Cb آزمون",cbSourceUrl:"https://example.com/cb",cbSourceDate:"2026-12-01",loadCaseId:"LC-TEST-01"}};
+const f2Input={designMethod:"LRFD",section:{shape:"i",symmetry:"doubly",symmetryVerified:true,bendingAxis:"x",area_mm2:10000,E_MPa:200000,Fy_MPa:345,Ix_mm4:5e8,Iy_mm4:5e7,J_mm4:1e5,Cw_mm6:1e12,depth_mm:500,flangeWidth_mm:200,webThickness_mm:10,flangeThickness_mm:16},member:{Lb_mm:3000,memberLength_mm:6000,Cb:1.15,requiredMoment_Nmm:1e8},evidence:{sectionSource:"آزمون هندسی مقطع",sectionSourceUrl:"https://example.com/section",sectionSourceDate:"2026-12-01",lbSource:"مدرک مهار آزمون",lbSourceUrl:"https://example.com/lb",lbSourceDate:"2026-12-01",cbSource:"Cb آزمون",cbSourceUrl:"https://example.com/cb",cbSourceDate:"2026-12-01",loadCaseId:"LC-TEST-01"}};
 const f2=api.assessAiscF2Ltb(f2Input);
 assert.equal(f2.status,"pass","verified compact I-section should pass a modest test demand");
 assert.ok(f2.strength.designStrength_Nmm>0&&f2.limits.Lp_mm>0&&f2.limits.Lr_mm>f2.limits.Lp_mm);
@@ -91,8 +91,10 @@ assert.equal(api.assessAiscF2Ltb({...f2Input,section:{...f2Input.section,symmetr
 assert.equal(api.assessAiscF2Ltb({...f2Input,section:{...f2Input.section,Ix_mm4:4e7}}).status,"not_assessed","weak-axis orientation must block this major-axis F2 calculator");
 assert.equal(api.assessAiscF2Ltb({...f2Input,member:{...f2Input.member,Lb_mm:0}}).status,"not_assessed","missing unbraced length must block calculation");
 assert.equal(api.assessAiscF2Ltb({...f2Input,member:{...f2Input.member,requiredMoment_Nmm:1e12}}).status,"fail","demand above design strength must fail");
-const integratedF2=api.assessLtbDesignInputs({model,ltbInputs:{records:[{...record,f2Design:{...f2Input,member:{Lb_mm:5000}}}]}});
+const integratedF2=api.assessLtbDesignInputs({model,ltbInputs:{records:[{...record,f2Design:{...f2Input,member:{Lb_mm:3000}}}]}});
 assert.equal(integratedF2.rafters[0].f2Design.status,"pass","member F2 result is surfaced by the per-rafter LTB audit using recorded Cb and moment diagram");
+const invalidMomentF2=api.assessLtbDesignInputs({model,ltbInputs:{records:[{...record,momentDiagram:[{x_mm:0,M_Nmm:0},{x_mm:record.memberLength_mm/2,M_Nmm:"invalid"},{x_mm:record.memberLength_mm,M_Nmm:0}],f2Design:{...f2Input,member:{Lb_mm:3000}}}]}});
+assert.equal(invalidMomentF2.rafters[0].f2Design.status,"not_assessed","invalid moment values must not be coerced to zero for an F2 pass");
 
 console.log("LTB input register tests passed");
 
