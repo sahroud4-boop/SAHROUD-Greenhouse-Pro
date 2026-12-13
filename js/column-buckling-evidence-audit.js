@@ -40,7 +40,7 @@
   const bad=auditColumnBucklingEvidence({members:[member],records:[{...record,Ky:0}]});
   const dup=auditColumnBucklingEvidence({members:[member],records:[record,{...record}]});
   const orphan=auditColumnBucklingEvidence({members:[member],records:[{...record,memberId:"C2"}]});
-  return {passed:pass.ok&&pass.results[0].PcrEulerX_N>pass.results[0].PcrEulerY_N&&bad.summary.missing===1&&dup.summary.missing===1&&orphan.summary.orphanRecords===1,checks:4};
+  return {passed:pass.ok&&pass.results[0].PcrEulerX_N>pass.results[0].PcrEulerY_N&&bad.summary.missing===1&&dup.summary.missing===1&&orphan.summary.orphanRecords===1,checks:5};
  }
  const api={auditColumnBucklingEvidence,selfTest};root.SAHROUDColumnBucklingEvidence=api;
  if(typeof module!=="undefined"&&module.exports)module.exports=api;
