@@ -257,8 +257,8 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
    <div><label>ثابت تابیدگی Cw (mm⁶)</label><input id="profileCw" type="number" min="0" step="any" placeholder="فقط دیتاشیت / محاسبه مستند"></div>
    <div><label>مدول مقطع Wx (mm³)</label><input id="profileWx" type="number" min="0" step="any"></div>
    <div><label>مدول مقطع Wy (mm³)</label><input id="profileWy" type="number" min="0" step="any"></div>
-   <div><label>محور اصلی مقطع متناظر با خمش قاب دوبعدی (تعیین دستی)</label><select id="profileBendingAxis"><option value="">انتخاب نشده — کنترل مقطع غیرفعال</option><option value="x">محور X مقطع (Ix و Wx)</option><option value="y">محور Y مقطع (Iy و Wy)</option></select><small class="muted">لنگر حل‌گر در صفحه قاب حول محور محلی عضو است. این انتخاب، محور اصلی مقطع متناظر با آن خمش را مشخص می‌کند؛ جهت‌گیری واقعی مقطع باید با نقشه/دیتاشیت کنترل شود و نرم‌افزار آن را از هندسه استنتاج نمی‌کند.</small></div>
-   <div><label>زاویه چرخش مقطع در نمای سه‌بعدی (درجه)</label><input id="profileSectionRotation" type="number" min="-360" max="360" step="1" value="0"><small class="muted">زاویه حول محور طولی عضو؛ صفر یعنی جهت‌گیری مرجع نمایش. این تنظیم فقط نمایش سه‌بعدی را می‌چرخاند و به‌تنهایی وارد حل‌گر قاب دوبعدی نمی‌شود؛ نگاشت محور خمشی تحلیل همچنان باید جداگانه و مستند انتخاب شود.</small></div>
+   <div><label>محور اصلی مقطع متناظر با خمش قاب دوبعدی (تعیین دستی)</label><select id="profileBendingAxis"><option value="">انتخاب نشده — کنترل مقطع غیرفعال</option><option value="x">محور X مقطع (Ix و Wx)</option><option value="y">محور Y مقطع (Iy و Wy)</option></select><small class="muted">لنگر حل‌گر در صفحه قاب حول محور محلی عضو است. این انتخاب، محور اصلی مقطع متناظر با آن خمش را مشخص می‌کند؛ محور انتخابی باید با زاویه نصب ثبت‌شده سازگار باشد؛ ۰/۱۸۰ درجه محور X و ۹۰/۲۷۰ درجه محور Y را به صفحه قاب نگاشت می‌کند. زاویه‌های مایل به حل‌گر دوبعدی وارد نمی‌شوند.</small></div>
+   <div><label>زاویه چرخش مقطع در نمای سه‌بعدی (درجه)</label><input id="profileSectionRotation" type="number" min="-360" max="360" step="1" value="0"><small class="muted">زاویه حول محور طولی عضو؛ صفر یعنی جهت‌گیری مرجع نمایش. این زاویه جهت نمایش سه‌بعدی و نگاشت محور خمشی قاب دوبعدی را تعیین می‌کند: ۰/۱۸۰ درجه ↔ محور X و ۹۰/۲۷۰ درجه ↔ محور Y. زاویه‌های دیگر به‌علت کوپل خمش در حل‌گر دوبعدی پذیرفته نمی‌شوند.</small></div>
    <div><label>سطح مؤثر برش Av (mm²، فقط مقدار مستند دیتاشیت)</label><input id="profileAv" type="number" min="0" step="any"></div>
    <div><label>شکل مقطع</label><select id="profileShape"><option value="">نامشخص / فقط خواص دیتاشیت</option><option value="i">I یا H نوردشده / ساخته‌شده</option><option value="channel">ناودانی</option><option value="rhs">قوطی مستطیلی</option><option value="shs">قوطی مربعی</option><option value="chs">لوله دایره‌ای</option><option value="angle">نبشی</option><option value="tee">سپری</option><option value="other">سایر</option></select></div>
    <div><label>ارتفاع کلی d (mm)</label><input id="profileDepth" type="number" min="0" step="any"></div>
@@ -750,21 +750,32 @@ function renderFrameProfileOptions(){
   if(sectionProfileBank.some(p=>p.name===current))el.value=current;
  }
 }
+function frameSectionAxisForRoll(rotationDeg){
+ const angle=Number(rotationDeg??0);if(!Number.isFinite(angle))return null;
+ const normalized=((angle%180)+180)%180,tolerance=1e-6;
+ if(Math.min(normalized,180-normalized)<=tolerance)return "x";
+ if(Math.abs(normalized-90)<=tolerance)return "y";
+ return null;
+}
 function sectionProfileFrameReadiness(profile,axis){
  if(!profile)return {ready:false,reason:"مقطع انتخاب نشده است."};
  if(!["x","y"].includes(axis))return {ready:false,reason:"محور خمشی X یا Y تعیین نشده است."};
+ const mappedAxis=frameSectionAxisForRoll(profile.sectionRotationDeg??0);
+ if(!mappedAxis)return {ready:false,reason:"زاویه نصب مقطع نسبت به صفحه قاب، محور اصلی را مایل می‌کند؛ حل‌گر قاب دوبعدی کوپل خمش را مدل نمی‌کند. فقط جهت‌گیری هم‌راستا در ۰/۱۸۰ یا ۹۰/۲۷۰ درجه قابل استفاده است."};
+ if(axis!==mappedAxis)return {ready:false,reason:"محور انتخابی "+axis.toUpperCase()+" با زاویه نصب "+Number(profile.sectionRotationDeg??0)+" درجه سازگار نیست؛ محور متناظر "+mappedAxis.toUpperCase()+" است."};
  const required={A:profile.area,E:profile.E,I:axis==="x"?profile.Ix:profile.Iy,W:axis==="x"?profile.Wx:profile.Wy,Fy:profile.Fy};
  const missing=Object.entries(required).filter(([,raw])=>raw===null||raw===undefined||String(raw).trim()===""||!Number.isFinite(Number(raw))||Number(raw)<=0).map(([key])=>key);
  return missing.length?{ready:false,missing,reason:"خواص مثبت و معتبر "+missing.join("، ")+" ثبت نشده است."}:{ready:true,missing:[],reason:""};
 }
 function frameSectionPropertiesForAxis(profile,axis){
  if(!profile||!["x","y"].includes(axis))return null;
+ if(frameSectionAxisForRoll(profile.sectionRotationDeg??0)!==axis)return null;
  const required=[profile.area,profile.E,axis==="x"?profile.Ix:profile.Iy,axis==="x"?profile.Wx:profile.Wy,profile.Fy];
  if(required.some(raw=>raw===null||raw===undefined||String(raw).trim()===""||!Number.isFinite(Number(raw))||Number(raw)<=0))return null;
  const I=Number(axis==="x"?profile.Ix:profile.Iy),W=Number(axis==="x"?profile.Wx:profile.Wy);
  const avDate=String(profile.sourceDate||""),parts=avDate.split("-").map(Number),date=parts.length===3?new Date(Date.UTC(parts[0],parts[1]-1,parts[2])):null;
  const avTraceable=Number(profile.Av)>0&&!!String(profile.source||"").trim()&&/^https?:\/\//i.test(String(profile.sourceUrl||""))&&/^\d{4}-\d{2}-\d{2}$/.test(avDate)&&date&&date.getUTCFullYear()===parts[0]&&date.getUTCMonth()===parts[1]-1&&date.getUTCDate()===parts[2];
- return {A:Number(profile.area),E:Number(profile.E),I,W,Av:avTraceable?Number(profile.Av):null,AvSource:avTraceable?profile.source:null,AvSourceUrl:avTraceable?profile.sourceUrl:null,AvSourceDate:avTraceable?profile.sourceDate:null,Fy:Number(profile.Fy),profile:profile.name,bendingAxis:axis,shape:profile.shape||null,Ix:Number(profile.Ix),Iy:Number(profile.Iy),J:Number(profile.J),Cw:Number(profile.Cw),depth:Number(profile.depth)||null};
+ return {A:Number(profile.area),E:Number(profile.E),I,W,sectionRotationDeg:Number(profile.sectionRotationDeg??0),Av:avTraceable?Number(profile.Av):null,AvSource:avTraceable?profile.source:null,AvSourceUrl:avTraceable?profile.sourceUrl:null,AvSourceDate:avTraceable?profile.sourceDate:null,Fy:Number(profile.Fy),profile:profile.name,bendingAxis:axis,shape:profile.shape||null,Ix:Number(profile.Ix),Iy:Number(profile.Iy),J:Number(profile.J),Cw:Number(profile.Cw),depth:Number(profile.depth)||null};
 }
 function frameEulerBucklingForAxis(profile,axis,Kx,Ky,length){
  if(!profile||!["x","y"].includes(axis))throw new Error("محور خمشی X یا Y برای غربالگری اویلر باید صریحاً مشخص شود.");
@@ -1160,8 +1171,8 @@ function greenhouseFrameGenerationInputs(){
   loads:{roofVerticalCase:$("autoRoofVerticalCase")?.value||"",roofLeft:num("autoRoofLeft"),roofRight:num("autoRoofRight"),roofWindLeft:num("autoRoofWindLeft"),roofWindRight:num("autoRoofWindRight"),sideWindLeft:num("autoSideWindLeft"),sideWindRight:num("autoSideWindRight")},
   sections:{
    columnProfile:$("frameColumnProfile")?.value||"",rafterProfile:$("frameRafterProfile")?.value||"",
-   columnData:(()=>{const p=findSectionProfile($("frameColumnProfile")?.value);return p?{area:p.area,E:p.E,Ix:p.Ix,Iy:p.Iy,Wx:p.Wx,Wy:p.Wy,Fy:p.Fy,bendingAxis:p.bendingAxis}:null})(),
-   rafterData:(()=>{const p=findSectionProfile($("frameRafterProfile")?.value);return p?{area:p.area,E:p.E,Ix:p.Ix,Iy:p.Iy,Wx:p.Wx,Wy:p.Wy,Fy:p.Fy,bendingAxis:p.bendingAxis}:null})(),
+   columnData:(()=>{const p=findSectionProfile($("frameColumnProfile")?.value);return p?{area:p.area,E:p.E,Ix:p.Ix,Iy:p.Iy,Wx:p.Wx,Wy:p.Wy,Fy:p.Fy,bendingAxis:p.bendingAxis,sectionRotationDeg:Number(p.sectionRotationDeg??0)}:null})(),
+   rafterData:(()=>{const p=findSectionProfile($("frameRafterProfile")?.value);return p?{area:p.area,E:p.E,Ix:p.Ix,Iy:p.Iy,Wx:p.Wx,Wy:p.Wy,Fy:p.Fy,bendingAxis:p.bendingAxis,sectionRotationDeg:Number(p.sectionRotationDeg??0)}:null})(),
    columnManual:{A:num("autoFrameColumnA"),E:num("autoFrameColumnE"),I:num("autoFrameColumnI")},rafterManual:{A:num("autoFrameRafterA"),E:num("autoFrameRafterE"),I:num("autoFrameRafterI")}
   }
  };
@@ -1289,7 +1300,9 @@ function frameElasticExtremeFiberStress(member,A,W,Fy){
 function frameMemberMatchesSection(el,expected,profileName,axis){
  if(!el||!el.section||el.section.profile!==profileName||el.section.bendingAxis!==axis)return false;
  const pairs=[["A",el.A,expected.A],["E",el.E,expected.E],["I",el.I,expected.I],["W",el.section.W,expected.W],["Fy",el.section.Fy,expected.Fy]];
- return pairs.every(([,actual,wanted])=>Number.isFinite(Number(actual))&&Number.isFinite(Number(wanted))&&Number(wanted)>0&&Math.abs(Number(actual)-Number(wanted))<=Math.max(1e-8,Math.abs(Number(wanted))*1e-8));
+ const actualRotation=Number(el.section.sectionRotationDeg??0),wantedRotation=Number(expected.sectionRotationDeg??0);
+ const rotationMatches=Number.isFinite(actualRotation)&&Number.isFinite(wantedRotation)&&Math.abs(actualRotation-wantedRotation)<=1e-8;
+ return rotationMatches&&pairs.every(([,actual,wanted])=>Number.isFinite(Number(actual))&&Number.isFinite(Number(wanted))&&Number(wanted)>0&&Math.abs(Number(actual)-Number(wanted))<=Math.max(1e-8,Math.abs(Number(wanted))*1e-8));
 }
 function evaluateSectionCandidates(){
  try{
@@ -1323,7 +1336,7 @@ function evaluateSectionCandidates(){
    for(const profile of candidates){
     const props=frameSectionPropertiesForAxis(profile,axis);
     const testModel=JSON.parse(JSON.stringify(baseModel));
-    testModel.elements=testModel.elements.map(el=>String(el.id||"").startsWith(role.prefix)?{...el,A:props.A,E:props.E,I:props.I,section:{A:props.A,W:props.W,Fy:props.Fy,profile:profile.name,bendingAxis:axis}}:el);
+    testModel.elements=testModel.elements.map(el=>String(el.id||"").startsWith(role.prefix)?{...el,A:props.A,E:props.E,I:props.I,section:{A:props.A,W:props.W,Fy:props.Fy,profile:profile.name,bendingAxis:axis,sectionRotationDeg:props.sectionRotationDeg}}:el);
     try{
      const out=analyzeFrame2D(testModel),target=out.members.filter(m=>String(m.id).startsWith(role.prefix));
      if(target.length!==members.length)continue;

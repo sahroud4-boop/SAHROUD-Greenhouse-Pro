@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
 const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
-const start=html.indexOf("function sectionProfileFrameReadiness("),end=html.indexOf("function frameEulerBucklingForAxis(",start);
+const start=html.indexOf("function frameSectionAxisForRoll("),end=html.indexOf("function frameEulerBucklingForAxis(",start);
 assert.ok(start>=0&&end>start,"section readiness functions must remain present in the application");
 const context={};vm.runInNewContext(html.slice(start,end),context);
 const readiness=context.sectionProfileFrameReadiness,properties=context.frameSectionPropertiesForAxis;
@@ -21,20 +21,25 @@ for(const [field,value] of [["W",80000],["Fy",235]]){
 }
 assert.equal(matches({...member,section:{...member.section,profile:"OTHER"}},expected,"TEST-I","x"),false,"profile identity mismatch must be detected");
 assert.equal(matches({...member,section:{...member.section,bendingAxis:"y"}},expected,"TEST-I","x"),false,"bending axis mismatch must be detected");
+assert.equal(matches({...member,section:{...member.section,sectionRotationDeg:90}},expected,"TEST-I","x"),false,"section roll mismatch must be detected");
 assert.equal(matches({...member,section:{...member.section,W:null}},expected,"TEST-I","x"),false,"missing section modulus must be detected");
-const base={name:"TEST-I",area:1200,E:200000,Ix:8e6,Iy:2e6,Wx:90000,Wy:45000,Fy:240};
+const base={name:"TEST-I",area:1200,E:200000,Ix:8e6,Iy:2e6,Wx:90000,Wy:45000,Fy:240,sectionRotationDeg:0};
+const baseY={...base,sectionRotationDeg:90};
 assert.equal(readiness(base,"x").ready,true);
-assert.equal(readiness(base,"y").ready,true);
+assert.equal(readiness(base,"y").ready,false);
+assert.equal(readiness(baseY,"y").ready,true);
+assert.equal(readiness({...base,sectionRotationDeg:45},"x").ready,false);
 assert.equal(readiness(base,null).ready,false);
 assert.equal(properties(base,"x").I,8e6);
-assert.equal(properties(base,"y").W,45000);
+assert.equal(properties(base,"y"),null);
+assert.equal(properties(baseY,"y").W,45000);
 for(const [field,value] of [["area",null],["E",0],["Ix",""],["Wx",NaN],["Fy",-1]]){
  const bad={...base,[field]:value};
  assert.equal(readiness(bad,"x").ready,false,field+" must be required and positive");
  assert.equal(properties(bad,"x"),null,field+" must block frame property transfer");
 }
-assert.equal(properties({...base,Wy:null},"y"),null,"missing section modulus on selected axis blocks frame analysis");
-assert.equal(properties({...base,Iy:null},"y"),null,"missing inertia on selected axis blocks frame analysis");
+assert.equal(properties({...baseY,Wy:null},"y"),null,"missing section modulus on selected axis blocks frame analysis");
+assert.equal(properties({...baseY,Iy:null},"y"),null,"missing inertia on selected axis blocks frame analysis");
 assert.equal(properties(null,"x"),null);
 const oldProfile={name:"legacy",mass:20,area:1200,E:200000,Ix:8e6,Iy:2e6,Fy:240};
 assert.equal(readiness(oldProfile,"x").ready,false,"legacy profiles missing W remain stored but are not frame-ready");
