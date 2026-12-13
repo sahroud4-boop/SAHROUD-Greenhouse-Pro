@@ -91,6 +91,8 @@ assert.equal(api.assessAiscF2Ltb({...f2Input,section:{...f2Input.section,symmetr
 assert.equal(api.assessAiscF2Ltb({...f2Input,section:{...f2Input.section,Ix_mm4:4e7}}).status,"not_assessed","weak-axis orientation must block this major-axis F2 calculator");
 assert.equal(api.assessAiscF2Ltb({...f2Input,member:{...f2Input.member,Lb_mm:0}}).status,"not_assessed","missing unbraced length must block calculation");
 assert.equal(api.assessAiscF2Ltb({...f2Input,member:{...f2Input.member,requiredMoment_Nmm:1e12}}).status,"fail","demand above design strength must fail");
+const integratedF2=api.assessLtbDesignInputs({model,ltbInputs:{records:[{...record,f2Design:{...f2Input,member:{Lb_mm:5000}}}]}});
+assert.equal(integratedF2.rafters[0].f2Design.status,"pass","member F2 result is surfaced by the per-rafter LTB audit using recorded Cb and moment diagram");
 
 console.log("LTB input register tests passed");
 
