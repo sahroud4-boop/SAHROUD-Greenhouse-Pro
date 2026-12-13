@@ -41,12 +41,18 @@
    if(!finite(height.value_mm)||!String(height.reference||"").trim())errors.push(at+"ارتفاع محل اعمال بار باید بر حسب mm همراه با مرجع هندسی ثبت شود");
    const restraints=Array.isArray(r.restraintEvidence)?r.restraintEvidence:[];
    if(!restraints.length)errors.push(at+"حداقل یک مدرک سختی و ظرفیت مهار لازم است");
+   const restraintPositions=[];
    restraints.forEach((b,i)=>{
     const pos=numeric(b?.position_mm);
     if(!finite(b?.position_mm)||pos< -coordinateTolerance||pos>length+coordinateTolerance)errors.push(at+"مختصات مهار "+(i+1)+" خارج از طول عضو یا نامعتبر است");
+    else restraintPositions.push(pos);
     for(const [key,label] of [["lateralStiffness_N_per_mm","سختی جانبی N/mm"],["torsionalStiffness_Nmm_per_rad","سختی پیچشی N·mm/rad"],["lateralCapacity_N","ظرفیت جانبی N"],["torsionalCapacity_Nmm","ظرفیت پیچشی N·mm"]])if(!positive(b?.[key]))errors.push(at+"مقدار "+label+" برای مهار "+(i+1)+" باید مثبت باشد");
     if(!String(b?.source||"").trim()||!/^https?:\/\//i.test(String(b?.sourceUrl||""))||!validDate(b?.sourceDate))errors.push(at+"منبع، پیوند HTTP(S) و تاریخ مدرک مهار "+(i+1)+" کامل نیست");
    });
+   restraintPositions.sort((a,b)=>a-b);
+   if(restraintPositions.some((p,i)=>i>0&&Math.abs(p-restraintPositions[i-1])<=coordinateTolerance))errors.push(at+"ایستگاه‌های مهار تکراری‌اند یا با تلرانس عددی قابل تفکیک نیستند");
+   if(length>0&&restraintPositions.length&&!restraintPositions.some(p=>Math.abs(p)<=coordinateTolerance))errors.push(at+"برای تعریف طول مهارنشده، ایستگاه ابتدا (x=0) باید با مدرک مستقل ثبت شود");
+   if(length>0&&restraintPositions.length&&!restraintPositions.some(p=>Math.abs(p-length)<=coordinateTolerance))errors.push(at+"برای تعریف طول مهارنشده، ایستگاه انتها (x=L) باید با مدرک مستقل ثبت شود");
    const basis=r.designBasis||{};
    for(const key of ["standard","edition","clause","applicability"])if(!String(basis[key]||"").trim())errors.push(at+"مبنای طراحی: "+key+" ثبت نشده است");
    if(!/^https?:\/\//i.test(String(basis.sourceUrl||""))||!validDate(basis.sourceDate))errors.push(at+"پیوند و تاریخ منبع مبنای طراحی معتبر نیست");
