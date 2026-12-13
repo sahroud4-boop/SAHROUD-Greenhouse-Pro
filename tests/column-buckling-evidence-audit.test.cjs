@@ -1,0 +1,10 @@
+const assert=require("node:assert/strict"),api=require("../js/column-buckling-evidence-audit.js");
+const member={memberId:"C1",length_mm:3000,section:{E:200000,Ix:8e6,Iy:2e6}};
+const record={memberId:"C1",unbracedLengthX_mm:3000,unbracedLengthY_mm:3000,Kx:1,Ky:1,KxSource:"engineer memo",KySource:"engineer memo",KxDate:"2026-12-01",KyDate:"2026-12-01",endCondition:"documented",restraintDescription:"documented",source:"drawing C-1",date:"2026-12-01",axisMapping:{sectionX:"global_X",sectionY:"global_Y",source:"orientation drawing"}};
+let result=api.auditColumnBucklingEvidence({members:[member],records:[record]});assert.equal(result.ok,true);assert.ok(result.results[0].PcrEulerX_N>result.results[0].PcrEulerY_N);
+result=api.auditColumnBucklingEvidence({members:[member],records:[{...record,Ky:0}]});assert.equal(result.summary.missing,1);assert.equal(result.results[0].PcrEulerY_N,null);
+result=api.auditColumnBucklingEvidence({members:[member],records:[record,{...record}]});assert.equal(result.summary.missing,1);
+result=api.auditColumnBucklingEvidence({members:[member],records:[{...record,memberId:"C2"}]});assert.equal(result.summary.orphanRecords,1);assert.equal(result.ok,false);
+result=api.auditColumnBucklingEvidence({members:[member],records:[{...record,unbracedLengthX_mm:4000}]});assert.ok(result.results[0].issues.some(x=>x.includes("بیشتر")));
+assert.equal(api.selfTest().passed,true);
+console.log("Column buckling evidence audit tests passed");
