@@ -75,6 +75,8 @@ const weakBraceRecord={...calculationRecord,restraintEvidence:strongBraces.map(x
 assert.equal(api.assessLtbBraceAdequacyReadiness(weakBraceRecord).status,"fail","weak brace stiffness and strength must fail");
 assert.equal(api.assessLtbBraceAdequacyReadiness({...calculationRecord,braceDesignBasis:{...readyBasis,betaSec_Nmm_per_rad:1}}).status,"not_assessed","betaSec below betaT cannot be accepted");
 assert.equal(api.assessLtbBraceAdequacyReadiness({...calculationRecord,braceDesignBasis:{...readyBasis,numberOfBracedPoints:2}}).status,"not_assessed","brace count mismatch must block calculation");
+assert.equal(api.assessLtbBraceAdequacyReadiness({...calculationRecord,sectionShape:"rhs"}).status,"not_assessed","non-I sections are outside AISC 6.3.2 beam torsional bracing scope");
+assert.equal(api.assessLtbBraceAdequacyReadiness({...calculationRecord,braceDesignBasis:{...readyBasis,braceDemandByStation:[readyBasis.braceDemandByStation[0],readyBasis.braceDemandByStation[0],readyBasis.braceDemandByStation[2]]}}).status,"not_assessed","duplicate brace demand stations must block calculation");
 assert.equal(api.assessLtbBraceAdequacyReadiness({...readyRecord,braceDesignBasis:{...readyBasis,maxAxialForce_N:100}}).status,"not_assessed","nonzero axial force is outside this beam-only screening scope");
 
 console.log("LTB input register tests passed");
