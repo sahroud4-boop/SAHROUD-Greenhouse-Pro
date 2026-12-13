@@ -1,0 +1,33 @@
+"use strict";
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const html = fs.readFileSync(require("node:path").join(__dirname, "..", "index.html"), "utf8");
+function extract(name, nextName) {
+  const pattern = new RegExp("function " + name + "\\([\\s\\S]*?\\n}\\nfunction " + nextName);
+  const match = html.match(pattern);
+  assert.ok(match, name + " must exist in index.html");
+  return match[0].replace(new RegExp("\\nfunction " + nextName + "[\\s\\S]*$"), "");
+}
+const source = [extract("sectionProfileFrameReadiness", "frameSectionPropertiesForAxis"),extract("frameSectionPropertiesForAxis", "frameEulerBucklingForAxis")].join("\n");
+const sandbox = {};
+vm.runInNewContext(source + "\nglobalThis.api = { sectionProfileFrameReadiness, frameSectionPropertiesForAxis };", sandbox);
+const { sectionProfileFrameReadiness, frameSectionPropertiesForAxis } = sandbox.api;
+const profile = {name:"TEST-I",area:1200,E:200000,Ix:8e7,Iy:2e7,Wx:4e5,Wy:1e5,Fy:250,Av:500,source:"Test manufacturer",sourceUrl:"https://example.com/section.pdf",sourceDate:"2026-01-15"};
+const x=frameSectionPropertiesForAxis(profile,"x");
+assert.equal(x.bendingAxis,"x"); assert.equal(x.I,profile.Ix); assert.equal(x.W,profile.Wx);
+assert.equal(x.Ix,profile.Ix); assert.equal(x.Iy,profile.Iy);
+const y=frameSectionPropertiesForAxis(profile,"y");
+assert.equal(y.bendingAxis,"y"); assert.equal(y.I,profile.Iy); assert.equal(y.W,profile.Wy);
+assert.equal(frameSectionPropertiesForAxis({...profile,Wy:null},"y"),null);
+assert.equal(frameSectionPropertiesForAxis({...profile,Iy:null},"y"),null);
+assert.equal(frameSectionPropertiesForAxis({...profile,Wx:null},"x"),null);
+assert.equal(frameSectionPropertiesForAxis(profile,null),null);
+assert.equal(frameSectionPropertiesForAxis(profile,"z"),null);
+assert.equal(sectionProfileFrameReadiness(profile,"x").ready,true);
+assert.equal(sectionProfileFrameReadiness(profile,"y").ready,true);
+assert.equal(sectionProfileFrameReadiness({...profile,Wy:0},"y").ready,false);
+assert.equal(sectionProfileFrameReadiness(profile,"z").ready,false);
+const untraceableAv=frameSectionPropertiesForAxis({...profile,sourceUrl:""},"x");
+assert.equal(untraceableAv.Av,null); assert.equal(untraceableAv.AvSource,null);
+console.log("Frame section axis mapping regression tests passed.");
