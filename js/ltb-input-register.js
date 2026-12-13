@@ -145,6 +145,7 @@
   need(d.method==="AISC360-22-APP6-3-2-POINT-TORSIONAL","روش باید AISC 360-22 Appendix 6.3.2 point torsional bracing باشد");
   need(["LRFD","ASD"].includes(d.designMethod),"روش طراحی LRFD یا ASD ثبت نشده است");
   need(d.memberScope==="flexure_only_zero_axial","دامنه عضو باید خمش در صفحه تقارن و نیروی محوری صفر باشد");
+  need(record.sectionShape==="i","این کنترل فقط برای مقطع I شکل مجاز است");
   need(["singly","doubly"].includes(d.sectionSymmetry),"تقارن مقطع I ثبت نشده است");
   need(d.bracingRole==="member_stability_only","مهار باید صرفاً برای پایداری عضو باشد، نه سیستم باربر جانبی کلی");
   need(String(d.loadCaseId||"").trim()!=="","شناسه ترکیب بار طراحی ثبت نشده است");
@@ -162,6 +163,9 @@
   const stations=Array.isArray(d.braceDemandByStation)?d.braceDemandByStation:[];
   need(braces.length>0&&braces.every(b=>b?.restraintMode==="twist"&&String(b?.connectionDetail||"").trim()&&positive(b?.torsionalStiffness_Nmm_per_rad)&&positive(b?.torsionalCapacity_Nmm)),"هر نقطه باید مهار پیچشی با دیتیل اتصال، سختی پیچشی و ظرفیت خمشی مستند داشته باشد");
   need(stations.length===braces.length&&stations.length===numeric(d.numberOfBracedPoints),"برای تک‌تک مهارها باید تقاضای مجاور ثبت شود و تعداد آن با n و تعداد مهارهای واقعی برابر باشد");
+  const stationKeys=stations.map(x=>numeric(x?.position_mm));
+  need(stationKeys.every(x=>x!==null)&&new Set(stationKeys).size===stationKeys.length,"موقعیت‌های braceDemandByStation باید عددی و یکتا باشند");
+  need(braces.every(b=>stationKeys.some(x=>Math.abs(x-numeric(b.position_mm))<=Math.max(1,1e-6*numeric(record.memberLength_mm)))),"برای هر مهار باید دقیقاً یک ایستگاه تقاضای متناظر وجود داشته باشد");
   const L=numeric(d.spanLength_mm),n=numeric(d.numberOfBracedPoints),E=numeric(d.E_MPa),Iy=numeric(d.Iyeff_mm4),ho=numeric(d.ho_mm);
   const betaSec=infiniteBeta?Infinity:numeric(d.betaSec_Nmm_per_rad);
   if(!missing.length){
