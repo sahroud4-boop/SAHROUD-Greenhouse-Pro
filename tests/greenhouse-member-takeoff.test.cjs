@@ -6,7 +6,7 @@ function base(overrides={}){return {geometry:{bays:1,length:20,height:5,columnEm
  const r=buildGreenhouseMemberTakeoff(base());
  assert.equal(r.columnCutLength,5.15);
  assert.equal(r.members.find(x=>x.key==="columns").count,12);
- assert.equal(r.members.find(x=>x.key==="columns").totalLength,61.8);
+ assert.ok(Math.abs(r.members.find(x=>x.key==="columns").totalLength-61.8)<1e-10);
  assert.equal(r.members.find(x=>x.key==="rafters").count,12);
  assert.equal(r.members.find(x=>x.key==="eaves").count,2);
  assert.equal(r.members.find(x=>x.key==="ridges").count,1);
