@@ -1,13 +1,15 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
 const context={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,"..","js","ltb-input-register.js"),"utf8"),context);
 const api=context.SAHROUDLtbInputRegister;assert.ok(api);
-const record={memberId:"رفتر چپ دهانه 1",memberLength_mm:Math.hypot(3000,1000),bendingAxis:"x",sectionShape:"i",
+const record={memberId:"رفتر چپ دهانه 1",memberLength_mm:Math.hypot(3000,1000),bendingAxis:"x",sectionShape:"i",axisMapping:{framePlane:"global_XY",frameMomentComponent:"local_Mz",sectionBendingAxis:"x",orientationDescription:"محور X مقطع مطابق دیتیل نصب با خمش در صفحه قاب متناظر است",source:"دیتیل جهت‌گذاری مقطع",sourceUrl:"https://example.com/orientation.pdf",sourceDate:"2026-12-01"},
  cb:{value:1.15,source:"محاسبه طبق بند مستند",date:"2026-12-01"},
  momentDiagram:[{x_mm:0,M_Nmm:0},{x_mm:Math.hypot(3000,1000)/2, M_Nmm:12000000},{x_mm:Math.hypot(3000,1000),M_Nmm:0}],
  loadHeight:{value_mm:75,reference:"فاصله از مرکز برش طبق دیتاشیت"},
  restraintEvidence:[{position_mm:0,lateralStiffness_N_per_mm:1200,torsionalStiffness_Nmm_per_rad:8e6,lateralCapacity_N:15000,torsionalCapacity_Nmm:900000,source:"جزئیات مهار S-04",sourceUrl:"https://example.com/restraint.pdf",sourceDate:"2026-11-30"},{position_mm:Math.hypot(3000,1000)/2,lateralStiffness_N_per_mm:1200,torsionalStiffness_Nmm_per_rad:8e6,lateralCapacity_N:15000,torsionalCapacity_Nmm:900000,source:"جزئیات مهار S-04",sourceUrl:"https://example.com/restraint.pdf",sourceDate:"2026-11-30"},{position_mm:Math.hypot(3000,1000),lateralStiffness_N_per_mm:1200,torsionalStiffness_Nmm_per_rad:8e6,lateralCapacity_N:15000,torsionalCapacity_Nmm:900000,source:"جزئیات مهار S-04",sourceUrl:"https://example.com/restraint.pdf",sourceDate:"2026-11-30"}],
  designBasis:{standard:"AISC 360",edition:"2022",clause:"F2",applicability:"فقط پس از تأیید دامنه کاربرد برای گلخانه",sourceUrl:"https://example.com/standard.pdf",sourceDate:"2026-12-01"}};
 let v=api.validateLtbDesignInputs({records:[record]});assert.equal(v.ok,true);
+const noAxisMapping={...record};delete noAxisMapping.axisMapping;assert.equal(api.validateLtbDesignInputs({records:[noAxisMapping]}).ok,false);
+const mismatchedAxisMapping={...record,axisMapping:{...record.axisMapping,sectionBendingAxis:"y"}};assert.equal(api.validateLtbDesignInputs({records:[mismatchedAxisMapping]}).ok,false);
 const model={nodes:[{x:0,y:0},{x:3000,y:1000}],elements:[{id:record.memberId,i:0,j:1}]};
 let a=api.assessLtbDesignInputs({model,ltbInputs:{records:[record]}});assert.equal(a.status,"review");assert.match(a.detail,/هیچ ظرفیت|هیچ ظرفیت/);
 a=api.assessLtbDesignInputs({model,ltbInputs:{records:[]}});assert.equal(a.status,"missing");
