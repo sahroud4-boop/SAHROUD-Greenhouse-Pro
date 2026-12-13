@@ -41,7 +41,8 @@ function buildGreenhouseMemberTakeoff(input){
   if(m.key!=="braces")m.totalLength=m.count*m.unitLength;
   const spec=specs[m.key]||{};
   m.profile=spec.profile||(m.key==="braces"?"مهاربند":"");
-  const unit=m.key==="braces"?(braceMass>0?braceMass:null):(Number.isFinite(Number(spec.massPerM))&&Number(spec.massPerM)>0?Number(spec.massPerM):(mass>0?mass:null));
+  const catalogMass=Number.isFinite(Number(spec.massPerM))&&Number(spec.massPerM)>0?Number(spec.massPerM):null;
+  const unit=m.key==="braces"?(catalogMass??(braceMass>0?braceMass:null)):(catalogMass??(mass>0?mass:null));
   m.massPerM=unit;
   m.weight=unit===null?null:m.totalLength*unit;
  });
