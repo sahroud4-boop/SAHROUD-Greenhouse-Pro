@@ -57,6 +57,16 @@ const booleanNodeModel={nodes:[{x:true,y:0},{x:3000,y:1000}],elements:model.elem
 assert.equal(api.assessLtbDesignInputs({model:booleanNodeModel,ltbInputs:{records:[record]}}).status,"missing","boolean model coordinate rejected");
 const numericStringRecord={...record,memberLength_mm:String(record.memberLength_mm),cb:{...record.cb,value:"1.15"}};
 assert.equal(api.validateLtbDesignInputs({records:[numericStringRecord]}).ok,true,"non-empty numeric strings remain supported");
+
+const readiness=api.assessLtbBraceAdequacyReadiness(record);
+assert.equal(readiness.status,"not_assessed","positive brace stiffness and strength alone must not be treated as adequate");
+assert.ok(readiness.missing.some(x=>x.includes("ترکیب بار")));
+const readyBasis={method:"AISC360-22-APP6-3-2-POINT-TORSIONAL",designMethod:"LRFD",memberScope:"flexure_only_zero_axial",sectionSymmetry:"doubly",bracingRole:"member_stability_only",loadCaseId:"LC-ULS-01",spanLength_mm:record.memberLength_mm,numberOfBracedPoints:1,E_MPa:200000,Iyeff_mm4:2.5e6,ho_mm:150,Mr_Nmm:12e6,maxMrOverCb_Nmm:10e6,maxAxialForce_N:0,betaSecIsInfinite:true,betaSecEvidence:"دیتیل قاب تمام‌عمق بین دو بال",source:"ورودی نمونه",sourceUrl:"https://example.com/brace-design",sourceDate:"2026-12-01"};
+const readyRecord={...record,braceDesignBasis:readyBasis};
+assert.equal(api.assessLtbBraceAdequacyReadiness(readyRecord).status,"ready_for_calculation","complete documented scope inputs may only unlock calculation readiness");
+assert.match(api.assessLtbBraceAdequacyReadiness(readyRecord).detail,/هنوز هیچ تقاضای مهار/);
+assert.equal(api.assessLtbBraceAdequacyReadiness({...readyRecord,braceDesignBasis:{...readyBasis,maxAxialForce_N:100}}).status,"not_assessed","nonzero axial force is outside this beam-only screening scope");
+
 console.log("LTB input register tests passed");
 
 const twoRafterModel={nodes:[{x:0,y:0},{x:3000,y:1000},{x:6000,y:2000}],elements:[
