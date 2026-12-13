@@ -777,11 +777,11 @@ function frameEulerBucklingMinimum(profile,Kx,Ky,length){
  return {x,y,minimum:Math.min(x.pcr,y.pcr),axis:x.pcr<=y.pcr?"x":"y"};
 }
 function applyFrameProfile(role){
- const id=role==="columns"?"frameColumnProfile":"frameRafterProfile",p=findSectionProfile($(id)?.value);
- if(!p)return;
+ const id=role==="columns"?"frameColumnProfile":"frameRafterProfile",p=findSectionProfile($(id)?.value),prefix=role==="columns"?"autoFrameColumn":"autoFrameRafter";
+ if(!p){$(prefix+"A").value="";$(prefix+"I").value="";$(prefix+"E").value="200000";return;}
  const selected=frameSectionPropertiesForAxis(p,p.bendingAxis);
  if(!selected){const readiness=sectionProfileFrameReadiness(p,p.bendingAxis);status("autoFrameStatus","مقطع "+p.name+" قابل اعمال نیست: "+readiness.reason+" خواص را از دیتاشیت تکمیل کنید.",true);return}
- const prefix=role==="columns"?"autoFrameColumn":"autoFrameRafter";$(prefix+"A").value=selected.A;$(prefix+"E").value=selected.E;$(prefix+"I").value=selected.I;
+ $(prefix+"A").value=selected.A;$(prefix+"E").value=selected.E;$(prefix+"I").value=selected.I;
  status("autoFrameStatus","خواص محور "+selected.bendingAxis+" مقطع "+p.name+" فقط به گروه "+(role==="columns"?"ستون‌ها":"رفترها")+" اعمال شد.");
 }
 function applyProfileBankToMembers(){
@@ -3103,6 +3103,7 @@ window.SAHROUDGetFrameAnalysisSnapshot=function(){
 <script src="js/greenhouse-3d.js"></script>
 <script src="js/greenhouse-frame-geometry-audit.js"></script>
 <script src="js/greenhouse-member-takeoff.js"></script>
+<script src="js/greenhouse-frame-section-assignment.js"></script>
 <script src="js/structural-units.js"></script>
 <script src="js/frame-load-distribution.js"></script>
 <script src="js/frame-load-cases.js"></script>
