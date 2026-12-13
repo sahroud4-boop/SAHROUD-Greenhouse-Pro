@@ -1433,7 +1433,11 @@ function runFrameAnalysis(){
  try{
   const model=JSON.parse($("frameModel").value);
   if(model.generationInputs&&JSON.stringify(model.generationInputs)!==JSON.stringify(greenhouseFrameGenerationInputs()))throw new Error("ورودی‌های هندسه، بارگذاری یا مقاطع قاب پس از تولید مدل تغییر کرده‌اند؛ ابتدا مدل قاب را دوباره بسازید.");
-  const out=analyzeFrame2D(model);frameAnalysisLast={model,output:out,runAt:new Date().toISOString()};
+  const out=analyzeFrame2D(model);
+  const analysisAudit=globalThis.SAHROUDGreenhouseFrameGeometryAudit?.auditFrameAnalysisAgainstModel(model,out);
+  if(!analysisAudit)throw new Error("ممیزی تطابق خروجی حل‌گر با مدل بارگذاری نشده است.");
+  if(!analysisAudit.ok)throw new Error("ممیزی صحت خروجی تحلیل قاب ناموفق است: "+analysisAudit.errors.join(" | "));
+  frameAnalysisLast={model,output:out,runAt:new Date().toISOString(),integrityAudit:analysisAudit};
  const screened=out.members.map(m=>{
    const q=m.local_end_forces_N_Nmm,s=m.section;
    if(!s||!(Number(s.A)>0&&Number(s.W)>0&&Number(s.Fy)>0))return {id:m.id,missing:true};
