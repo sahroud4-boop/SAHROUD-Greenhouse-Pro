@@ -2,7 +2,7 @@
  "use strict";
  const numeric=v=>(typeof v==="number"&&Number.isFinite(v))||(typeof v==="string"&&v.trim()!==""&&Number.isFinite(Number(v)));
  const positive=v=>numeric(v)&&Number(v)>0;
- const validDate=v=>{const m=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(v||""));if(!m)return false;const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));return d.getUTCFullYear()===+m[1]&&d.getUTCMonth()+1===+m[2]&&d.getUTCDate()===+m[3]};
+ const validDate=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v||""));if(!m)return false;const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));return d.getUTCFullYear()===+m[1]&&d.getUTCMonth()+1===+m[2]&&d.getUTCDate()===+m[3]};
  function auditColumnBucklingEvidence(input={}){
   const members=Array.isArray(input.members)?input.members:[],records=Array.isArray(input.records)?input.records:[];
   const errors=[],duplicateMembers=new Set(),duplicateRecords=new Set(),memberIds=new Set(),recordMap=new Map();
