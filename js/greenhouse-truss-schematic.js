@@ -22,7 +22,7 @@ function buildGreenhouseTrussSchematicData(p,options={}){
  });
  const transverse={columns:layout.members.columns.filter(m=>m.frame===1),rafters:layout.members.rafters.filter(m=>m.frame===1)};
  const selectedBays=[...new Set(intervals.map(x=>Number(x.bay)).filter(Number.isInteger))].sort((a,b)=>a-b);
- return {length:Number(p.length),height:Number(p.height),ridge:Number(p.ridge),bays:geometry.bays,bayWidth:Number(p.bayWidth),width,frames:layout.frames,frameYs,selectedBays,longitudinal,transverse,layout,actualCounts:{columns:layout.counts.columns,rafters:layout.counts.rafters,eaves:layout.counts.eaves,ridges:layout.counts.ridges,purlins:layout.counts.purlins,braces:layout.counts.braces},actualLengths:{...layout.totalLengths}};
+ return {length:Number(p.length),height:Number(p.height),ridge:Number(p.ridge),frames:layout.frames,bays:geometry.bays,bayWidth:Number(p.bayWidth),width,frames:layout.frames,frameYs,selectedBays,longitudinal,transverse,layout,actualCounts:{columns:layout.counts.columns,rafters:layout.counts.rafters,eaves:layout.counts.eaves,ridges:layout.counts.ridges,purlins:layout.counts.purlins,braces:layout.counts.braces},actualLengths:{...layout.totalLengths}};
 }
 function drawGreenhouseTrussSchematic(canvas,p,options={}){
  if(!canvas||!p)return null;
