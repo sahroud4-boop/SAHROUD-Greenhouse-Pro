@@ -67,3 +67,17 @@ assert.deepEqual(Array.from(orphan.orphanRecords),["رفتر حذف‌شده"],"
 assert.equal(orphan.status,"missing","orphan evidence blocks a complete audit");
 const duplicateAudit=api.assessLtbDesignInputs({model,ltbInputs:{records:[record,{...record}]}});
 assert.ok(duplicateAudit.rafters[0].issues.some(x=>x.includes("بیش از یک رکورد")),"duplicate evidence is attached to the affected member");
+
+// A draft is withheld unless its moment diagram is clean and spans the exact model geometry.
+const analysisForDraft={id:record.memberId,length_mm:record.memberLength_mm,force_diagram_local:record.momentDiagram};
+const mismatch=api.buildLtbMomentDiagramDraft({model,analysis:{members:[{...analysisForDraft,length_mm:analysisForDraft.length_mm+25}]},existingInputs:{records:[record]}});
+assert.equal(mismatch.records.length,0,"geometry/analysis length mismatch must not produce an LTB draft");
+assert.ok(mismatch.errors.some(x=>x.includes("با طول هندسی مدل تطابق ندارد")));
+const duplicateStations=api.buildLtbMomentDiagramDraft({model,analysis:{members:[{...analysisForDraft,force_diagram_local:[{x_mm:0,M_Nmm:0},{x_mm:500,M_Nmm:10},{x_mm:500,M_Nmm:20},{x_mm:record.memberLength_mm,M_Nmm:0}]}]}});
+assert.equal(duplicateStations.records.length,0,"duplicate moment stations must not produce an LTB draft");
+const outsideStation=api.buildLtbMomentDiagramDraft({model,analysis:{members:[{...analysisForDraft,force_diagram_local:[{x_mm:0,M_Nmm:0},{x_mm:record.memberLength_mm+20,M_Nmm:0}]}]}});
+assert.equal(outsideStation.records.length,0,"out-of-range moment stations must not produce an LTB draft");
+const partialDiagram=api.buildLtbMomentDiagramDraft({model,analysis:{members:[{...analysisForDraft,force_diagram_local:[{x_mm:10,M_Nmm:0},{x_mm:record.memberLength_mm-10,M_Nmm:0}]}]}});
+assert.equal(partialDiagram.records.length,0,"partial-length moment diagrams must not produce an LTB draft");
+const malformedDiagram=api.buildLtbMomentDiagramDraft({model,analysis:{members:[{...analysisForDraft,force_diagram_local:[{x_mm:0,M_Nmm:0},{x_mm:record.memberLength_mm,M_Nmm:""}]}]}});
+assert.equal(malformedDiagram.records.length,0,"malformed moment stations must not produce an LTB draft");
