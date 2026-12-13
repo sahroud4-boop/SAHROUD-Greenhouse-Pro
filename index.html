@@ -1172,7 +1172,7 @@ function greenhouseFrameGenerationInputs(){
   sections:{
    columnProfile:$("frameColumnProfile")?.value||"",rafterProfile:$("frameRafterProfile")?.value||"",
    columnData:(()=>{const p=findSectionProfile($("frameColumnProfile")?.value);return p?{area:p.area,E:p.E,Ix:p.Ix,Iy:p.Iy,Wx:p.Wx,Wy:p.Wy,Fy:p.Fy,bendingAxis:p.bendingAxis,sectionRotationDeg:Number(p.sectionRotationDeg??0)}:null})(),
-   rafterData:(()=>{const p=findSectionProfile($("frameRafterProfile")?.value);return p?{area:p.area,E:p.E,Ix:p.Ix,Iy:p.Iy,Wx:p.Wx,Wy:p.Wy,Fy:p.Fy,bendingAxis:p.bendingAxis}:null})(),
+   rafterData:(()=>{const p=findSectionProfile($("frameRafterProfile")?.value);return p?{area:p.area,E:p.E,Ix:p.Ix,Iy:p.Iy,Wx:p.Wx,Wy:p.Wy,Fy:p.Fy,bendingAxis:p.bendingAxis,sectionRotationDeg:Number(p.sectionRotationDeg??0)}:null})(),
    columnManual:{A:num("autoFrameColumnA"),E:num("autoFrameColumnE"),I:num("autoFrameColumnI")},rafterManual:{A:num("autoFrameRafterA"),E:num("autoFrameRafterE"),I:num("autoFrameRafterI")}
   }
  };
