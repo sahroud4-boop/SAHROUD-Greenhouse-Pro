@@ -12,7 +12,7 @@ assert.deepEqual(t.nodes.top[2],[6,7.4]);
 assert.deepEqual(t.nodes.top[4],[12,5]);
 assert.deepEqual(t.members.diagonals[0].start,[0,5]);
 assert.deepEqual(t.members.diagonals[0].end,[3,6.2]);
-assert.deepEqual(t.members.diagonals[3].start,[9,5]);
+assert.deepEqual(t.members.diagonals[3].start,[12,5]);
 assert.deepEqual(t.members.diagonals[3].end,[9,6.2]);
 assert.throws(()=>buildTransversePrattTruss({width:12,eaveHeight:5,rise:2.4,panels:5}),/نامعتبر/);
 assert.throws(()=>buildTransversePrattTruss({width:12,eaveHeight:5,rise:2.4,panels:14}),/نامعتبر/);
