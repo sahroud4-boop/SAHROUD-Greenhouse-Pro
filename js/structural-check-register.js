@@ -94,6 +94,20 @@
   const elements=model&&Array.isArray(model.elements)?model.elements:[];
   const columns=elements.filter(e=>String(e.id||"").startsWith("ستون-"));
   const allElastic=members.length>0&&members.every(m=>{const s=m.section||{};return [s.A,s.W,s.Fy].every(validPositive)&&["x","y"].includes(s.bendingAxis)});
+  const axisMappingFindings=members.map(m=>{
+   const s=m.section||{},angle=numeric(s.sectionRotationDeg),axis=s.bendingAxis;
+   let mappedAxis=null;
+   if(angle!==null){
+    const normalized=((angle%180)+180)%180,tolerance=1e-6;
+    if(Math.min(normalized,180-normalized)<=tolerance)mappedAxis="x";
+    else if(Math.abs(normalized-90)<=tolerance)mappedAxis="y";
+   }
+   const ok=["x","y"].includes(axis)&&mappedAxis===axis;
+   return {memberId:String(m.id||"عضو بدون شناسه"),axis:axis||null,sectionRotationDeg:angle,mappedAxis,ok};
+  });
+  const axisMappingMissing=axisMappingFindings.filter(x=>!x.ok);
+  const axisMappingStatus=!members.length||axisMappingMissing.length?"missing":"review";
+  const axisMappingDetail=!members.length?"پس از تحلیل قاب، محور اصلی مقطع و زاویه چرخش واقعی هر عضو لازم است.":axisMappingMissing.length?"نگاشت محور/زاویه برای این اعضا ناقص یا ناسازگار است: "+axisMappingMissing.map(x=>x.memberId+" (محور "+(x.axis||"ثبت‌نشده")+"، زاویه "+(x.sectionRotationDeg===null?"ثبت‌نشده":x.sectionRotationDeg)+"°، محور متناظر "+(x.mappedAxis||"نامعتبر")+")").join("؛ "):"محور مقطع و زاویه ثبت‌شده برای همه اعضا سازگارند (۰/۱۸۰° ↔ X، ۹۰/۲۷۰° ↔ Y). این فقط سازگاری داده‌های مدل است؛ جهت نصب واقعی باید با نقشه اجرایی/دیتاشیت یا بازدید سایت تطبیق داده شود. حل‌گر قاب دوبعدی همچنان فقط خمش صفحه‌ای حول Mz محلی را حل می‌کند و کوپل خمش سه‌بعدی را مدل نمی‌کند.";
   const kx=numeric(input.Kx),ky=numeric(input.Ky);
   const profiles=columns.map(e=>bank.find(p=>p.name===e.section?.profile)).filter(Boolean);
   const eulerReady=columns.length>0&&validPositive(kx)&&validPositive(ky)&&profiles.length===columns.length&&profiles.every(p=>[p.area,p.E,p.Ix,p.Iy].every(validPositive));
@@ -132,6 +146,7 @@
    {id:"member-restraints-self-test",name:"آزمون داخلی ممیزی مهار اعضا و سازگاری LTB",status:memberRestraintsSelfTest?(memberRestraintsSelfTest.passed?"calculated":"review"):"absent",detail:memberRestraintsSelfTest?("آزمون‌های داخلی: "+memberRestraintsSelfTest.summary.passed+"/"+memberRestraintsSelfTest.summary.total+" موفق؛ ناموفق: "+memberRestraintsSelfTest.summary.failed+(memberRestraintsSelfTest.passed?"":" — "+memberRestraintsSelfTest.checks.filter(x=>!x.passed).map(x=>x.name).join("، "))):"تابع آزمون خودکار ماژول ممیزی مهار اعضا بارگذاری نشده است"},
    {id:"ltb-input-self-test",name:"آزمون داخلی اعتبارسنجی ورودی‌های LTB",status:ltbInputSelfTest?(ltbInputSelfTest.passed?"calculated":"review"):"absent",detail:ltbInputSelfTest?("آزمون‌های داخلی: "+ltbInputSelfTest.summary.passed+"/"+ltbInputSelfTest.summary.total+" موفق؛ ناموفق: "+ltbInputSelfTest.summary.failed+(ltbInputSelfTest.passed?"":" — "+ltbInputSelfTest.checks.filter(x=>!x.passed).map(x=>x.name).join("، "))):"تابع آزمون خودکار اعتبارسنجی ورودی‌های LTB بارگذاری نشده است"},
    {id:"frame",name:"تحلیل قاب دوبعدی",status:analysis&&members.length?"calculated":"missing",detail:analysis&&members.length?"حل خطی الاستیک قاب و خروجی اعضا موجود است":"مدل قاب باید تولید و تحلیل شود"},
+   {id:"frame-axis-mapping",name:"تطبیق محور اصلی مقطع و زاویه نصب با صفحه قاب",status:axisMappingStatus,detail:axisMappingDetail},
    {id:"equilibrium",name:"تعادل کلی نیرو و لنگر",status:analysis?.equilibrium?(analysis.equilibrium.passed?"calculated":"review"):"missing",detail:analysis?.equilibrium?(analysis.equilibrium.passed?"باقیمانده تعادل در تلرانس حل‌گر است":"باقیمانده تعادل از تلرانس حل‌گر بیشتر است"):"نتیجه تحلیل و واکنش‌ها در دسترس نیست"},
    {id:"section-data",name:"کامل‌بودن و ردیابی‌پذیری داده مقاطع",status:profileTraceStatus,detail:profileTraceDetail},
    {id:"torsional-properties",name:"کامل‌بودن خواص پیچشی J و تابیدگی Cw",status:torsionStatus,detail:torsionDetail},
