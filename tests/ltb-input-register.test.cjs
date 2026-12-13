@@ -81,3 +81,15 @@ const partialDiagram=api.buildLtbMomentDiagramDraft({model,analysis:{members:[{.
 assert.equal(partialDiagram.records.length,0,"partial-length moment diagrams must not produce an LTB draft");
 const malformedDiagram=api.buildLtbMomentDiagramDraft({model,analysis:{members:[{...analysisForDraft,force_diagram_local:[{x_mm:0,M_Nmm:0},{x_mm:record.memberLength_mm,M_Nmm:""}]}]}});
 assert.equal(malformedDiagram.records.length,0,"malformed moment stations must not produce an LTB draft");
+
+// Signed local moments, including a point of contraflexure, are preserved as-is.
+const signedMomentRecord={...record,momentDiagram:[
+ {x_mm:0,M_Nmm:-4200000},
+ {x_mm:record.memberLength_mm/2,M_Nmm:0},
+ {x_mm:record.memberLength_mm,M_Nmm:6100000}
+]};
+const signedValidation=api.validateLtbDesignInputs({records:[signedMomentRecord]});
+assert.equal(signedValidation.ok,true,"negative and positive local moments are valid signed input");
+const signedAudit=api.assessLtbDesignInputs({model,ltbInputs:{records:[signedMomentRecord]}});
+assert.equal(signedAudit.status,"review","signed moment diagram remains reviewable, not interpreted as a capacity result");
+assert.deepEqual(Array.from(signedAudit.validation.errors),[],"signed local moments must not be discarded or absolutized");
