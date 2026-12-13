@@ -86,6 +86,9 @@ jobs:
       - name: Run frame solver numerical regression tests
         run: node tests/frame-solver.test.cjs
 
+      - name: Run frame section demand regression tests
+        run: node tests/frame-section-demand.test.cjs
+
       - name: Run greenhouse frame geometry audit regression tests
         run: node tests/greenhouse-frame-geometry-audit.test.cjs
 
