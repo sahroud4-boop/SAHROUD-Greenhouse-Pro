@@ -263,7 +263,10 @@
    if(!Number.isFinite(length)||length<=0)issues.push("طول هندسی عضو قابل استخراج نیست");
    else if(record&&numeric(record.memberLength_mm)!==null&&Math.abs(numeric(record.memberLength_mm)-length)>Math.max(1,1e-6*length))issues.push("طول ثبت‌شده با طول هندسی مدل یکسان نیست");
    const braceAdequacy=record?assessLtbBraceAdequacyReadiness(record):{status:"not_assessed",method:"AISC 360-22 Appendix 6.3.2 — point torsional bracing",missing:["رکورد LTB ثبت نشده است"],detail:"کفایت مهار ارزیابی نشده است"};
-   return {memberId:id,length_mm:length,status:issues.length?"missing":"review",issues,braceAdequacy};
+   const momentValues=Array.isArray(record?.momentDiagram)?record.momentDiagram.map(x=>Math.abs(numeric(x?.M_Nmm))).filter(Number.isFinite):[];
+   const demandMoment=momentValues.length?Math.max(...momentValues):null;
+   const f2Design=record?.f2Design?assessAiscF2Ltb({...record.f2Design,member:{...(record.f2Design.member||{}),Cb:record.cb?.value,requiredMoment_Nmm:demandMoment}}):{status:"not_assessed",method:"AISC 360-22 Section F2",missing:["ورودی f2Design برای این عضو ثبت نشده است"],detail:"مقاومت LTB عضو محاسبه نشده است."};
+   return {memberId:id,length_mm:length,status:issues.length?"missing":"review",issues,braceAdequacy,f2Design};
   });
   const missing=findings.filter(x=>x.status==="missing");
   const globalIssues=[];
