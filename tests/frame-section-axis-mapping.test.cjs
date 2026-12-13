@@ -17,10 +17,10 @@ const profile = {name:"TEST-I",area:1200,E:200000,Ix:8e7,Iy:2e7,Wx:4e5,Wy:1e5,Fy
 const x=frameSectionPropertiesForAxis(profile,"x");
 assert.equal(x.bendingAxis,"x"); assert.equal(x.I,profile.Ix); assert.equal(x.W,profile.Wx);
 assert.equal(x.Ix,profile.Ix); assert.equal(x.Iy,profile.Iy);
-const y=frameSectionPropertiesForAxis(profile,"y");
+const y=frameSectionPropertiesForAxis({...profile,sectionRotationDeg:90},"y");
 assert.equal(y.bendingAxis,"y"); assert.equal(y.I,profile.Iy); assert.equal(y.W,profile.Wy);
-assert.equal(frameSectionPropertiesForAxis({...profile,Wy:null},"y"),null);
-assert.equal(frameSectionPropertiesForAxis({...profile,Iy:null},"y"),null);
+assert.equal(frameSectionPropertiesForAxis({...profile,sectionRotationDeg:90,Wy:null},"y"),null);
+assert.equal(frameSectionPropertiesForAxis({...profile,sectionRotationDeg:90,Iy:null},"y"),null);
 assert.equal(frameSectionPropertiesForAxis({...profile,Wx:null},"x"),null);
 assert.equal(frameSectionPropertiesForAxis(profile,null),null);
 assert.equal(frameSectionPropertiesForAxis(profile,"z"),null);
