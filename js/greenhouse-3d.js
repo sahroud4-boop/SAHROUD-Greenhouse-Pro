@@ -128,19 +128,19 @@
   if(ys[ys.length-1]<L-1e-6)ys.push(L);
   const steel=mat(0x087f5b,.48,.55),gold=mat(0xc58a32,.42,.58),purlin=mat(0x5c987c,.55,.35),brace=mat(0xc45b28,.5,.3),concrete=mat(0x9ba8a0,.92,0),line=mat(0x9bb4a6,.9,0);
   const cover=new THREE.MeshPhysicalMaterial({color:0x8ccfb1,transparent:true,opacity:.20,roughness:.22,metalness:.04,side:THREE.DoubleSide,depthWrite:false});
-  ys.forEach(z=>{for(let j=0;j<=bays;j++){const x=j*bw;addMemberBeam("columns",[x,-Math.max(0,Number(p.columnEmbedment)||0),z],[x,H,z],.12,.12,steel,p);
-   if(j<bays){const mid=x+bw/2;addMemberBeam("rafters",[x,H,z],[mid,H+R,z],.095,.11,gold,p);addMemberBeam("rafters",[mid,H+R,z],[x+bw,H,z],.095,.11,gold,p)}
+  const layoutApi=host.SAHROUDGreenhouseMemberLayout;
+  if(!layoutApi||typeof layoutApi.buildGreenhouseMemberLayout!=="function")throw new Error("Shared greenhouse member layout is unavailable");
+  const braceIntervals=(Array.isArray(p.bracingBays)?p.bracingBays:[]).map(bay=>({bay,y0:ys[bay-1],y1:ys[bay]}));
+  const layout=layoutApi.buildGreenhouseMemberLayout({geometry:p,frameYs:ys,braceIntervals});
+  const materials={columns:steel,rafters:gold,eaves:steel,ridges:gold,purlins:purlin,braces:brace};
+  for(const member of layout.all)addMemberBeam(member.role,member.start,member.end,.065,.075,materials[member.role]||steel,p);
+  ys.forEach(z=>{for(let j=0;j<=bays;j++){
+   const x=j*bw;
    if(p.footingDepth>0&&p.footingLength>0&&p.footingWidth>0&&p.footingCount>0)addBox(x,-Number(p.footingDepth)/2,z,Number(p.footingLength),Number(p.footingDepth),Number(p.footingWidth),concrete);
   }});
-  for(let j=0;j<=bays;j++)addMemberBeam("eaves",[j*bw,H,0],[j*bw,H,L],.09,.09,steel,p);
-  for(let j=0;j<bays;j++){const x=j*bw,mid=x+bw/2;addMemberBeam("ridges",[mid,H+R,0],[mid,H+R,L],.085,.085,gold,p);
-   for(const q of [.25,.75]){const px=x+q*bw,py=H+R*(1-Math.abs(2*q-1));addMemberBeam("purlins",[px,py,0],[px,py,L],.055,.065,purlin,p)}
+  for(let j=0;j<bays;j++){
+   const x=j*bw;
    for(let side=0;side<2;side++){const x0=x+(side?bw/2:0),x1=x+(side?bw:bw/2),y0=side?H+R:H,y1=side?H:H+R,geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute([x0,y0,0,x1,y1,0,x1,y1,L,x0,y0,L],3));geo.setIndex([0,1,2,0,2,3]);geo.computeVertexNormals();root.add(new THREE.Mesh(geo,cover))}
-  }
-  const selected=Array.isArray(p.bracingBays)?p.bracingBays:[];
-  for(const bay of selected){const z0=ys[bay-1],z1=ys[bay];if(!Number.isFinite(z0)||!Number.isFinite(z1))continue;
-   for(const x of [0,width]){addMemberBeam("braces",[x,0,z0],[x,H,z1],.065,.075,brace,p);addMemberBeam("braces",[x,H,z0],[x,0,z1],.065,.075,brace,p)}
-   for(let j=0;j<bays;j++){const x=j*bw,mid=x+bw/2,right=x+bw;addMemberBeam("braces",[x,H,z0],[mid,H+R,z1],.055,.065,brace,p);addMemberBeam("braces",[mid,H+R,z0],[right,H,z1],.055,.065,brace,p);addMemberBeam("braces",[x,H,z1],[mid,H+R,z0],.055,.065,brace,p);addMemberBeam("braces",[mid,H+R,z1],[right,H,z0],.055,.065,brace,p)}
   }
   addBeam([0,.015,0],[width,.015,0],.025,.025,line);addBeam([width,.015,0],[width,.015,L],.025,.025,line);addBeam([width,.015,L],[0,.015,L],.025,.025,line);addBeam([0,.015,L],[0,.015,0],.025,.025,line);
   root.position.set(-width/2,0,-L/2);const maxDim=Math.max(width,L,H+R,8);grid.scale.setScalar(Math.max(1,maxDim/90));return {width,L,H,R,maxDim};
