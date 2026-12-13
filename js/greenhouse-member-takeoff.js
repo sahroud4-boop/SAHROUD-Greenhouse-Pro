@@ -5,8 +5,15 @@ function buildGreenhouseMemberTakeoff(input){
  if(!input||typeof input!=="object")throw new TypeError("ورودی متره باید یک شیء باشد.");
  if(!layoutApi||typeof layoutApi.buildGreenhouseMemberLayout!=="function")throw new Error("موتور مشترک چیدمان اعضا بارگذاری نشده است.");
  const p=input.geometry||{},frames=Number(input.frames),intervals=input.braceIntervals;
- if(!Number.isInteger(frames)||frames<2||!Array.isArray(intervals)||!Array.isArray(input.frameYs)||input.frameYs.length!==frames)throw new RangeError("تعداد قاب‌ها یا مختصات متره نامعتبر است.");
- const layout=layoutApi.buildGreenhouseMemberLayout({geometry:p,frameYs:input.frameYs,braceIntervals:intervals});
+ if(!Number.isInteger(frames)||frames<2||!Array.isArray(intervals))throw new RangeError("تعداد قاب‌ها یا مختصات متره نامعتبر است.");
+ let frameYs=Array.isArray(input.frameYs)?input.frameYs.slice():null;
+ if(!frameYs){
+  const spacing=Number(p.spacing);
+  if(Number.isFinite(spacing)&&spacing>0){frameYs=Array.from({length:Math.max(2,Math.ceil(Number(p.length)/spacing)+1)},(_,i)=>Math.min(Number(p.length),i*spacing));if(frameYs[frameYs.length-1]<Number(p.length)-1e-6)frameYs.push(Number(p.length))}
+  else frameYs=Array.from({length:frames},(_,i)=>Number(p.length)*i/(frames-1));
+ }
+ if(frameYs.length!==frames)throw new RangeError("تعداد قاب‌ها با مختصات متره برابر نیست.");
+ const layout=layoutApi.buildGreenhouseMemberLayout({geometry:p,frameYs,braceIntervals:intervals});
  if(layout.frames!==frames)throw new RangeError("تعداد قاب‌های چیدمان با متره برابر نیست.");
  const specs=p.memberSpecs||{},mass=Number(p.mass),braceMass=Number(p.bracingMass);
  const definitions=[
