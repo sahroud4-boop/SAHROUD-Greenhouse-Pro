@@ -25,7 +25,7 @@
    if(!["x","y"].includes(mapping.sectionBendingAxis))errors.push(at+"محور اصلی مقطع متناظر با خمش قاب باید صریحاً X یا Y تعیین شود");
    if(mapping.sectionBendingAxis!==r.bendingAxis)errors.push(at+"محور خمشی رکورد با نگاشت مستند قاب به محور مقطع یکسان نیست");
    if(!String(mapping.orientationDescription||"").trim())errors.push(at+"شرح جهت‌گیری واقعی مقطع نسبت به صفحه قاب ثبت نشده است");
-   if(!String(mapping.source||"").trim()||!/^https?:\\/\\//i.test(String(mapping.sourceUrl||""))||!validDate(mapping.sourceDate))errors.push(at+"مرجع، پیوند HTTP(S) و تاریخ مدرک جهت‌گیری مقطع کامل نیست");
+   if(!String(mapping.source||"").trim()||!/^https?:\/\//i.test(String(mapping.sourceUrl||""))||!validDate(mapping.sourceDate))errors.push(at+"مرجع، پیوند HTTP(S) و تاریخ مدرک جهت‌گیری مقطع کامل نیست");
    if(!SHAPES.includes(r.sectionShape))errors.push(at+"شکل مقطع باید صریحاً از فهرست مجاز انتخاب شود");
    const length=numeric(r.memberLength_mm),coordinateTolerance=length!==null&&length>0?Math.max(1e-6,1e-6*length):1e-6;
    if(!positive(length))errors.push(at+"طول هندسی عضو باید مثبت و بر حسب mm باشد");
