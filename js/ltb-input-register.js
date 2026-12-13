@@ -97,7 +97,7 @@
    cb:{value:1.2,source:"test basis",date:"2026-01-01"},
    momentDiagram:[{x_mm:0,M_Nmm:0},{x_mm:1000,M_Nmm:100}],
    loadHeight:{value_mm:100,reference:"centroid"},
-   restraintEvidence:[{position_mm:500,lateralStiffness_N_per_mm:10,torsionalStiffness_Nmm_per_rad:20,lateralCapacity_N:30,torsionalCapacity_Nmm:40,source:"test",sourceUrl:"https://example.com/evidence",sourceDate:"2026-01-01"}],
+   restraintEvidence:[{position_mm:0,lateralStiffness_N_per_mm:10,torsionalStiffness_Nmm_per_rad:20,lateralCapacity_N:30,torsionalCapacity_Nmm:40,source:"test",sourceUrl:"https://example.com/evidence",sourceDate:"2026-01-01"},{position_mm:500,lateralStiffness_N_per_mm:10,torsionalStiffness_Nmm_per_rad:20,lateralCapacity_N:30,torsionalCapacity_Nmm:40,source:"test",sourceUrl:"https://example.com/evidence",sourceDate:"2026-01-01"},{position_mm:1000,lateralStiffness_N_per_mm:10,torsionalStiffness_Nmm_per_rad:20,lateralCapacity_N:30,torsionalCapacity_Nmm:40,source:"test",sourceUrl:"https://example.com/evidence",sourceDate:"2026-01-01"}],
    designBasis:{standard:"Test standard",edition:"2026",clause:"1",applicability:"test scope",sourceUrl:"https://example.com/code",sourceDate:"2026-01-01"}});
   test("valid structured LTB record accepted",validateLtbDesignInputs({records:[validRecord()]}).ok);
   const near=validRecord();near.momentDiagram[1].x_mm=1000.0005;
