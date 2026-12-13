@@ -66,6 +66,7 @@ jobs:
           node --check js/column-buckling-evidence-audit-panel.js
           node --check tests/column-buckling-evidence-audit.test.cjs
           node --check tests/section-profile-audit.test.cjs
+          node --check tests/frame-plane-section-axis-mapping.test.cjs
 
       - name: Run structural check register regression tests
         run: |
@@ -75,6 +76,7 @@ jobs:
           node tests/ltb-flexural-strength.test.cjs
           node tests/section-plate-geometry.test.cjs
           node tests/section-profile-audit.test.cjs
+          node tests/frame-plane-section-axis-mapping.test.cjs
           node tests/column-buckling-evidence-audit.test.cjs
           node tests/column-buckling-snapshot-adapter.test.cjs
 
