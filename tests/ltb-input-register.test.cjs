@@ -79,6 +79,18 @@ assert.equal(api.assessLtbBraceAdequacyReadiness({...calculationRecord,sectionSh
 assert.equal(api.assessLtbBraceAdequacyReadiness({...calculationRecord,braceDesignBasis:{...readyBasis,braceDemandByStation:[readyBasis.braceDemandByStation[0],readyBasis.braceDemandByStation[0],readyBasis.braceDemandByStation[2]]}}).status,"not_assessed","duplicate brace demand stations must block calculation");
 assert.equal(api.assessLtbBraceAdequacyReadiness({...readyRecord,braceDesignBasis:{...readyBasis,maxAxialForce_N:100}}).status,"not_assessed","nonzero axial force is outside this beam-only screening scope");
 
+
+// Narrow AISC 360-22 F2 calculator: only verified doubly-symmetric compact I sections,
+// major-axis flexure, traceable Lb/Cb and a named load case are in scope.
+const f2Input={designMethod:"LRFD",section:{shape:"i",symmetry:"doubly",symmetryVerified:true,bendingAxis:"x",area_mm2:10000,E_MPa:200000,Fy_MPa:345,Ix_mm4:5e8,Iy_mm4:5e7,J_mm4:1e5,Cw_mm6:1e12,depth_mm:500,flangeWidth_mm:200,webThickness_mm:10,flangeThickness_mm:16},member:{Lb_mm:5000,Cb:1.15,requiredMoment_Nmm:1e8},evidence:{sectionSource:"آزمون هندسی مقطع",sectionSourceUrl:"https://example.com/section",sectionSourceDate:"2026-12-01",lbSource:"مدرک مهار آزمون",lbSourceUrl:"https://example.com/lb",lbSourceDate:"2026-12-01",cbSource:"Cb آزمون",cbSourceUrl:"https://example.com/cb",cbSourceDate:"2026-12-01",loadCaseId:"LC-TEST-01"}};
+const f2=api.assessAiscF2Ltb(f2Input);
+assert.equal(f2.status,"pass","verified compact I-section should pass a modest test demand");
+assert.ok(f2.strength.designStrength_Nmm>0&&f2.limits.Lp_mm>0&&f2.limits.Lr_mm>f2.limits.Lp_mm);
+assert.equal(api.assessAiscF2Ltb({...f2Input,section:{...f2Input.section,flangeThickness_mm:2}}).status,"not_assessed","noncompact flange must be rejected from F2 compact-only scope");
+assert.equal(api.assessAiscF2Ltb({...f2Input,section:{...f2Input.section,symmetryVerified:false}}).status,"not_assessed","unverified symmetry must block F2 calculation");
+assert.equal(api.assessAiscF2Ltb({...f2Input,member:{...f2Input.member,Lb_mm:0}}).status,"not_assessed","missing unbraced length must block calculation");
+assert.equal(api.assessAiscF2Ltb({...f2Input,member:{...f2Input.member,requiredMoment_Nmm:1e12}}).status,"fail","demand above design strength must fail");
+
 console.log("LTB input register tests passed");
 
 const twoRafterModel={nodes:[{x:0,y:0},{x:3000,y:1000},{x:6000,y:2000}],elements:[
