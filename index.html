@@ -769,6 +769,7 @@ function sectionProfileFrameReadiness(profile,axis){
 }
 function frameSectionPropertiesForAxis(profile,axis){
  if(!profile||!["x","y"].includes(axis))return null;
+ if(frameSectionAxisForRoll(profile.sectionRotationDeg??0)!==axis)return null;
  const required=[profile.area,profile.E,axis==="x"?profile.Ix:profile.Iy,axis==="x"?profile.Wx:profile.Wy,profile.Fy];
  if(required.some(raw=>raw===null||raw===undefined||String(raw).trim()===""||!Number.isFinite(Number(raw))||Number(raw)<=0))return null;
  const I=Number(axis==="x"?profile.Ix:profile.Iy),W=Number(axis==="x"?profile.Wx:profile.Wy);
