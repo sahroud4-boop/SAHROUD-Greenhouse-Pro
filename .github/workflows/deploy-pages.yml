@@ -48,6 +48,7 @@ jobs:
           node --check js/greenhouse-member-takeoff.js
           node --check js/greenhouse-member-specs.js
           node --check tests/greenhouse-member-specs.test.cjs
+          node --check tests/greenhouse-3d-bracing-section-bank.test.cjs
           node --check js/structural-load-register.js
           node --check js/structural-units.js
           node --check js/structural-load-cases.js
@@ -112,6 +113,9 @@ jobs:
 
       - name: Run greenhouse member bank-to-geometry/takeoff synchronization tests
         run: node tests/greenhouse-member-specs.test.cjs
+
+      - name: Run greenhouse 3D bracing section-bank integration tests
+        run: node tests/greenhouse-3d-bracing-section-bank.test.cjs
 
       - name: Run greenhouse member takeoff regression tests
         run: node tests/greenhouse-member-takeoff.test.cjs

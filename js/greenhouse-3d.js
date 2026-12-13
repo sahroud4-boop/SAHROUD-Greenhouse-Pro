@@ -139,8 +139,8 @@
   }
   const selected=Array.isArray(p.bracingBays)?p.bracingBays:[];
   for(const bay of selected){const z0=ys[bay-1],z1=ys[bay];if(!Number.isFinite(z0)||!Number.isFinite(z1))continue;
-   for(const x of [0,width]){addBeam([x,0,z0],[x,H,z1],.065,.075,brace);addBeam([x,H,z0],[x,0,z1],.065,.075,brace)}
-   for(let j=0;j<bays;j++){const x=j*bw,mid=x+bw/2;addBeam([x,H,z0],[mid,H+R,z1],.055,.065,brace);addBeam([mid,H+R,z0],[x+bw,H,z1],.055,.065,brace);addBeam([x,H,z1],[mid,H+R,z0],.055,.065,brace);addBeam([mid,H+R,z1],[x+bw,H,z0],.055,.065,brace)}
+   for(const x of [0,width]){addMemberBeam("braces",[x,0,z0],[x,H,z1],.065,.075,brace,p);addMemberBeam("braces",[x,H,z0],[x,0,z1],.065,.075,brace,p)}
+   for(let j=0;j<bays;j++){const x=j*bw,mid=x+bw/2,right=x+bw;addMemberBeam("braces",[x,H,z0],[mid,H+R,z1],.055,.065,brace,p);addMemberBeam("braces",[mid,H+R,z0],[right,H,z1],.055,.065,brace,p);addMemberBeam("braces",[x,H,z1],[mid,H+R,z0],.055,.065,brace,p);addMemberBeam("braces",[mid,H+R,z1],[right,H,z0],.055,.065,brace,p)}
   }
   addBeam([0,.015,0],[width,.015,0],.025,.025,line);addBeam([width,.015,0],[width,.015,L],.025,.025,line);addBeam([width,.015,L],[0,.015,L],.025,.025,line);addBeam([0,.015,L],[0,.015,0],.025,.025,line);
   root.position.set(-width/2,0,-L/2);const maxDim=Math.max(width,L,H+R,8);grid.scale.setScalar(Math.max(1,maxDim/90));return {width,L,H,R,maxDim};
