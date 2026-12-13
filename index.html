@@ -757,7 +757,7 @@ function frameSectionPropertiesForAxis(profile,axis){
  const I=Number(axis==="x"?profile.Ix:profile.Iy),W=Number(axis==="x"?profile.Wx:profile.Wy);
  const avDate=String(profile.sourceDate||""),parts=avDate.split("-").map(Number),date=parts.length===3?new Date(Date.UTC(parts[0],parts[1]-1,parts[2])):null;
  const avTraceable=Number(profile.Av)>0&&!!String(profile.source||"").trim()&&/^https?:\/\//i.test(String(profile.sourceUrl||""))&&/^\d{4}-\d{2}-\d{2}$/.test(avDate)&&date&&date.getUTCFullYear()===parts[0]&&date.getUTCMonth()===parts[1]-1&&date.getUTCDate()===parts[2];
- return {A:Number(profile.area),E:Number(profile.E),I,W,Av:avTraceable?Number(profile.Av):null,AvSource:avTraceable?profile.source:null,AvSourceUrl:avTraceable?profile.sourceUrl:null,AvSourceDate:avTraceable?profile.sourceDate:null,Fy:Number(profile.Fy),profile:profile.name,bendingAxis:axis};
+ return {A:Number(profile.area),E:Number(profile.E),I,W,Av:avTraceable?Number(profile.Av):null,AvSource:avTraceable?profile.source:null,AvSourceUrl:avTraceable?profile.sourceUrl:null,AvSourceDate:avTraceable?profile.sourceDate:null,Fy:Number(profile.Fy),profile:profile.name,bendingAxis:axis,shape:profile.shape||null,Ix:Number(profile.Ix),Iy:Number(profile.Iy),J:Number(profile.J),Cw:Number(profile.Cw),depth:Number(profile.depth)||null};
 }
 function frameEulerBucklingForAxis(profile,axis,Kx,Ky,length){
  if(!profile||!["x","y"].includes(axis))throw new Error("محور خمشی X یا Y برای غربالگری اویلر باید صریحاً مشخص شود.");
@@ -1197,7 +1197,7 @@ function generateGreenhouseFrame(){
    const pairs=[[eave[j],ridge,"رفتر چپ دهانه "+(j+1),roofLeft,roofWindLeft],[ridge,eave[j+1],"رفتر راست دهانه "+(j+1),roofRight,roofWindRight]];
    for(const [ni,nj,id,verticalPressure,normalWindPressure] of pairs){
     const elIndex=elements.length;
-    elements.push({id,i:ni,j:nj,A:rafSection?.A||A,E:rafSection?.E||E,I:rafSection?.I||I,section:rafSection?{A:rafSection.A,W:rafSection.W,Fy:rafSection.Fy,profile:rafSection.profile,bendingAxis:rafSection.bendingAxis}:null});
+    elements.push({id,i:ni,j:nj,A:rafSection?.A||A,E:rafSection?.E||E,I:rafSection?.I||I,section:rafSection?{A:rafSection.A,W:rafSection.W,Fy:rafSection.Fy,profile:rafSection.profile,bendingAxis:rafSection.bendingAxis,shape:rafSection.shape,Ix:rafSection.Ix,Iy:rafSection.Iy,J:rafSection.J,Cw:rafSection.Cw,depth:rafSection.depth}:null});
     const vertical=distribution({pressureKPa:verticalPressure,tributaryWidthM:tributary,start:nodes[ni],end:nodes[nj],mode:"vertical-horizontal-projection"});
     const wind=distribution({pressureKPa:normalWindPressure,tributaryWidthM:tributary,start:nodes[ni],end:nodes[nj],mode:"normal-inward"});
     if(!vertical||!wind)throw new Error("تبدیل بار سطحی سقف به بار خطی عضو "+id+" ناموفق بود.");
