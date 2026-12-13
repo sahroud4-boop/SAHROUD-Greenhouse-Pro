@@ -170,8 +170,26 @@
   const intermediateBraceCount=braces.filter(b=>numeric(b?.position_mm)>tol&&numeric(b?.position_mm)<numeric(record.memberLength_mm)-tol).length;
   need(intermediateBraceCount===numeric(d.numberOfBracedPoints),"n باید فقط تعداد نقاط مهار میانی داخل دهانه باشد؛ مهارهای تکیه‌گاهی ابتدا و انتها در n شمرده نمی‌شوند");
   const stationKeys=stations.map(x=>numeric(x?.position_mm));
-  need(stationKeys.every(x=>x!==null)&&new Set(stationKeys).size===stationKeys.length,"موقعیت‌های braceDemandByStation باید عددی و یکتا باشند");
-  need(braces.every(b=>stationKeys.some(x=>Math.abs(x-numeric(b.position_mm))<=Math.max(1,1e-6*numeric(record.memberLength_mm)))),"برای هر مهار باید دقیقاً یک ایستگاه تقاضای متناظر وجود داشته باشد");
+  need(stationKeys.every(x=>x!==null)&&stationKeys.every((x,i)=>stationKeys.findIndex(y=>Math.abs(y-x)<=tol)===i),"موقعیت‌های braceDemandByStation باید عددی و با تلرانس هندسی یکتا باشند");
+  need(stations.length===braces.length&&braces.every(b=>stationKeys.filter(x=>Math.abs(x-numeric(b.position_mm))<=tol).length===1),"برای هر مهار باید دقیقاً یک ایستگاه تقاضای متناظر وجود داشته باشد");
+  const sortedBracePositions=braces.map(b=>numeric(b?.position_mm)).sort((a,b)=>a-b);
+  need(sortedBracePositions.every(x=>x!==null&&x>=-tol&&x<=numeric(record.memberLength_mm)+tol),"مختصات تمام مهارها باید در طول عضو و عددی باشند");
+  need(sortedBracePositions.every((x,i)=>i===0||x-sortedBracePositions[i-1]>tol),"موقعیت مهارها با تلرانس هندسی باید یکتا باشند");
+  need(sortedBracePositions.length>=2&&Math.abs(sortedBracePositions[0])<=tol&&Math.abs(sortedBracePositions[sortedBracePositions.length-1]-numeric(record.memberLength_mm))<=tol,"مهارهای ابتدا و انتهای عضو باید در مجموعه نقاط ثبت شده باشند");
+  if(sortedBracePositions.every(Number.isFinite)&&sortedBracePositions.length>=2){
+   braces.forEach(brace=>{
+    const pos=numeric(brace.position_mm),index=sortedBracePositions.findIndex(x=>Math.abs(x-pos)<=tol);
+    const expected=[];
+    if(index>0)expected.push(pos-sortedBracePositions[index-1]);
+    if(index>=0&&index<sortedBracePositions.length-1)expected.push(sortedBracePositions[index+1]-pos);
+    const station=stations.find(x=>Math.abs(numeric(x?.position_mm)-pos)<=tol);
+    const supplied=Array.isArray(station?.adjacentSegments)?station.adjacentSegments.map(x=>numeric(x?.Lbr_mm)).sort((a,b)=>a-b):[];
+    const expectedSorted=expected.slice().sort((a,b)=>a-b);
+    if(supplied.length!==expectedSorted.length||supplied.some((x,i)=>!positive(x)||Math.abs(x-expectedSorted[i])>tol)){
+     missing.push("طول و تعداد قطعات مجاور مهار "+brace.position_mm+" با فاصله واقعی بین ایستگاه‌های مهار سازگار نیست");
+    }
+   });
+  }
   const L=numeric(d.spanLength_mm),n=numeric(d.numberOfBracedPoints),E=numeric(d.E_MPa),Iy=numeric(d.Iyeff_mm4),ho=numeric(d.ho_mm);
   const betaSec=infiniteBeta?Infinity:numeric(d.betaSec_Nmm_per_rad);
   if(!missing.length){
