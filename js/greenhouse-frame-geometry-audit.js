@@ -56,7 +56,32 @@
   for(let i=0;i<Math.min(expected.length,elements.length);i++){const e=elements.find(x=>String(x.id)===expectedIds[i]),m=expected[i];if(!e){errors.push("عضو "+expectedIds[i]+" در قاب دوبعدی وجود ندارد.");continue}const a=nodes[e.i],b=nodes[e.j],actual=a&&b?Math.hypot(Number(b.x)-Number(a.x),Number(b.y)-Number(a.y)):NaN;if(!near(actual,m.length*1000))errors.push("طول عضو "+expectedIds[i]+" با طول مرجع موتور مشترک برابر نیست.")}
   return {ok:errors.length===0,errors,warnings,scope:"shared-layout-geometry-only",checked:{frames:layout.frames,firstFrameColumns:expectedColumns.length,firstFrameRafters:expectedRafters.length,frameElements:elements.length,units:"mm",source:"SAHROUDGreenhouseMemberLayout"}};
  }
- const api={auditGeneratedFrameGeometry,auditGeneratedFrameAgainstSharedLayout};
+ function auditFrameAnalysisAgainstModel(model,output){
+  const errors=[],warnings=[];
+  if(!model||!Array.isArray(model.nodes)||!Array.isArray(model.elements))errors.push("مدل هندسی قاب برای ممیزی تحلیل معتبر نیست.");
+  if(!output||!Array.isArray(output.members)||!Array.isArray(output.displacements)||!output.equilibrium)errors.push("خروجی تحلیل قاب ساختار کامل ندارد.");
+  if(errors.length)return {ok:false,errors,warnings,scope:"solver-model-integrity-only"};
+  if(output.members.length!==model.elements.length)errors.push("تعداد اعضای خروجی حل‌گر با تعداد اعضای مدل برابر نیست.");
+  const tol=1e-7,near=(a,b)=>Number.isFinite(Number(a))&&Number.isFinite(Number(b))&&Math.abs(Number(a)-Number(b))<=tol*Math.max(1,Math.abs(Number(a)),Math.abs(Number(b)));
+  const ids=new Set();
+  for(let i=0;i<model.elements.length;i++){
+   const el=model.elements[i],result=output.members[i],expectedId=String(el.id||("E"+(i+1)));
+   if(!result){errors.push("نتیجه تحلیل عضو شماره "+(i+1)+" موجود نیست.");continue}
+   if(String(result.id)!==expectedId)errors.push("شناسه عضو تحلیل‌شده با مدل برابر نیست: "+expectedId+".");
+   if(ids.has(String(result.id)))errors.push("شناسه تکراری در خروجی تحلیل: "+result.id+".");
+   ids.add(String(result.id));
+   const a=model.nodes[el.i],b=model.nodes[el.j],length=a&&b?Math.hypot(Number(b.x)-Number(a.x),Number(b.y)-Number(a.y)):NaN;
+   if(!Number.isFinite(length)||!(length>0))errors.push("مختصات یا اتصال عضو "+expectedId+" در مدل معتبر نیست.");
+   else if(!near(result.length_mm,length))errors.push("طول عضو "+expectedId+" در خروجی حل‌گر با طول هندسی مدل برابر نیست.");
+   if(!Array.isArray(result.local_end_forces_N_Nmm)||result.local_end_forces_N_Nmm.length!==6||result.local_end_forces_N_Nmm.some(v=>!Number.isFinite(Number(v))))errors.push("بردار نیروهای انتهایی عضو "+expectedId+" ناقص یا غیرمتناهی است.");
+  }
+  if(output.displacements.length!==model.nodes.length*3)errors.push("تعداد درجات آزادی جابه‌جایی خروجی با سه درجه آزادی هر گره برابر نیست.");
+  const eq=output.equilibrium,finiteKeys=["fx","fy","mz"];
+  for(const group of ["applied","support","residual","relative"]){if(!eq[group]||finiteKeys.some(k=>!Number.isFinite(Number(eq[group][k]))))errors.push("داده تعادل "+group+" ناقص یا غیرمتناهی است.")}
+  if(typeof eq.passed!=="boolean")errors.push("وضعیت کنترل تعادل حل‌گر مشخص نشده است.");
+  return {ok:errors.length===0,errors,warnings,scope:"solver-model-integrity-only",checked:{modelNodes:model.nodes.length,modelMembers:model.elements.length,analysisMembers:output.members.length,displacementDofs:output.displacements.length,memberLengthsCompared:true,memberForceVectorsChecked:true,equilibriumDataPresent:!errors.some(x=>x.includes("تعادل"))}};
+ }
+ const api={auditGeneratedFrameGeometry,auditGeneratedFrameAgainstSharedLayout,auditFrameAnalysisAgainstModel};
  if(typeof module!=="undefined"&&module.exports)module.exports=api;
  root.SAHROUDGreenhouseFrameGeometryAudit=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
