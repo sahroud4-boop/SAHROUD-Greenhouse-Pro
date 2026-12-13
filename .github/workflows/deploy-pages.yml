@@ -54,6 +54,7 @@ jobs:
           node --check js/member-restraints.js
           node --check js/ltb-restraint-audit-panel.js
           node --check js/ltb-input-register.js
+          node --check js/ltb-flexural-strength.js
           node --check js/section-plate-geometry.js
           node --check tests/section-profile-audit.test.cjs
 
@@ -62,6 +63,7 @@ jobs:
           node tests/structural-check-register.test.cjs
           node tests/member-restraints.test.cjs
           node tests/ltb-input-register.test.cjs
+          node tests/ltb-flexural-strength.test.cjs
           node tests/section-plate-geometry.test.cjs
           node tests/section-profile-audit.test.cjs
 
