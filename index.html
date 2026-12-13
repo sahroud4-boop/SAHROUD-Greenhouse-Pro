@@ -1206,6 +1206,9 @@ function generateGreenhouseFrame(){
    }
   }
   const model={units:"N, mm, MPa, mm2, mm4",modelType:"greenhouse-generated-2D-frame",generationInputs:greenhouseFrameGenerationInputs(),assumptions:"قاب عرضی دوبعدی داخلی، اتصالات صلب، پای ستون گیردار، مقاطع ثابت؛ بارهای سطحی واردشده صرفاً بارهای سناریویی و نه بارهای طراحی آیین‌نامه‌ای",nodes,elements,restraints,loads:[],elementLoads};
+  const geometryAudit=globalThis.SAHROUDGreenhouseFrameGeometryAudit?.auditGeneratedFrameGeometry(model,{bays:p.bays,bayWidth:p.bayWidth,height:p.height,ridge:p.ridge,columnEmbedment:p.columnEmbedment});
+  if(!geometryAudit)throw new Error("ماژول ممیزی تطابق هندسه و قاب بارگذاری نشده است.");
+  if(!geometryAudit.ok)throw new Error("ممیزی تطابق هندسه و قاب ناموفق است: "+geometryAudit.errors.join(" | "));
   $("frameModel").value=JSON.stringify(model,null,2);frameAnalysisLast=null;$("frameOutput").innerHTML="";
   status("autoFrameStatus","مدل قاب "+p.bays+" دهانه‌ای ساخته شد؛ "+nodes.length+" گره، "+elements.length+" عضو. بارهای سقف چپ/راست و فشار افقی دیوار با فاصله قاب "+fmt(tributary)+" متر به بار خطی محلی تبدیل شدند.");
   status("frameStatus","مدل از هندسه فعلی ساخته شد. اکنون «اجرای تحلیل قاب 2D» را انتخاب کنید.");
@@ -3099,6 +3102,7 @@ window.SAHROUDGetFrameAnalysisSnapshot=function(){
  return {model:frameAnalysisLast.model,analysis:frameAnalysisLast.output};
 };
 <script src="js/greenhouse-3d.js"></script>
+<script src="js/greenhouse-frame-geometry-audit.js"></script>
 <script src="js/structural-units.js"></script>
 <script src="js/frame-load-distribution.js"></script>
 <script src="js/frame-load-cases.js"></script>
