@@ -45,7 +45,9 @@ jobs:
           node --check tests/frame-3d-to-2d-section-orientation.test.cjs
           node --check js/greenhouse-frame-geometry-audit.js
           node --check js/greenhouse-frame-section-assignment.js
+          node --check js/greenhouse-member-layout.js
           node --check js/greenhouse-member-takeoff.js
+          node --check tests/greenhouse-member-takeoff.test.cjs
           node --check js/greenhouse-member-specs.js
           node --check tests/greenhouse-member-specs.test.cjs
           node --check tests/greenhouse-3d-bracing-section-bank.test.cjs
