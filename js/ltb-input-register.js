@@ -218,6 +218,7 @@
   for(const k of ["sectionSourceDate","lbSourceDate","cbSourceDate"])need(validDate(ev[k]),k+" باید تاریخ معتبر YYYY-MM-DD باشد");
   if(missing.length)return {status:"not_assessed",method:"AISC 360-22 Section F2 (screening: doubly symmetric compact I-shape, major-axis flexure)",missing,detail:"ظرفیت LTB محاسبه نشد؛ ورودی‌ها یا مدارک لازم ناقص‌اند."};
   const A=numeric(s.area_mm2),E=numeric(s.E_MPa),Fy=numeric(s.Fy_MPa),Ix=numeric(s.Ix_mm4),Iy=numeric(s.Iy_mm4),J=numeric(s.J_mm4),Cw=numeric(s.Cw_mm6);
+  if(!(Ix>Iy))return {status:"not_assessed",method:"AISC 360-22 Section F2",missing:["محور X انتخابی باید محور قوی مقطع باشد (Ix > Iy)"],detail:"جهت محور قوی با داده‌های مقطع سازگار نیست."};
   const d=numeric(s.depth_mm),bf=numeric(s.flangeWidth_mm),tw=numeric(s.webThickness_mm),tf=numeric(s.flangeThickness_mm);
   if(d<=2*tf||tw>=bf){return {status:"not_assessed",method:"AISC 360-22 Section F2",missing:["ابعاد هندسی مقطع I نامعتبر یا ناسازگارند"],detail:"هندسه مقطع با مدل ساده I دوبل‌متقارن سازگار نیست."};}
   const hw=d-2*tf,lambdaF=bf/(2*tf),lambdaW=hw/tw,root=Math.sqrt(E/Fy),lambdaFp=0.38*root,lambdaWp=3.76*root;
