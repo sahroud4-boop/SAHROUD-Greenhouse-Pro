@@ -42,6 +42,7 @@ jobs:
           node --check /tmp/sahroud-inline.js
           node --check js/greenhouse-3d.js
           node --check js/greenhouse-frame-geometry-audit.js
+          node --check js/greenhouse-member-takeoff.js
           node --check js/structural-load-register.js
           node --check js/structural-units.js
           node --check js/structural-load-cases.js
@@ -79,6 +80,9 @@ jobs:
 
       - name: Run greenhouse frame geometry audit regression tests
         run: node tests/greenhouse-frame-geometry-audit.test.cjs
+
+      - name: Run greenhouse member takeoff regression tests
+        run: node tests/greenhouse-member-takeoff.test.cjs
 
       - name: Run frame surface-load distribution regression tests
         run: node tests/frame-load-distribution.test.cjs
