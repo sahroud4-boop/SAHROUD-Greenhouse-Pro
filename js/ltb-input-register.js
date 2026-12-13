@@ -150,7 +150,8 @@
   need(d.bracingRole==="member_stability_only","مهار باید صرفاً برای پایداری عضو باشد، نه سیستم باربر جانبی کلی");
   need(String(d.loadCaseId||"").trim()!=="","شناسه ترکیب بار طراحی ثبت نشده است");
   for(const [key,label] of [["spanLength_mm","طول عضو L (mm)"],["numberOfBracedPoints","تعداد نقاط مهار n"],["E_MPa","مدول الاستیسیته E (MPa)"],["Iyeff_mm4","ممان اینرسی مؤثر Iyeff (mm⁴)"],["ho_mm","فاصله مرکز تا مرکز بال‌ها ho (mm)"]])need(positive(d[key]),label+" معتبر و مثبت نیست");
-  need(Number.isInteger(numeric(d.numberOfBracedPoints))&&numeric(d.numberOfBracedPoints)>=1,"تعداد نقاط مهار باید عدد صحیح مثبت باشد");
+  need(Number.isInteger(numeric(d.numberOfBracedPoints))&&numeric(d.numberOfBracedPoints)>=1,"تعداد نقاط مهار میانی n باید عدد صحیح مثبت باشد");
+  need(positive(record.cb?.value),"ضریب Cb معتبر برای تعیین حداقل مقاومت مهار ثبت نشده است");
   need(positive(record.memberLength_mm)&&Math.abs(numeric(d.spanLength_mm)-numeric(record.memberLength_mm))<=Math.max(1,1e-6*numeric(record.memberLength_mm)),"طول عضو در مبنای طراحی با طول رکورد عضو برابر نیست");
   need(finite(d.maxAxialForce_N)&&Math.abs(numeric(d.maxAxialForce_N))<=1e-9,"صفر بودن نیروی محوری عضو مستند نشده یا عضو خارج از دامنه این کنترل است");
   const infiniteBeta=d.betaSecIsInfinite===true;
@@ -162,7 +163,10 @@
   const braces=Array.isArray(record.restraintEvidence)?record.restraintEvidence:[];
   const stations=Array.isArray(d.braceDemandByStation)?d.braceDemandByStation:[];
   need(braces.length>0&&braces.every(b=>b?.restraintMode==="twist"&&String(b?.connectionDetail||"").trim()&&positive(b?.torsionalStiffness_Nmm_per_rad)&&positive(b?.torsionalCapacity_Nmm)),"هر نقطه باید مهار پیچشی با دیتیل اتصال، سختی پیچشی و ظرفیت خمشی مستند داشته باشد");
-  need(stations.length===braces.length&&stations.length===numeric(d.numberOfBracedPoints),"برای تک‌تک مهارها باید تقاضای مجاور ثبت شود و تعداد آن با n و تعداد مهارهای واقعی برابر باشد");
+  need(stations.length===braces.length,"برای تک‌تک نقاط مهار، تقاضای مجاور باید ثبت شود");
+  const tol=positive(record.memberLength_mm)?Math.max(1,1e-6*numeric(record.memberLength_mm)):1;
+  const intermediateBraceCount=braces.filter(b=>numeric(b?.position_mm)>tol&&numeric(b?.position_mm)<numeric(record.memberLength_mm)-tol).length;
+  need(intermediateBraceCount===numeric(d.numberOfBracedPoints),"n باید فقط تعداد نقاط مهار میانی داخل دهانه باشد؛ مهارهای تکیه‌گاهی ابتدا و انتها در n شمرده نمی‌شوند");
   const stationKeys=stations.map(x=>numeric(x?.position_mm));
   need(stationKeys.every(x=>x!==null)&&new Set(stationKeys).size===stationKeys.length,"موقعیت‌های braceDemandByStation باید عددی و یکتا باشند");
   need(braces.every(b=>stationKeys.some(x=>Math.abs(x-numeric(b.position_mm))<=Math.max(1,1e-6*numeric(record.memberLength_mm)))),"برای هر مهار باید دقیقاً یک ایستگاه تقاضای متناظر وجود داشته باشد");
