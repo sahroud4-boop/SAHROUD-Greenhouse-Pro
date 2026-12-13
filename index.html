@@ -147,6 +147,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
    <div class="g2"><div><label>طول گلخانه (m)</label><input id="length" type="number" min="1" value="20"></div><div><label>فاصله قاب‌ها (m)</label><input id="spacing" type="number" min=".1" step=".1" value="5"></div></div>
    <div class="g2"><div><label>ارتفاع ستون (m)</label><input id="height" type="number" min="1" step=".1" value="5"></div><div><label>شیب هدف سقف (درجه؛ با ارتفاع تاج کنترل می‌شود)</label><input id="slope" type="number" min="1" max="60" value="21.80"></div></div>
    <label>افزایش ارتفاع تاج نسبت به ستون (m)</label><input id="ridge" type="number" min="0" step=".1" value="2.4">
+   <div class="g2"><div><label>تقسیم‌بندی خرپای عرضی پیشنهادی</label><select id="transverseTrussPanels"><option value="4" selected>۴ پنل — پرات</option><option value="6">۶ پنل — پرات</option><option value="8">۸ پنل — پرات</option></select><p class="muted">تغییر تعداد پنل‌ها فقط هندسه شماتیک را تغییر می‌دهد؛ تا تخصیص مقاطع و اتصالات، وارد تحلیل و متره نمی‌شود.</p></div></div>
    <h3 style="margin-top:20px">مقاطع و قیمت</h3>
    <label>جرم واحد طول عمومی (kg/m) – مقدار جایگزین</label><input id="mass" type="number" min="0" step=".01" placeholder="در صورت خالی بودن مقاطع اختصاصی">
    <details style="margin:12px 0"><summary style="cursor:pointer;color:var(--green);font-weight:bold">مقاطع اختصاصی اعضا و جرم واحد طول</summary><p class="muted">نام مقطع و جرم واحد طول را دقیقاً از دیتاشیت سازنده وارد کنید. مقدار عمومی بالا فقط جای خالی جرم اختصاصی را پر می‌کند.</p><div class="g2"><div><label>مقطع ستون‌ها</label><input id="profile_columns" list="sectionProfileNames" placeholder="نام/کد مقطع"></div><div><label>جرم ستون (kg/m)</label><input id="mass_columns" type="number" min="0" step=".01"></div><div><label>مقطع رفترها</label><input id="profile_rafters" list="sectionProfileNames" placeholder="نام/کد مقطع"></div><div><label>جرم رفتر (kg/m)</label><input id="mass_rafters" type="number" min="0" step=".01"></div><div><label>مقطع تیرهای لبه</label><input id="profile_eaves" list="sectionProfileNames" placeholder="نام/کد مقطع"></div><div><label>جرم تیر لبه (kg/m)</label><input id="mass_eaves" type="number" min="0" step=".01"></div><div><label>مقطع تیرهای تاج</label><input id="profile_ridges" list="sectionProfileNames" placeholder="نام/کد مقطع"></div><div><label>جرم تیر تاج (kg/m)</label><input id="mass_ridges" type="number" min="0" step=".01"></div><div><label>مقطع لاپه‌ها</label><input id="profile_purlins" list="sectionProfileNames" placeholder="نام/کد مقطع"></div><div><label>جرم لاپه (kg/m)</label><input id="mass_purlins" type="number" min="0" step=".01"></div></div></details>
@@ -656,6 +657,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="js/greenhouse-member-layout.js"></script>
+<script src="js/greenhouse-transverse-truss.js"></script>
 <script src="js/greenhouse-truss-schematic.js"></script>
 <script>
 "use strict";
@@ -1827,7 +1829,7 @@ function resolveColumnEmbedment(footingDepth,explicitEmbedment){
  return embed;
 }
 function openingScheduleFromInputs(){return greenhouseOpeningSchedule(...["openingDoorCount","openingDoorWidth","openingDoorHeight","openingSideCount","openingSideLength","openingSideHeight","openingRoofCount","openingRoofLength","openingRoofWidth"].map(id=>$(id)?.value?.trim()??""))}
-function geometryParams(){const footingDepth=num("fndFootingDepth")||0,openingSchedule=openingScheduleFromInputs()||{doors:0,sideVents:0,roofVents:0,total:0};return {memberSpecs:memberSpecs(),project:$("project").value,bays:Math.max(1,Math.floor(num("bays")||1)),bayWidth:num("bayWidth")||0,length:num("length")||0,spacing:Math.max(.1,num("spacing")||.1),height:num("height")||0,slope:num("slope")||0,ridge:num("ridge")||0,footingDepth,columnEmbedment:resolveColumnEmbedment(footingDepth,$("fndColumnEmbedment")?.value),footingLength:num("fndFootingLength")||0,footingWidth:num("fndFootingWidth")||0,footingCount:num("fndFootingCount")||0,bracingMass:num("bracingMass")||0,mass:num("mass")||0,steelPrice:num("steelPrice")||0,coverPrice:num("coverPrice")||0,coverType:$("coverType").value,steelWaste:num("steelWaste")||0,coverWaste:num("coverWaste")||0,gutterPrice:num("gutterPrice")||0,fastenersRate:num("fastenersRate")||0,fastenerPrice:num("fastenerPrice")||0,coverOpeningDoor:(num("coverOpeningDoor")||0)+openingSchedule.doors,coverOpeningVent:(num("coverOpeningVent")||0)+openingSchedule.sideVents+openingSchedule.roofVents,coverOpeningOther:num("coverOpeningOther")||0,openingSchedule}}
+function geometryParams(){const footingDepth=num("fndFootingDepth")||0,openingSchedule=openingScheduleFromInputs()||{doors:0,sideVents:0,roofVents:0,total:0};return {memberSpecs:memberSpecs(),project:$("project").value,bays:Math.max(1,Math.floor(num("bays")||1)),bayWidth:num("bayWidth")||0,length:num("length")||0,spacing:Math.max(.1,num("spacing")||.1),height:num("height")||0,slope:num("slope")||0,ridge:num("ridge")||0,transverseTrussPanels:Number(num("transverseTrussPanels")||4),footingDepth,columnEmbedment:resolveColumnEmbedment(footingDepth,$("fndColumnEmbedment")?.value),footingLength:num("fndFootingLength")||0,footingWidth:num("fndFootingWidth")||0,footingCount:num("fndFootingCount")||0,bracingMass:num("bracingMass")||0,mass:num("mass")||0,steelPrice:num("steelPrice")||0,coverPrice:num("coverPrice")||0,coverType:$("coverType").value,steelWaste:num("steelWaste")||0,coverWaste:num("coverWaste")||0,gutterPrice:num("gutterPrice")||0,fastenersRate:num("fastenersRate")||0,fastenerPrice:num("fastenerPrice")||0,coverOpeningDoor:(num("coverOpeningDoor")||0)+openingSchedule.doors,coverOpeningVent:(num("coverOpeningVent")||0)+openingSchedule.sideVents+openingSchedule.roofVents,coverOpeningOther:num("coverOpeningOther")||0,openingSchedule}}
 function memberSpecs(){const builder=globalThis.SAHROUDGreenhouseMemberSpecs?.buildMemberSpecs;if(typeof builder!=="function")throw new Error("ماژول همگام‌سازی بانک مقاطع اعضا بارگذاری نشده است.");const input={};for(const k of ["columns","rafters","eaves","ridges","purlins","braces"]){const name=$("profile_"+k)?.value?.trim()||"",field=$(k==="braces"?"bracingMass":"mass_"+k),entered=field&&field.value.trim()!==""?field.value:null;input[k]={profileName:name,profile:name?findSectionProfile(name):null,enteredMass:entered}}return builder(input)}
 function greenhouseAirVolume(bays,bayWidth,length,height,ridge){
  const v=[bays,bayWidth,length,height,ridge].map(Number);
@@ -2383,6 +2385,13 @@ function drawModel(p){
  const stride=Math.max(1,Math.ceil(frameYs.length/100));
  const shownYs=frameYs.filter((_,i)=>i%stride===0||i===frameYs.length-1);
  for(const y of shownYs){
+  if(globalThis.SAHROUDGreenhouseTransverseTruss?.buildTransversePrattTruss){
+   for(let j=0;j<bays;j++){
+    const truss=globalThis.SAHROUDGreenhouseTransverseTruss.buildTransversePrattTruss({width:bw,eaveHeight:H,rise:R,panels:p.transverseTrussPanels||4}),x0=j*bw;
+    for(const m of truss.members.bottomChord)add([x0+m.start[0],y,m.start[1]],[x0+m.end[0],y,m.end[1]],"#4776a8",1.5);
+    for(const m of [...truss.members.verticals,...truss.members.diagonals])add([x0+m.start[0],y,m.start[1]],[x0+m.end[0],y,m.end[1]],"#8b67a9",1.45);
+   }
+  }
   for(let j=0;j<bays;j++){
    const x=j*bw;
    add([x,y,-Math.max(0,p.columnEmbedment||0)],[x,y,H],"#087f5b",2.1);
