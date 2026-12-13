@@ -63,8 +63,18 @@ assert.equal(readiness.status,"not_assessed","positive brace stiffness and stren
 assert.ok(readiness.missing.some(x=>x.includes("ترکیب بار")));
 const readyBasis={method:"AISC360-22-APP6-3-2-POINT-TORSIONAL",designMethod:"LRFD",memberScope:"flexure_only_zero_axial",sectionSymmetry:"doubly",bracingRole:"member_stability_only",loadCaseId:"LC-ULS-01",spanLength_mm:record.memberLength_mm,numberOfBracedPoints:1,E_MPa:200000,Iyeff_mm4:2.5e6,ho_mm:150,Mr_Nmm:12e6,maxMrOverCb_Nmm:10e6,maxAxialForce_N:0,betaSecIsInfinite:true,betaSecEvidence:"دیتیل قاب تمام‌عمق بین دو بال",source:"ورودی نمونه",sourceUrl:"https://example.com/brace-design",sourceDate:"2026-12-01"};
 const readyRecord={...record,braceDesignBasis:readyBasis};
-assert.equal(api.assessLtbBraceAdequacyReadiness(readyRecord).status,"ready_for_calculation","complete documented scope inputs may only unlock calculation readiness");
-assert.match(api.assessLtbBraceAdequacyReadiness(readyRecord).detail,/هنوز هیچ تقاضای مهار/);
+readyBasis.braceDemandByStation=[{position_mm:0,adjacentSegments:[{Lbr_mm:500,MrOverCb_Nmm:100000}]},{position_mm:500,adjacentSegments:[{Lbr_mm:500,MrOverCb_Nmm:100000}]},{position_mm:1000,adjacentSegments:[{Lbr_mm:500,MrOverCb_Nmm:100000}]}];
+readyBasis.numberOfBracedPoints=3;readyBasis.spanLength_mm=record.memberLength_mm;
+const strongBraces=record.restraintEvidence.map(x=>({...x,torsionalCapacity_Nmm:1e12,torsionalStiffness_Nmm_per_rad:1e12}));
+const calculationRecord={...record,restraintEvidence:strongBraces,braceDesignBasis:readyBasis};
+const calculated=api.assessLtbBraceAdequacyReadiness(calculationRecord);
+assert.equal(calculated.status,"pass","documented strong point braces pass both calculated stiffness and strength checks");
+assert.equal(calculated.results.length,3,"each point brace receives its own adjacent-segment demand check");
+assert.ok(calculated.results.every(x=>x.requiredStrength_Nmm>0&&x.requiredStiffness_Nmm_per_rad>0));
+const weakBraceRecord={...calculationRecord,restraintEvidence:strongBraces.map(x=>({...x,torsionalCapacity_Nmm:1,torsionalStiffness_Nmm_per_rad:1}))};
+assert.equal(api.assessLtbBraceAdequacyReadiness(weakBraceRecord).status,"fail","weak brace stiffness and strength must fail");
+assert.equal(api.assessLtbBraceAdequacyReadiness({...calculationRecord,braceDesignBasis:{...readyBasis,betaSec_Nmm_per_rad:1}}).status,"not_assessed","betaSec below betaT cannot be accepted");
+assert.equal(api.assessLtbBraceAdequacyReadiness({...calculationRecord,braceDesignBasis:{...readyBasis,numberOfBracedPoints:2}}).status,"not_assessed","brace count mismatch must block calculation");
 assert.equal(api.assessLtbBraceAdequacyReadiness({...readyRecord,braceDesignBasis:{...readyBasis,maxAxialForce_N:100}}).status,"not_assessed","nonzero axial force is outside this beam-only screening scope");
 
 console.log("LTB input register tests passed");
