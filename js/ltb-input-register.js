@@ -208,6 +208,8 @@
   need(s.bendingAxis==="x","فقط خمش حول محور قوی X در این نسخه پشتیبانی می‌شود");
   for(const [k,label] of [["area_mm2","مساحت A"],["E_MPa","مدول E"],["Fy_MPa","تنش تسلیم Fy"],["Ix_mm4","ممان اینرسی Ix"],["Iy_mm4","ممان اینرسی Iy"],["J_mm4","ثابت پیچشی J"],["Cw_mm6","ثابت تابیدگی Cw"],["depth_mm","عمق d"],["flangeWidth_mm","عرض بال bf"],["webThickness_mm","ضخامت جان tw"],["flangeThickness_mm","ضخامت بال tf"]])need(positive(s[k]),label+" باید مثبت و مستند باشد");
   need(positive(m.Lb_mm),"طول مهارنشده Lb باید مثبت و مستند باشد");
+  need(positive(m.memberLength_mm),"طول هندسی عضو باید برای کنترل Lb ثبت شود");
+  need(positive(m.Lb_mm)&&positive(m.memberLength_mm)&&numeric(m.Lb_mm)<=numeric(m.memberLength_mm)+Math.max(1,1e-6*numeric(m.memberLength_mm)),"طول مهارنشده Lb نباید از طول هندسی عضو بیشتر باشد");
   need(positive(m.Cb),"ضریب Cb باید مثبت و مستند باشد");
   need(positive(m.requiredMoment_Nmm),"لنگر موردنیاز در ترکیب بار طراحی باید مثبت باشد");
   need(["LRFD","ASD"].includes(input.designMethod),"روش طراحی باید LRFD یا ASD باشد");
@@ -263,9 +265,12 @@
    if(!Number.isFinite(length)||length<=0)issues.push("طول هندسی عضو قابل استخراج نیست");
    else if(record&&numeric(record.memberLength_mm)!==null&&Math.abs(numeric(record.memberLength_mm)-length)>Math.max(1,1e-6*length))issues.push("طول ثبت‌شده با طول هندسی مدل یکسان نیست");
    const braceAdequacy=record?assessLtbBraceAdequacyReadiness(record):{status:"not_assessed",method:"AISC 360-22 Appendix 6.3.2 — point torsional bracing",missing:["رکورد LTB ثبت نشده است"],detail:"کفایت مهار ارزیابی نشده است"};
-   const momentValues=Array.isArray(record?.momentDiagram)?record.momentDiagram.map(x=>Math.abs(numeric(x?.M_Nmm))).filter(Number.isFinite):[];
-   const demandMoment=momentValues.length?Math.max(...momentValues):null;
-   const f2Design=record?.f2Design?assessAiscF2Ltb({...record.f2Design,member:{...(record.f2Design.member||{}),Cb:record.cb?.value,requiredMoment_Nmm:demandMoment}}):{status:"not_assessed",method:"AISC 360-22 Section F2",missing:["ورودی f2Design برای این عضو ثبت نشده است"],detail:"مقاومت LTB عضو محاسبه نشده است."};
+   const diagram=Array.isArray(record?.momentDiagram)?record.momentDiagram:[];
+   const memberLength=numeric(length),stationValues=diagram.map(x=>numeric(x?.x_mm)),momentValues=diagram.map(x=>numeric(x?.M_Nmm));
+   const tol=Number.isFinite(memberLength)?Math.max(1,1e-6*memberLength):1;
+   const momentDiagramReady=diagram.length>=2&&stationValues.every(x=>x!==null)&&momentValues.every(x=>x!==null)&&stationValues[0]!==null&&Math.abs(stationValues[0])<=tol&&Math.abs(stationValues[stationValues.length-1]-memberLength)<=tol&&stationValues.every((x,i)=>x>=0&&x<=memberLength&&(i===0||x>stationValues[i-1]));
+   const demandMoment=momentDiagramReady?Math.max(...momentValues.map(x=>Math.abs(x))):null;
+   const f2Design=record?.f2Design&&momentDiagramReady&&Number.isFinite(memberLength)&&numeric(record.memberLength_mm)!==null&&Math.abs(numeric(record.memberLength_mm)-memberLength)<=tol?assessAiscF2Ltb({...record.f2Design,member:{...(record.f2Design.member||{}),memberLength_mm:memberLength,Cb:record.cb?.value,requiredMoment_Nmm:demandMoment}}):{status:"not_assessed",method:"AISC 360-22 Section F2",missing:[!record?.f2Design?"ورودی f2Design برای این عضو ثبت نشده است":"نمودار لنگر کامل و معتبر یا تطابق طول عضو برای تعیین تقاضای F2 موجود نیست"],detail:"مقاومت LTB عضو محاسبه نشده است."};
    return {memberId:id,length_mm:length,status:issues.length?"missing":"review",issues,braceAdequacy,f2Design};
   });
   const missing=findings.filter(x=>x.status==="missing");
