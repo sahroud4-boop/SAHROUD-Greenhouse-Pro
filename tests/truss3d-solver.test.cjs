@@ -15,10 +15,13 @@ assert.equal(out.equilibrium.passed,true,"support reactions must balance global 
 assert.ok(Math.abs(out.reactions.find(x=>x.node===0&&x.dof==="Fx_N").value+1000)<1e-8);
 const tetraNodes=[{x:0,y:0,z:0},{x:1000,y:0,z:0},{x:0,y:1000,z:0},{x:0,y:0,z:1000}],elements=[];
 for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)elements.push({i,j,A,E});
-const tetra={nodes:tetraNodes,elements,restraints:[{node:0,dofs:[true,true,true]},{node:1,dofs:[false,true,true]},{node:2,dofs:[false,false,true]}],loads:[{node:3,fz:-1000}]};
+const tetra={nodes:tetraNodes,elements,restraints:[{node:0,dofs:[true,true,true]},{node:1,dofs:[false,true,true]},{node:2,dofs:[false,false,true]}],loads:[{node:3,fx:1000,fz:-1000}]};
 const spatial=solve(tetra);
 assert.equal(spatial.members.length,6);assert.equal(spatial.equilibrium.passed,true);
 assert.ok(spatial.displacements.every(n=>[n.ux_mm,n.uy_mm,n.uz_mm].every(Number.isFinite)));
+assert.ok(Math.abs(spatial.equilibrium.applied.my-1000000)<1e-8,"off-origin nodal force must create a nonzero global moment");
+assert.ok(Math.abs(spatial.equilibrium.support.my+1000000)<1e-6,"support reactions must balance the applied global moment");
+assert.ok(Math.abs(spatial.equilibrium.residual.my)<1e-6,"global moment residual must be explicitly checked");
 assert.throws(()=>solve({...bar,nodes:[{x:null,y:0,z:0},bar.nodes[1]]}),/مختصات/,"null coordinates must not silently become zero");
 assert.throws(()=>solve({...bar,nodes:[{x:"   ",y:0,z:0},bar.nodes[1]]}),/مختصات/,"blank coordinates must be rejected");
 assert.throws(()=>solve({...bar,nodes:[{x:true,y:0,z:0},bar.nodes[1]]}),/مختصات/,"boolean coordinates must be rejected");
