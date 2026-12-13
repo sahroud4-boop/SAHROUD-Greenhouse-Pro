@@ -73,7 +73,7 @@ assert.equal(calculated.results.length,3,"each point brace receives its own adja
 assert.ok(calculated.results.every(x=>x.requiredStrength_Nmm>0&&x.requiredStiffness_Nmm_per_rad>0));
 const weakBraceRecord={...calculationRecord,restraintEvidence:strongBraces.map(x=>({...x,torsionalCapacity_Nmm:1,torsionalStiffness_Nmm_per_rad:1}))};
 assert.equal(api.assessLtbBraceAdequacyReadiness(weakBraceRecord).status,"fail","weak brace stiffness and strength must fail");
-assert.equal(api.assessLtbBraceAdequacyReadiness({...calculationRecord,braceDesignBasis:{...readyBasis,betaSec_Nmm_per_rad:1}}).status,"not_assessed","betaSec below betaT cannot be accepted");
+assert.equal(api.assessLtbBraceAdequacyReadiness({...calculationRecord,braceDesignBasis:{...readyBasis,betaSecIsInfinite:false,betaSec_Nmm_per_rad:1}}).status,"not_assessed","betaSec below betaT cannot be accepted");
 assert.equal(api.assessLtbBraceAdequacyReadiness({...calculationRecord,braceDesignBasis:{...readyBasis,numberOfBracedPoints:2}}).status,"not_assessed","brace count mismatch must block calculation");
 assert.equal(api.assessLtbBraceAdequacyReadiness({...calculationRecord,sectionShape:"rhs"}).status,"not_assessed","non-I sections are outside AISC 6.3.2 beam torsional bracing scope");
 assert.equal(api.assessLtbBraceAdequacyReadiness({...calculationRecord,braceDesignBasis:{...readyBasis,braceDemandByStation:[readyBasis.braceDemandByStation[0],readyBasis.braceDemandByStation[0],readyBasis.braceDemandByStation[2]]}}).status,"not_assessed","duplicate brace demand stations must block calculation");
