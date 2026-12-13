@@ -63,7 +63,7 @@ assert.equal(readiness.status,"not_assessed","positive brace stiffness and stren
 assert.ok(readiness.missing.some(x=>x.includes("ترکیب بار")));
 const readyBasis={method:"AISC360-22-APP6-3-2-POINT-TORSIONAL",designMethod:"LRFD",memberScope:"flexure_only_zero_axial",sectionSymmetry:"doubly",bracingRole:"member_stability_only",loadCaseId:"LC-ULS-01",spanLength_mm:record.memberLength_mm,numberOfBracedPoints:1,E_MPa:200000,Iyeff_mm4:2.5e6,ho_mm:150,Mr_Nmm:12e6,maxMrOverCb_Nmm:10e6,maxAxialForce_N:0,betaSecIsInfinite:true,betaSecEvidence:"دیتیل قاب تمام‌عمق بین دو بال",source:"ورودی نمونه",sourceUrl:"https://example.com/brace-design",sourceDate:"2026-12-01"};
 const readyRecord={...record,braceDesignBasis:readyBasis};
-readyBasis.braceDemandByStation=[{position_mm:0,adjacentSegments:[{Lbr_mm:500,MrOverCb_Nmm:100000}]},{position_mm:500,adjacentSegments:[{Lbr_mm:500,MrOverCb_Nmm:100000}]},{position_mm:1000,adjacentSegments:[{Lbr_mm:500,MrOverCb_Nmm:100000}]}];
+readyBasis.braceDemandByStation=record.restraintEvidence.map(x=>({position_mm:x.position_mm,adjacentSegments:[{Lbr_mm:record.memberLength_mm/2,MrOverCb_Nmm:100000}]}));
 readyBasis.numberOfBracedPoints=3;readyBasis.spanLength_mm=record.memberLength_mm;
 const strongBraces=record.restraintEvidence.map(x=>({...x,torsionalCapacity_Nmm:1e12,torsionalStiffness_Nmm_per_rad:1e12}));
 const calculationRecord={...record,restraintEvidence:strongBraces,braceDesignBasis:readyBasis};
