@@ -769,3 +769,26 @@ assert.equal(ltbDraft.records[0].cb.value, null, "Cb must remain unset rather th
 assert.deepEqual(Array.from(ltbDraft.records[0].restraintEvidence), [], "restraint evidence must remain unset");
 console.log("PASS: real frame solver to LTB moment-diagram draft integration");
 
+
+// The solver's local moment diagram must follow the same local x-axis and
+// end-force sign convention at both ends, including the consistent member load.
+const ltbMemberOutput=ltbAnalysis.members.find(m=>m.id==="رفتر آزمون");
+const ltbLocalForces=ltbMemberOutput.local_end_forces_N_Nmm;
+const ltbLocalLoad=ltbMemberOutput.uniform_load_local_N_per_mm;
+near(ltbMemberOutput.force_diagram_local[0].M_Nmm,-ltbLocalForces[2],1e-7,
+  "local moment diagram at x=0 equals negative i-end resisting moment");
+near(ltbMemberOutput.force_diagram_local.at(-1).M_Nmm,ltbLocalForces[5],1e-7,
+  "local moment diagram at x=L equals j-end resisting moment");
+for(const station of ltbMemberOutput.force_diagram_local){
+  near(station.M_Nmm,-ltbLocalForces[2]+ltbLocalForces[1]*station.x_mm+
+    ltbLocalLoad.qy*station.x_mm*station.x_mm/2,1e-7,
+    "local moment diagram follows the solver's shear/load integration convention");
+}
+const reversedLtbModel={...ltbModel,nodes:[{x:3000,y:0},{x:0,y:0}],elements:[{...ltbModel.elements[0],i:0,j:1}]};
+const reversedLtbAnalysis=context.api.analyzeFrame2D(reversedLtbModel);
+const reversedLtbMember=reversedLtbAnalysis.members[0];
+near(reversedLtbMember.force_diagram_local[0].M_Nmm,-reversedLtbMember.local_end_forces_N_Nmm[2],1e-7,
+  "reversed global member orientation preserves local i-end moment convention");
+near(reversedLtbMember.force_diagram_local.at(-1).M_Nmm,reversedLtbMember.local_end_forces_N_Nmm[5],1e-7,
+  "reversed global member orientation preserves local j-end moment convention");
+console.log("PASS: local-axis moment diagram sign, endpoint continuity and reversed member orientation");
