@@ -788,7 +788,7 @@ const ltbModel = {
   units: "N, mm, MPa, mm2, mm4",
   nodes: [{ x: 0, y: 0 }, { x: 3000, y: 0 }],
   elements: [{ id: "رفتر آزمون", i: 0, j: 1, A: 2000, E: 200000, I: 8e7,
-    section: { profile: "I-test" } }],
+    section: { profile: "I-test", shape: "i", bendingAxis: "y", Ix: 8e7, Iy: 6e6, J: 2e5, Cw: 3e10 } }],
   restraints: [
     { node: 0, dofs: [true, true, true] }
   ],
@@ -803,6 +803,8 @@ assert.equal(ltbDraft.ok, true, "real frame solver output must produce a valid f
 assert.equal(ltbDraft.records.length, 1, "one rafter should produce one draft record");
 assert.equal(ltbDraft.records[0].memberId, "رفتر آزمون");
 assert.equal(ltbDraft.records[0].memberLength_mm, 3000);
+assert.equal(ltbDraft.records[0].bendingAxis, "y", "LTB draft inherits explicit section bending axis");
+assert.equal(ltbDraft.records[0].sectionShape, "i", "LTB draft inherits explicit section shape");
 assert.equal(ltbDraft.records[0].momentDiagram[0].x_mm, 0);
 assert.equal(ltbDraft.records[0].momentDiagram.at(-1).x_mm, 3000);
 assert.ok(ltbDraft.records[0].momentDiagram.every(p => Number.isFinite(p.M_Nmm)));
