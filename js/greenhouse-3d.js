@@ -2,7 +2,24 @@
    Uses Three.js when available and retains the original Canvas renderer as fallback. */
 (function(){
  "use strict";
- const originalDrawModel=window.drawModel;
+ const host=typeof window!=="undefined"?window:globalThis;
+ function sectionFrameBasis(start,end,rotationDeg=0){
+  if(!Array.isArray(start)||!Array.isArray(end)||start.length!==3||end.length!==3||![...start,...end,rotationDeg].every(Number.isFinite))return null;
+  const d=end.map((v,i)=>v-start[i]),length=Math.hypot(...d);if(!(length>1e-9))return null;
+  const tangent=d.map(v=>v/length),worldZ=[0,0,1],worldX=[1,0,0];
+  const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>{const n=Math.hypot(...a);return n>1e-9?a.map(v=>v/n):null};
+  let width=unit(worldZ.map((v,i)=>v-dot(worldZ,tangent)*tangent[i]));
+  if(!width)width=unit(worldX.map((v,i)=>v-dot(worldX,tangent)*tangent[i]));
+  if(!width)return null;
+  let depth=unit(cross(tangent,width));if(!depth)return null;
+  const angle=rotationDeg*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
+  const rotatedWidth=width.map((v,i)=>v*c+depth[i]*s),rotatedDepth=depth.map((v,i)=>depth[i]*c-width[i]*s);
+  return {width:rotatedWidth,depth:rotatedDepth,tangent};
+ }
+ const orientationApi={sectionFrameBasis};
+ host.SAHROUDSectionOrientation=orientationApi;
+ if(typeof module!=="undefined"&&module.exports)module.exports=orientationApi;
+ const originalDrawModel=host.drawModel;
  if(typeof originalDrawModel!=="function")return;
  let THREE=null,renderer=null,scene=null,camera=null,root=null,grid=null,loaded=false,failed=false,lastModel=null,lastKey="";
  const canvas=document.getElementById("model");
@@ -95,7 +112,10 @@
   const geometry=new THREE.ExtrudeGeometry(shape,{depth:len,bevelEnabled:false,curveSegments:24,steps:1});
   geometry.translate(0,0,-len/2);geometry.computeVertexNormals();
   const mesh=new THREE.Mesh(geometry,material);mesh.position.copy(A).add(B).multiplyScalar(.5);
-  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),delta.normalize());mesh.castShadow=true;mesh.receiveShadow=true;root.add(mesh);
+  const frame=sectionFrameBasis(a,b,Number(spec.sectionRotationDeg)||0);
+  if(!frame){geometry.dispose();addBeam(a,b,fallbackW,fallbackD,material);return}
+  const basis=new THREE.Matrix4().makeBasis(new THREE.Vector3(...frame.width),new THREE.Vector3(...frame.depth),new THREE.Vector3(...frame.tangent));
+  mesh.quaternion.setFromRotationMatrix(basis);mesh.castShadow=true;mesh.receiveShadow=true;root.add(mesh);
  }
  function addMemberBeam(role,a,b,w,d,material,p){addSectionBeam(a,b,p.memberSpecs&&p.memberSpecs[role]&&p.memberSpecs[role].section,material,w,d)}
  function addBox(x,y,z,sx,sy,sz,material){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;root.add(m)}
@@ -131,7 +151,7 @@
   const target=new THREE.Vector3(0,(info.H+info.R)*.48,0),yaw=(typeof modelCamera!=='undefined'?modelCamera.yaw:.72),pitch=Math.max(-.12,Math.min(1.48,(typeof modelCamera!=='undefined'?modelCamera.pitch:.48))),zoom=(typeof modelCamera!=='undefined'?modelCamera.zoom:1),radius=info.maxDim*1.95/Math.max(.45,zoom);
   camera.position.set(radius*Math.cos(pitch)*Math.sin(yaw),target.y+radius*Math.sin(pitch),radius*Math.cos(pitch)*Math.cos(yaw));camera.near=Math.max(.05,radius/500);camera.far=Math.max(1000,radius*20);camera.lookAt(target);camera.updateProjectionMatrix();renderer.render(scene,camera);
  }
- window.drawModel=function(p){lastModel=p||lastModel;if(loaded){try{render(lastModel);return}catch(e){setViewerStatus("خطای نمایش WebGL؛ نمای جایگزین Canvas فعال شد: "+(e&&e.message?e.message:"خطای ناشناخته"),true);console.warn("WebGL render failed; falling back.",e);failed=true}}originalDrawModel(p);loadThree()};
- window.SAHROUDThreeViewer={get active(){return loaded&&!failed},get status(){return loaded&&!failed?"WebGL / Three.js":failed?"Canvas fallback":"Loading Three.js"},render};
+ host.drawModel=function(p){lastModel=p||lastModel;if(loaded){try{render(lastModel);return}catch(e){setViewerStatus("خطای نمایش WebGL؛ نمای جایگزین Canvas فعال شد: "+(e&&e.message?e.message:"خطای ناشناخته"),true);console.warn("WebGL render failed; falling back.",e);failed=true}}originalDrawModel(p);loadThree()};
+ host.SAHROUDThreeViewer={get active(){return loaded&&!failed},get status(){return loaded&&!failed?"WebGL / Three.js":failed?"Canvas fallback":"Loading Three.js"},render};
  loadThree();
 })();
