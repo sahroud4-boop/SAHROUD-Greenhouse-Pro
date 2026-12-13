@@ -134,7 +134,7 @@
   const layout=layoutApi.buildGreenhouseMemberLayout({geometry:p,frameYs:ys,braceIntervals});
   const materials={columns:steel,rafters:gold,eaves:steel,ridges:gold,purlins:purlin,braces:brace};
   const fallback={columns:[.12,.12],rafters:[.095,.11],eaves:[.09,.09],ridges:[.085,.085],purlins:[.055,.065],braces:[.055,.065]};
-  for(const member of layout.all){const dims=fallback[member.role]||[.065,.075];addMemberBeam(member.role,member.start,member.end,...dims,materials[member.role]||steel,p)}
+  for(const member of layout.all){const dims=member.role==="braces"?(member.kind==="side-wall"?[.065,.075]:[.055,.065]):(fallback[member.role]||[.065,.075]);addMemberBeam(member.role,member.start,member.end,...dims,materials[member.role]||steel,p)}
   ys.forEach(z=>{for(let j=0;j<=bays;j++){
    const x=j*bw;
    if(p.footingDepth>0&&p.footingLength>0&&p.footingWidth>0&&p.footingCount>0)addBox(x,-Number(p.footingDepth)/2,z,Number(p.footingLength),Number(p.footingDepth),Number(p.footingWidth),concrete);
