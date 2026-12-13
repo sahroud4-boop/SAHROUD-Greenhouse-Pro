@@ -1,0 +1,11 @@
+const assert=require("node:assert/strict");
+const vm=require("node:vm");
+const fs=require("node:fs");
+const path=require("node:path");
+const context={};
+vm.runInNewContext(fs.readFileSync(path.join(__dirname,"..","js","ltb-flexural-strength.js"),"utf8"),context);
+const api=context.SAHROUDLtbFlexuralStrength;
+assert.ok(api&&typeof api.calculateAisc360F2==="function");
+const self=api.selfTest();
+assert.equal(self.passed,true,JSON.stringify(self.checks.filter(x=>!x.passed)));
+console.log("AISC 360-22 F2 scoped flexural strength tests passed:",self.summary);
