@@ -49,6 +49,10 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
 @media(max-width:650px){.long-truss-visual{height:300px}.long-truss-tools button{padding:7px;font-size:10px}}
 
 
+
+.truss-schematic-wrap{height:540px;min-height:360px;background:#fbfefd;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.truss-schematic-wrap canvas{display:block;width:100%;height:100%}
+@media(max-width:650px){.truss-schematic-wrap{height:620px}}
 </style>
 </head>
 <body>
@@ -172,6 +176,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
      <tr><td>عرض کل</td><td id="vWidth">—</td></tr><tr><td>طول</td><td id="vLength">—</td></tr><tr><td>ارتفاع ستون از روی پی</td><td id="vHeight">—</td></tr><tr><td>طول مدفون ستون در بتن</td><td id="vColumnEmbedded">—</td></tr><tr><td>طول کل هر ستون برای متره و خرید</td><td id="vColumnTotal">—</td></tr><tr><td>ارتفاع تاج</td><td id="vRidge">—</td></tr><tr><td>طول واقعی شیب سقف</td><td id="vSlope">—</td></tr><tr><td>زاویه واقعی سقف از ارتفاع تاج</td><td id="vActualSlope">—</td></tr><tr><td>مساحت سقف</td><td id="vRoof">—</td></tr><tr><td>مساحت دیوارها</td><td id="vWalls">—</td></tr>
     </tbody></table></div>
    </div>
+   <div class="card"><div class="pagehead"><div><h3>نمای شماتیک کامل خرپاهای طولی و عرضی</h3><p class="muted">نمای طولی دو طرف و نمای عرضی سقف؛ با تغییر طول، فاصله قاب‌ها، ارتفاع و دهانه، شماتیک به‌روز می‌شود.</p></div></div><div class="truss-schematic-wrap"><canvas id="trussSchematic" role="img" aria-label="نمای شماتیک خرپای طولی و عرضی گلخانه"></canvas></div><p class="notice">توضیح مهندسی: وتر بالایی در نمای طولی از تیرهای لبه و قائم‌ها از قاب‌های عرضی موجود گرفته شده‌اند. قطرهای طولی فقط در دهانه‌های مهاربندی انتخاب‌شده نمایش داده می‌شوند. وتر پایین و برخی اعضای جان در نمای عرضی برای توضیح رفتار خرپایی به‌صورت خط‌چین/شماتیک آمده‌اند و تا زمان تعیین مقطع، اتصال، پیوستگی و مسیر انتقال نیرو، عضو اجرایی یا مقدار متره‌شده محسوب نمی‌شوند.</p></div>
    <div class="card"><h3>جدول متره مقدماتی</h3><div class="tablewrap"><table><thead><tr><th>شرح</th><th>تعداد</th><th>واحد</th><th>مقدار</th><th>مبنای محاسبه</th></tr></thead><tbody id="quantityRows"></tbody></table></div></div>
    <div class="card"><h3>متره تفکیکی اعضای سازه‌ای</h3><p class="muted">برای هر گروه عضو می‌توان نام مقطع و جرم واحد طول مستقل ثبت کرد. وزن‌ها بر مبنای داده واردشده محاسبه می‌شوند و نیازمند تطبیق با دیتاشیت معتبر هستند.</p><div class="tablewrap"><table><thead><tr><th>عضو</th><th>مقطع ثبت‌شده</th><th>تعداد</th><th>طول واحد (m)</th><th>طول کل (m)</th><th>جرم (kg/m)</th><th>وزن (kg)</th></tr></thead><tbody id="memberRows"></tbody></table></div></div>
    <div class="card"><h3>برآورد هزینه و مقادیر تأمین</h3><div class="stats"><div class="stat"><small>طول کل فولاد خالص</small><strong id="steelLength">—</strong></div><div class="stat"><small>وزن خالص فولاد</small><strong id="weight">—</strong></div><div class="stat"><small>هزینه فولاد با پرت</small><strong id="steelCost">—</strong></div><div class="stat"><small>هزینه پوشش با پرت</small><strong id="coverCost">—</strong></div></div><div class="tablewrap"><table><thead><tr><th>قلم تأمین</th><th>مقدار خالص</th><th>پرت</th><th>مقدار سفارش</th><th>واحد</th><th>هزینه</th></tr></thead><tbody id="procurementRows"></tbody></table></div><h3 id="totalCost">جمع هزینه اقلام قابل محاسبه: —</h3></div>
@@ -650,6 +655,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
 <footer>SAHROUD Greenhouse Pro v3.67.0 · فایل HTML یکپارچه · ابزار مقدماتی، نیازمند کنترل و تأیید مهندس ذی‌صلاح</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="js/greenhouse-truss-schematic.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id), num=id=>{const e=$(id);if(!e||e.value.trim()==="")return null;const v=Number(e.value);return Number.isFinite(v)?v:null};
@@ -2069,7 +2075,7 @@ function calculateGeometry(){
  renderBracingSelector(frameYs);
  if(typeof foundationTakeoffLast!=="undefined"&&foundationTakeoffLast&&$("foundationTakeoffOutput"))calculateFoundationTakeoff();
  $("geometryWarning").textContent="کنترل کیفیت متره: "+(audit.length?audit.join(" | "):"ورودی‌های پایه کامل‌اند.")+" این متره همچنان هندسی و مقدماتی است و باید با نقشه اجرایی تطبیق داده شود.";
- drawModel(p);$("activeProjectText").textContent="پروژه فعال: "+(p.project||"بدون نام");return geomResult;
+ drawModel(p);if(window.SAHROUDGreenhouseTrussSchematic)window.SAHROUDGreenhouseTrussSchematic.drawGreenhouseTrussSchematic($("trussSchematic"),p);$("activeProjectText").textContent="پروژه فعال: "+(p.project||"بدون نام");return geomResult;
 }
 function runGeometryIntegrationAudit(){
  const p=calculateGeometry();
