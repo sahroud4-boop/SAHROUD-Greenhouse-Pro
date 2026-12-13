@@ -265,6 +265,47 @@ assert.ok(Math.abs(distributed.equilibrium.support.fy - 3000) < 1e-7, "uniform l
 const maxM = Math.max(...distributed.members[0].force_diagram_local.map(p => Math.abs(p.M_Nmm)));
 assert.ok(Math.abs(maxM - 4500000) < 1e-5, "uniform-load fixed-end moment");
 
+// With no member-distributed load, the local shear is constant and the
+// bending-moment diagram is linear between the end-force boundary values.
+const pointLoadOnly = analyze({ ...base, elementLoads: [] });
+const pointLoadMember = pointLoadOnly.members[0];
+assert.equal(pointLoadMember.uniform_load_local_N_per_mm.qy, 0,
+  "nodal point-load case must report zero distributed transverse load");
+for (const station of pointLoadMember.force_diagram_local) {
+  near(station.V_N, pointLoadMember.local_end_forces_N_Nmm[1], 1e-7,
+    "point-load-only member has constant local shear");
+  near(station.M_Nmm, -pointLoadMember.local_end_forces_N_Nmm[2] +
+    pointLoadMember.local_end_forces_N_Nmm[1] * station.x_mm, 1e-7,
+    "point-load-only moment diagram is linear when qy is zero");
+}
+near(pointLoadMember.force_diagram_local[0].M_Nmm,
+  -pointLoadMember.local_end_forces_N_Nmm[2], 1e-7,
+  "point-load-only moment diagram starts at the i-end boundary value");
+near(pointLoadMember.force_diagram_local.at(-1).M_Nmm,
+  pointLoadMember.local_end_forces_N_Nmm[5], 1e-7,
+  "point-load-only moment diagram ends at the j-end boundary value");
+
+// Reversing the distributed load must reverse the signed internal actions
+// and reactions without changing their magnitudes.
+const distributedReverse = analyze({
+  nodes: base.nodes, elements: base.elements, restraints: base.restraints,
+  loads: [], elementLoads: [{ element: 0, qx: 0, qy: 1 }]
+});
+assert.equal(distributedReverse.equilibrium.passed, true,
+  "reversed uniform member load must satisfy global equilibrium");
+near(distributedReverse.equilibrium.support.fy, -distributed.equilibrium.support.fy, 1e-7,
+  "reversed uniform load reverses support reaction");
+const reversedDistributedMember = distributedReverse.members[0];
+assert.equal(reversedDistributedMember.force_diagram_local.length,
+  distributed.members[0].force_diagram_local.length,
+  "load reversal preserves the force-diagram station count");
+for (let i = 0; i < distributed.members[0].force_diagram_local.length; i++) {
+  const positive = distributed.members[0].force_diagram_local[i];
+  const negative = reversedDistributedMember.force_diagram_local[i];
+  near(negative.V_N, -positive.V_N, 1e-7, "reversed distributed load reverses signed shear");
+  near(negative.M_Nmm, -positive.M_Nmm, 1e-7, "reversed distributed load reverses signed moment");
+}
+
 console.log("PASS: cantilever closed-form deflection and reaction");
 console.log("PASS: linear load scaling and signed load reversal");
 console.log("PASS: uniform member load equilibrium and fixed-end moment");
