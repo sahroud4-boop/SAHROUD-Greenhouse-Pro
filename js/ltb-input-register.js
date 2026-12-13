@@ -199,6 +199,46 @@
   return {status:!ready?"not_assessed":passed?"pass":"fail",method:"AISC 360-22 Appendix 6.3.2 — point torsional bracing (A-6-9 to A-6-12)",missing,results,detail:!ready?"ارزیابی مهار انجام نشد: "+missing.join("؛ "):passed?"تقاضای سختی و مقاومت خمشی مهار در تمام نقاط از ظرفیت مستند بیشتر نیست؛ این نتیجه فقط کنترل مهار نقطه‌ای در دامنه اعلام‌شده است.":"حداقل یک مهار در سختی یا مقاومت خمشی ناکافی است."};
  }
 
+
+ function assessAiscF2Ltb(input={}){
+  const s=input.section||{},m=input.member||{},ev=input.evidence||{},missing=[];
+  const need=(ok,label)=>{if(!ok)missing.push(label)};
+  need(s.shape==="i","فقط مقطع I در این نسخه پشتیبانی می‌شود");
+  need(s.symmetry==="doubly"&&s.symmetryVerified===true,"دوبل‌متقارن بودن مقطع باید صریحاً تأیید شود");
+  need(s.bendingAxis==="x","فقط خمش حول محور قوی X در این نسخه پشتیبانی می‌شود");
+  for(const [k,label] of [["area_mm2","مساحت A"],["E_MPa","مدول E"],["Fy_MPa","تنش تسلیم Fy"],["Ix_mm4","ممان اینرسی Ix"],["Iy_mm4","ممان اینرسی Iy"],["J_mm4","ثابت پیچشی J"],["Cw_mm6","ثابت تابیدگی Cw"],["depth_mm","عمق d"],["flangeWidth_mm","عرض بال bf"],["webThickness_mm","ضخامت جان tw"],["flangeThickness_mm","ضخامت بال tf"]])need(positive(s[k]),label+" باید مثبت و مستند باشد");
+  need(positive(m.Lb_mm),"طول مهارنشده Lb باید مثبت و مستند باشد");
+  need(positive(m.Cb),"ضریب Cb باید مثبت و مستند باشد");
+  need(positive(m.requiredMoment_Nmm),"لنگر موردنیاز در ترکیب بار طراحی باید مثبت باشد");
+  need(["LRFD","ASD"].includes(input.designMethod),"روش طراحی باید LRFD یا ASD باشد");
+  for(const [k,label] of [["sectionSource","منبع خواص مقطع"],["sectionSourceUrl","پیوند منبع مقطع"],["sectionSourceDate","تاریخ منبع مقطع"],["lbSource","منبع تعیین Lb"],["lbSourceUrl","پیوند منبع Lb"],["lbSourceDate","تاریخ منبع Lb"],["cbSource","منبع تعیین Cb"],["cbSourceUrl","پیوند منبع Cb"],["cbSourceDate","تاریخ منبع Cb"],["loadCaseId","شناسه ترکیب بار"]]){
+   const v=ev[k];need(String(v??"").trim()!=="",label+" ثبت نشده است");
+  }
+  for(const k of ["sectionSourceUrl","lbSourceUrl","cbSourceUrl"])need(/^https?:\/\//i.test(String(ev[k]||"")),k+" باید URL معتبر باشد");
+  for(const k of ["sectionSourceDate","lbSourceDate","cbSourceDate"])need(validDate(ev[k]),k+" باید تاریخ معتبر YYYY-MM-DD باشد");
+  if(missing.length)return {status:"not_assessed",method:"AISC 360-22 Section F2 (screening: doubly symmetric compact I-shape, major-axis flexure)",missing,detail:"ظرفیت LTB محاسبه نشد؛ ورودی‌ها یا مدارک لازم ناقص‌اند."};
+  const A=numeric(s.area_mm2),E=numeric(s.E_MPa),Fy=numeric(s.Fy_MPa),Ix=numeric(s.Ix_mm4),Iy=numeric(s.Iy_mm4),J=numeric(s.J_mm4),Cw=numeric(s.Cw_mm6);
+  const d=numeric(s.depth_mm),bf=numeric(s.flangeWidth_mm),tw=numeric(s.webThickness_mm),tf=numeric(s.flangeThickness_mm);
+  if(d<=2*tf||tw>=bf){return {status:"not_assessed",method:"AISC 360-22 Section F2",missing:["ابعاد هندسی مقطع I نامعتبر یا ناسازگارند"],detail:"هندسه مقطع با مدل ساده I دوبل‌متقارن سازگار نیست."};}
+  const hw=d-2*tf,lambdaF=bf/(2*tf),lambdaW=hw/tw,root=Math.sqrt(E/Fy),lambdaFp=0.38*root,lambdaWp=3.76*root;
+  if(lambdaF>lambdaFp||lambdaW>lambdaWp)return {status:"not_assessed",method:"AISC 360-22 Section F2",missing:["مقطع بر اساس حدود فشردگی F2-1 غیر فشرده است؛ این غربالگر فقط مقطع فشرده را می‌پذیرد"],compactness:{lambdaF,lambdaFp,lambdaW,lambdaWp},detail:"برای مقطع غیر فشرده باید مسیر آیین‌نامه‌ای مناسب دیگری بررسی شود."};
+  const Sx=Ix/(d/2),Zx=2*(bf*tf*(d/2-tf/2)+tw*(hw/2)*(hw/4)),ho=d-tf,ry=Math.sqrt(Iy/A),rts=Math.sqrt(Math.sqrt(Iy*Cw)/Sx),c=1;
+  const Mp=Fy*Zx,Lp=1.76*ry*root;
+  const term=J*c/(Sx*ho),inner=term+Math.sqrt(term*term+6.76*Math.pow(0.7*Fy/E,2));
+  const Lr=1.95*rts*(E/(0.7*Fy))*Math.sqrt(inner),Lb=numeric(m.Lb_mm),Cb=numeric(m.Cb);
+  let Fcr=null,Mn;
+  if(Lb<=Lp)Mn=Mp;
+  else if(Lb<=Lr)Mn=Math.min(Cb*(Mp-(Mp-0.7*Fy*Sx)*((Lb-Lp)/(Lr-Lp))),Mp);
+  else{
+   const ratio=Lb/rts;
+   Fcr=(Cb*Math.PI**2*E/(ratio**2))*Math.sqrt(1+0.078*(J*c/(Sx*ho))*ratio**2);
+   Mn=Math.min(Fcr*Sx,Mp);
+  }
+  if(![Sx,Zx,ho,ry,rts,Mp,Lp,Lr,Mn].every(v=>Number.isFinite(v)&&v>0))return {status:"not_assessed",method:"AISC 360-22 Section F2",missing:["محاسبات خواص مقطع یا مقاومت، مقدار مثبت و متناهی تولید نکردند"],detail:"نتیجه محاسباتی نامعتبر است."};
+  const factor=input.designMethod==="LRFD"?0.9:1/1.67,designStrength=factor*Mn,demand=numeric(m.requiredMoment_Nmm),ratio=demand/designStrength;
+  return {status:ratio<=1?"pass":"fail",method:"AISC 360-22 Section F2 — F2-1 تا F2-8",missing:[],compactness:{lambdaF,lambdaFp,lambdaW,lambdaWp,flangeCompact:lambdaF<=lambdaFp,webCompact:lambdaW<=lambdaWp},section:{Sx_mm3:Sx,Zx_mm3:Zx,ho_mm:ho,ry_mm:ry,rts_mm:rts},limits:{Lp_mm:Lp,Lr_mm:Lr,Lb_mm:Lb,regime:Lb<=Lp?"yielding-no-LTB":Lb<=Lr?"inelastic-LTB":"elastic-LTB"},strength:{Mp_Nmm:Mp,Fcr_MPa:Fcr,Mn_Nmm:Mn,designStrength_Nmm:designStrength,demand_Nmm:demand,utilization:ratio,designMethod:input.designMethod},detail:ratio<=1?"تقاضای لنگر از مقاومت طراحی خمشی کمتر یا مساوی است؛ نتیجه فقط برای دامنه محدود F2 و ورودی‌های مستند معتبر است.":"تقاضای لنگر از مقاومت طراحی خمشی بیشتر است."};
+ }
+
  function assessLtbDesignInputs(input={}){
   const model=input.model||{},elements=Array.isArray(model.elements)?model.elements:[],nodes=Array.isArray(model.nodes)?model.nodes:[];
   const rafters=elements.filter(e=>String(e.id||"").startsWith("رفتر "));
@@ -231,5 +271,5 @@
   const incomplete=!rafters.length||missing.length>0||globalIssues.length>0;
   return {status:incomplete?"missing":"review",rafters:findings,orphanRecords,duplicateRecordIds,globalIssues,validation:validateLtbDesignInputs(ltbInput),detail:!rafters.length?"مدل قاب رفتر قابل شناسایی ندارد":incomplete?"ممیزی ناقص است: "+[...missing.map(x=>x.memberId+" — "+x.issues.join("، ")),...globalIssues].join(" | "):"مدارک LTB برای هر رفتر به‌صورت مستقل کامل و با هندسه مدل سازگارند؛ این فقط ممیزی مدارک است و هیچ ظرفیت یا مقاومت LTB محاسبه نمی‌شود."};
  }
- root.SAHROUDLtbInputRegister={validateLtbDesignInputs,assessLtbDesignInputs,assessLtbBraceAdequacyReadiness,buildLtbMomentDiagramDraft,summarizeLtbBraceSpacing,selfTest,SHAPES};
+ root.SAHROUDLtbInputRegister={validateLtbDesignInputs,assessLtbDesignInputs,assessLtbBraceAdequacyReadiness,assessAiscF2Ltb,buildLtbMomentDiagramDraft,summarizeLtbBraceSpacing,selfTest,SHAPES};
 })(typeof globalThis!=="undefined"?globalThis:window);
