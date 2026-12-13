@@ -60,6 +60,8 @@ jobs:
           node --check js/ltb-flexural-strength.js
           node --check js/section-plate-geometry.js
           node --check js/column-buckling-evidence-audit.js
+          node --check js/column-buckling-snapshot-adapter.js
+          node --check tests/column-buckling-snapshot-adapter.test.cjs
           node --check js/column-buckling-evidence-audit-panel.js
           node --check tests/column-buckling-evidence-audit.test.cjs
           node --check tests/section-profile-audit.test.cjs
@@ -73,6 +75,7 @@ jobs:
           node tests/section-plate-geometry.test.cjs
           node tests/section-profile-audit.test.cjs
           node tests/column-buckling-evidence-audit.test.cjs
+          node tests/column-buckling-snapshot-adapter.test.cjs
 
       - name: Run structural unit dimensional regression tests
         run: node tests/structural-units.test.cjs
