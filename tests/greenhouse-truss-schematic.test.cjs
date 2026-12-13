@@ -1,0 +1,14 @@
+"use strict";
+const assert=require("node:assert/strict");
+const {buildGreenhouseTrussSchematicData}=require("../js/greenhouse-truss-schematic.js");
+const p={bays:1,bayWidth:12,length:20,spacing:5,height:5,ridge:2.4,frameYs:[0,5,10,15,20],bracingBays:[1,4]};
+const d=buildGreenhouseTrussSchematicData(p);
+assert.equal(d.frames.length,5);
+assert.equal(d.longitudinal.verticals.length,5);
+assert.equal(d.longitudinal.diagonals.length,4,"selected first and last bays should show two crossing diagonals each");
+assert.equal(d.transverse.length,1);
+assert.equal(d.transverse[0].rafters.length,2);
+assert.equal(d.transverse[0].webs.length,2);
+assert.deepEqual(d.selectedBays,[1,4]);
+assert.throws(()=>buildGreenhouseTrussSchematicData({...p,length:0}),/نامعتبر/);
+console.log("Greenhouse longitudinal/transverse truss schematic tests passed.");
