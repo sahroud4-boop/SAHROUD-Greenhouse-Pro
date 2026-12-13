@@ -148,6 +148,8 @@
   need(record.sectionShape==="i","این کنترل فقط برای مقطع I شکل مجاز است");
   need(["singly","doubly"].includes(d.sectionSymmetry),"تقارن مقطع I ثبت نشده است");
   need(d.bracingRole==="member_stability_only","مهار باید صرفاً برای پایداری عضو باشد، نه سیستم باربر جانبی کلی");
+  need(d.providedStiffnessIncludesConnectionFlexibility===true,"سختی ارائه‌شده باید انعطاف اتصال‌ها و مهارگاه‌ها را شامل شود");
+  need(d.providedStrengthIncludesConnectionCapacity===true,"ظرفیت ارائه‌شده باید کنترل اتصال‌ها و اجزای انتقال نیرو را شامل شود");
   need(String(d.loadCaseId||"").trim()!=="","شناسه ترکیب بار طراحی ثبت نشده است");
   for(const [key,label] of [["spanLength_mm","طول عضو L (mm)"],["numberOfBracedPoints","تعداد نقاط مهار n"],["E_MPa","مدول الاستیسیته E (MPa)"],["Iyeff_mm4","ممان اینرسی مؤثر Iyeff (mm⁴)"],["ho_mm","فاصله مرکز تا مرکز بال‌ها ho (mm)"]])need(positive(d[key]),label+" معتبر و مثبت نیست");
   need(Number.isInteger(numeric(d.numberOfBracedPoints))&&numeric(d.numberOfBracedPoints)>=1,"تعداد نقاط مهار میانی n باید عدد صحیح مثبت باشد");
