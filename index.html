@@ -1994,18 +1994,10 @@ function calculateGeometry(){
  const cover=grossCover-openingArea,floor=width*p.length;
 
  const totalLongitudinalBays=frameYs.length-1;if(selectedBracingBays===null)selectedBracingBays=[...new Set([1,totalLongitudinalBays])];selectedBracingBays=selectedBracingBays.filter(x=>Number.isInteger(x)&&x>=1&&x<=totalLongitudinalBays);for(const bay of [1,totalLongitudinalBays])if(!selectedBracingBays.includes(bay))selectedBracingBays.push(bay);selectedBracingBays.sort((a,b)=>a-b);const braceIntervals=selectedBracingBays.map(bay=>({bay,y0:frameYs[bay-1],y1:frameYs[bay],span:frameYs[bay]-frameYs[bay-1]}));
- const braceSideLength=braceIntervals.reduce((sum,x)=>sum+4*Math.hypot(x.span,p.height),0),braceRoofLength=braceIntervals.reduce((sum,x)=>sum+4*p.bays*Math.hypot(x.span,slopeLength),0),braceCount=braceIntervals.length*(4+4*p.bays),braceTotalLength=braceSideLength+braceRoofLength;
- const columnCutLength=p.height+p.columnEmbedment;
- const members=[
-  {key:"columns",name:"ستون‌ها (ارتفاع روی پی + طول مدفون)",count:frames*(p.bays+1),unitLength:columnCutLength,basis:"طول هر ستون = ارتفاع روی پی ("+fmt(p.height,3)+" m) + طول مدفون در بتن ("+fmt(p.columnEmbedment,3)+" m) = "+fmt(columnCutLength,3)+" m"},
-  {key:"rafters",name:"رفترهای شیبدار",count:frames*2*p.bays,unitLength:slopeLength,basis:"دو شیب برای هر دهانه در هر قاب"},
-  {key:"eaves",name:"تیرهای طولی لبه/مرز دهانه",count:p.bays+1,unitLength:p.length,basis:"خطوط طولی مرزی دهانه‌ها"},
-  {key:"ridges",name:"تیرهای طولی تاج",count:p.bays,unitLength:p.length,basis:"یک خط تاج برای هر دهانه"},
-  {key:"purlins",name:"لاپه‌های میانی سقف (مفهومی)",count:2*p.bays,unitLength:p.length,basis:"دو خط میانی در هر دهانه"},
-  {key:"braces",name:"مهاربندهای طولی دیوار و سقف",count:braceCount,unitLength:braceCount?braceTotalLength/braceCount:0,totalLength:braceTotalLength,basis:"دهانه‌های طولی "+selectedBracingBays.join("، ")+"؛ دو دیوار طولی و تمام شیب‌های سقف"}
- ];
- members.forEach(m=>{if(m.key!=="braces")m.totalLength=m.count*m.unitLength;const spec=p.memberSpecs?.[m.key]||{};m.profile=spec.profile||(m.key==="braces"?"مهاربند":"");m.massPerM=m.key==="braces"?(p.bracingMass>0?p.bracingMass:null):(Number.isFinite(spec.massPerM)&&spec.massPerM>0?spec.massPerM:(p.mass>0?p.mass:null));m.weight=m.massPerM===null?null:m.totalLength*m.massPerM});
- const totalSteelLength=members.reduce((sum,m)=>sum+m.totalLength,0),weight=members.every(m=>m.weight!==null)?members.reduce((sum,m)=>sum+m.weight,0):null;
+ const takeoffEngine=globalThis.SAHROUDGreenhouseMemberTakeoff?.buildGreenhouseMemberTakeoff;
+ if(typeof takeoffEngine!=="function")throw new Error("موتور مستقل متره اعضای سازه‌ای بارگذاری نشده است.");
+ const takeoff=takeoffEngine({geometry:p,frames,slopeLength,braceIntervals});
+ const {members,braceCount,braceTotalLength,totalSteelLength,weight,columnCutLength}=takeoff;
  const gutterLength=(p.bays+1)*p.length,steelOrderLength=totalSteelLength*(1+p.steelWaste/100),steelOrderWeight=weight===null?null:weight*(1+p.steelWaste/100),coverOrderArea=cover*(1+p.coverWaste/100);
  const fastenersCount=p.fastenersRate>0?coverOrderArea*p.fastenersRate:null;
  const steelCost=steelOrderWeight!==null&&p.steelPrice>0?steelOrderWeight*p.steelPrice:null,coverCost=p.coverPrice>0?coverOrderArea*p.coverPrice:null;
@@ -3103,6 +3095,7 @@ window.SAHROUDGetFrameAnalysisSnapshot=function(){
 };
 <script src="js/greenhouse-3d.js"></script>
 <script src="js/greenhouse-frame-geometry-audit.js"></script>
+<script src="js/greenhouse-member-takeoff.js"></script>
 <script src="js/structural-units.js"></script>
 <script src="js/frame-load-distribution.js"></script>
 <script src="js/frame-load-cases.js"></script>
