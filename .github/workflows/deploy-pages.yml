@@ -44,6 +44,7 @@ jobs:
           node --check tests/greenhouse-3d-section-orientation.test.cjs
           node --check tests/frame-3d-to-2d-section-orientation.test.cjs
           node --check js/greenhouse-frame-geometry-audit.js
+          node --check tests/greenhouse-frame-shared-layout-audit.test.cjs
           node --check js/greenhouse-frame-section-assignment.js
           node --check js/greenhouse-member-layout.js
           node --check js/greenhouse-member-takeoff.js
@@ -100,6 +101,8 @@ jobs:
 
       - name: Run greenhouse frame geometry audit regression tests
         run: node tests/greenhouse-frame-geometry-audit.test.cjs
+      - name: Run 2D frame/shared-layout integration regression tests
+        run: node tests/greenhouse-frame-shared-layout-audit.test.cjs
 
       - name: Run greenhouse frame section assignment regression tests
         run: node tests/greenhouse-frame-section-assignment.test.cjs
