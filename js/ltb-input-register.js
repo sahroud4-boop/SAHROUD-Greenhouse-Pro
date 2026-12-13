@@ -20,6 +20,12 @@
    if(!memberId)errors.push(at+"شناسه عضو خالی است");
    else if(seen.has(memberId))errors.push(at+"شناسه عضو تکراری است: "+memberId);else seen.add(memberId);
    if(!["x","y"].includes(r.bendingAxis))errors.push(at+"محور خمشی باید x یا y باشد");
+   const mapping=r.axisMapping||{};
+   if(mapping.framePlane!=="global_XY"||mapping.frameMomentComponent!=="local_Mz")errors.push(at+"صفحه قاب و مؤلفه لنگر محلی باید صریحاً global_XY و local_Mz ثبت شوند");
+   if(!["x","y"].includes(mapping.sectionBendingAxis))errors.push(at+"محور اصلی مقطع متناظر با خمش قاب باید صریحاً X یا Y تعیین شود");
+   if(mapping.sectionBendingAxis!==r.bendingAxis)errors.push(at+"محور خمشی رکورد با نگاشت مستند قاب به محور مقطع یکسان نیست");
+   if(!String(mapping.orientationDescription||"").trim())errors.push(at+"شرح جهت‌گیری واقعی مقطع نسبت به صفحه قاب ثبت نشده است");
+   if(!String(mapping.source||"").trim()||!/^https?:\\/\\//i.test(String(mapping.sourceUrl||""))||!validDate(mapping.sourceDate))errors.push(at+"مرجع، پیوند HTTP(S) و تاریخ مدرک جهت‌گیری مقطع کامل نیست");
    if(!SHAPES.includes(r.sectionShape))errors.push(at+"شکل مقطع باید صریحاً از فهرست مجاز انتخاب شود");
    const length=numeric(r.memberLength_mm),coordinateTolerance=length!==null&&length>0?Math.max(1e-6,1e-6*length):1e-6;
    if(!positive(length))errors.push(at+"طول هندسی عضو باید مثبت و بر حسب mm باشد");
@@ -86,20 +92,24 @@
    if(Number.isFinite(length)&&momentDiagram.some(p=>p.x_mm< -lengthTolerance||p.x_mm>length+lengthTolerance)){errors.push(id+": ایستگاه نمودار لنگر خارج از طول عضو است");diagramUsable=false;}
    if(momentDiagram.length>=2&&Number.isFinite(length)&&(Math.abs(momentDiagram[0].x_mm)>lengthTolerance||Math.abs(momentDiagram[momentDiagram.length-1].x_mm-length)>lengthTolerance)){errors.push(id+": نمودار تحلیل تمام طول عضو از ابتدا تا انتها را پوشش نمی‌دهد");diagramUsable=false;}
    if(!member||!diagramUsable) return;
-   records.push({...old,memberId:id,memberLength_mm:length,bendingAxis:old?.bendingAxis||e.section?.bendingAxis||null,sectionShape:old?.sectionShape||e.section?.shape||null,cb:old?.cb||{value:null,source:"",date:""},momentDiagram,loadHeight:old?.loadHeight||{value_mm:null,reference:""},restraintEvidence:old?.restraintEvidence||[],designBasis:old?.designBasis||{standard:"",edition:"",clause:"",applicability:"",sourceUrl:"",sourceDate:""}});
+   records.push({...old,memberId:id,memberLength_mm:length,bendingAxis:old?.bendingAxis||e.section?.bendingAxis||null,sectionShape:old?.sectionShape||e.section?.shape||null,axisMapping:old?.axisMapping||{framePlane:"global_XY",frameMomentComponent:"local_Mz",sectionBendingAxis:null,orientationDescription:"",source:"",sourceUrl:"",sourceDate:""},cb:old?.cb||{value:null,source:"",date:""},momentDiagram,loadHeight:old?.loadHeight||{value_mm:null,reference:""},restraintEvidence:old?.restraintEvidence||[],designBasis:old?.designBasis||{standard:"",edition:"",clause:"",applicability:"",sourceUrl:"",sourceDate:""}});
   });
   return {ok:rafters.length>0&&errors.length===0,records,errors,summary:{rafters:rafters.length,drafted:records.length,errors:errors.length},detail:!rafters.length?"در مدل عضو رفتر قابل شناسایی نیست":errors.length?"پیش‌نویس نمودار لنگر برای همه رفترها ساخته نشد: "+errors.join(" | "):"پیش‌نویس نمودار لنگر از خروجی آخرین تحلیل ساخته شد. Cb، سختی/ظرفیت مهار، محل بار و مبنای طراحی عمداً تعیین نشده‌اند و باید جداگانه مستند شوند."};
  }
  function selfTest(){
   const checks=[];
   const test=(name,condition)=>checks.push({name,passed:!!condition});
-  const validRecord=()=>({memberId:"rafter-test",bendingAxis:"x",sectionShape:"i",memberLength_mm:1000,
+  const validRecord=()=>({memberId:"rafter-test",bendingAxis:"x",sectionShape:"i",axisMapping:{framePlane:"global_XY",frameMomentComponent:"local_Mz",sectionBendingAxis:"x",orientationDescription:"مقطع با محور X مطابق دیتیل جهت‌گذاری نصب شده است",source:"نقشه جهت‌گذاری مقطع",sourceUrl:"https://example.com/orientation",sourceDate:"2026-01-01"},memberLength_mm:1000,
    cb:{value:1.2,source:"test basis",date:"2026-01-01"},
    momentDiagram:[{x_mm:0,M_Nmm:0},{x_mm:1000,M_Nmm:100}],
    loadHeight:{value_mm:100,reference:"centroid"},
    restraintEvidence:[{position_mm:0,lateralStiffness_N_per_mm:10,torsionalStiffness_Nmm_per_rad:20,lateralCapacity_N:30,torsionalCapacity_Nmm:40,source:"test",sourceUrl:"https://example.com/evidence",sourceDate:"2026-01-01"},{position_mm:500,lateralStiffness_N_per_mm:10,torsionalStiffness_Nmm_per_rad:20,lateralCapacity_N:30,torsionalCapacity_Nmm:40,source:"test",sourceUrl:"https://example.com/evidence",sourceDate:"2026-01-01"},{position_mm:1000,lateralStiffness_N_per_mm:10,torsionalStiffness_Nmm_per_rad:20,lateralCapacity_N:30,torsionalCapacity_Nmm:40,source:"test",sourceUrl:"https://example.com/evidence",sourceDate:"2026-01-01"}],
    designBasis:{standard:"Test standard",edition:"2026",clause:"1",applicability:"test scope",sourceUrl:"https://example.com/code",sourceDate:"2026-01-01"}});
   test("valid structured LTB record accepted",validateLtbDesignInputs({records:[validRecord()]}).ok);
+  const missingAxisMapping=validRecord();delete missingAxisMapping.axisMapping;
+  test("documented frame-to-section axis mapping required",!validateLtbDesignInputs({records:[missingAxisMapping]}).ok);
+  const inconsistentAxisMapping=validRecord();inconsistentAxisMapping.axisMapping.sectionBendingAxis="y";
+  test("frame and section bending axes must agree",!validateLtbDesignInputs({records:[inconsistentAxisMapping]}).ok);
   const near=validRecord();near.momentDiagram[1].x_mm=1000.0005;
   test("scale-aware endpoint tolerance accepted",validateLtbDesignInputs({records:[near]}).ok);
   const beyond=validRecord();beyond.momentDiagram[1].x_mm=1000.01;
