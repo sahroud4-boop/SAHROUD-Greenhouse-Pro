@@ -62,16 +62,24 @@
   rafters.forEach(e=>{
    const id=String(e.id),member=members.find(x=>String(x.id)===id),old=existing.find(x=>String(x.memberId)===id);
    const a=nodes[e.i],b=nodes[e.j],geometricLength=a&&b&&[a.x,a.y,b.x,b.y].every(finite)?Math.hypot(Number(b.x)-Number(a.x),Number(b.y)-Number(a.y)):null;
-   const length=finite(member?.length_mm)?numeric(member.length_mm):geometricLength;
+   const analysisLength=finite(member?.length_mm)?numeric(member.length_mm):null;
+   const length=geometricLength!==null?geometricLength:analysisLength;
+   const lengthTolerance=Number.isFinite(length)&&length>0?Math.max(1,1e-6*length):1;
    const raw=Array.isArray(member?.force_diagram_local)?member.force_diagram_local:[];
-   const momentDiagram=raw.filter(p=>finite(p?.x_mm)&&finite(p?.M_Nmm)).map(p=>({x_mm:Number(p.x_mm),M_Nmm:Number(p.M_Nmm)})).sort((x,y)=>x.x_mm-y.x_mm);
+   const momentDiagram=raw.filter(p=>finite(p?.x_mm)&&finite(p?.M_Nmm)).map(p=>({x_mm:numeric(p.x_mm),M_Nmm:numeric(p.M_Nmm)})).sort((x,y)=>x.x_mm-y.x_mm);
+   let diagramUsable=true;
    if(!member)errors.push(id+": نتیجه تحلیل عضو پیدا نشد");
-   if(!Number.isFinite(length)||length<=0)errors.push(id+": طول عضو از مدل/تحلیل قابل استخراج نیست");
-   if(momentDiagram.length<2)errors.push(id+": نمودار لنگر معتبر در خروجی تحلیل موجود نیست");
-   if(momentDiagram.some((p,i)=>i>0&&p.x_mm<=momentDiagram[i-1].x_mm))errors.push(id+": ایستگاه‌های نمودار لنگر تکراری یا نامرتب‌اند");
-   if(momentDiagram.some(p=>p.x_mm<0||p.x_mm>length+1e-6))errors.push(id+": ایستگاه نمودار لنگر خارج از طول عضو است");
-   if(momentDiagram.length>=2&&(Math.abs(momentDiagram[0].x_mm)>1e-6||Math.abs(momentDiagram[momentDiagram.length-1].x_mm-length)>Math.max(1,1e-6*length)))errors.push(id+": نمودار تحلیل تمام طول عضو از ابتدا تا انتها را پوشش نمی‌دهد");
-   if(!member||!Number.isFinite(length)||length<=0||momentDiagram.length<2) return;
+   if(!Number.isFinite(length)||length<=0){errors.push(id+": طول عضو از مدل/تحلیل قابل استخراج نیست");diagramUsable=false;}
+   if(geometricLength!==null&&analysisLength!==null&&Math.abs(geometricLength-analysisLength)>lengthTolerance){
+    errors.push(id+": طول عضو در خروجی تحلیل با طول هندسی مدل تطابق ندارد");
+    diagramUsable=false;
+   }
+   if(raw.length!==momentDiagram.length){errors.push(id+": یک یا چند ایستگاه نمودار لنگر دارای مختصات یا مقدار غیرعددی است");diagramUsable=false;}
+   if(momentDiagram.length<2){errors.push(id+": نمودار لنگر معتبر در خروجی تحلیل موجود نیست");diagramUsable=false;}
+   if(momentDiagram.some((p,i)=>i>0&&p.x_mm<=momentDiagram[i-1].x_mm)){errors.push(id+": ایستگاه‌های نمودار لنگر تکراری یا نامرتب‌اند");diagramUsable=false;}
+   if(Number.isFinite(length)&&momentDiagram.some(p=>p.x_mm< -lengthTolerance||p.x_mm>length+lengthTolerance)){errors.push(id+": ایستگاه نمودار لنگر خارج از طول عضو است");diagramUsable=false;}
+   if(momentDiagram.length>=2&&Number.isFinite(length)&&(Math.abs(momentDiagram[0].x_mm)>lengthTolerance||Math.abs(momentDiagram[momentDiagram.length-1].x_mm-length)>lengthTolerance)){errors.push(id+": نمودار تحلیل تمام طول عضو از ابتدا تا انتها را پوشش نمی‌دهد");diagramUsable=false;}
+   if(!member||!diagramUsable) return;
    records.push({...old,memberId:id,memberLength_mm:length,bendingAxis:old?.bendingAxis||e.section?.bendingAxis||null,sectionShape:old?.sectionShape||null,cb:old?.cb||{value:null,source:"",date:""},momentDiagram,loadHeight:old?.loadHeight||{value_mm:null,reference:""},restraintEvidence:old?.restraintEvidence||[],designBasis:old?.designBasis||{standard:"",edition:"",clause:"",applicability:"",sourceUrl:"",sourceDate:""}});
   });
   return {ok:rafters.length>0&&errors.length===0,records,errors,summary:{rafters:rafters.length,drafted:records.length,errors:errors.length},detail:!rafters.length?"در مدل عضو رفتر قابل شناسایی نیست":errors.length?"پیش‌نویس نمودار لنگر برای همه رفترها ساخته نشد: "+errors.join(" | "):"پیش‌نویس نمودار لنگر از خروجی آخرین تحلیل ساخته شد. Cb، سختی/ظرفیت مهار، محل بار و مبنای طراحی عمداً تعیین نشده‌اند و باید جداگانه مستند شوند."};
