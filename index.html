@@ -477,9 +477,12 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
  <h4>تولید خودکار قاب از هندسه گلخانه</h4>
  <p class="muted">یک قاب عرضی دوبعدی از تعداد دهانه، عرض دهانه، ارتفاع ستون و افزایش ارتفاع تاج ساخته می‌شود. مدل فعلی اتصال صلب گره‌ها و پای ستون گیردار را فرض می‌کند؛ این فرض برای همه سیستم‌های گلخانه معتبر نیست.</p>
  <div class="g3">
-  <div><label>مقطع ستون‌ها از بانک</label><select id="frameColumnProfile" onchange="applyFrameProfile('columns')"><option value="">ورود دستی / انتخاب نشده</option></select></div><div><label>مقطع رفترها از بانک</label><select id="frameRafterProfile" onchange="applyFrameProfile('rafters')"><option value="">ورود دستی / انتخاب نشده</option></select></div><div><label>سطح مقطع A (mm²)</label><input id="autoFrameA" type="number" min="0.01" placeholder="ورودی مهندس"></div>
-  <div><label>مدول الاستیسیته E (MPa)</label><input id="autoFrameE" type="number" min="1" value="200000"></div>
-  <div><label>ممان اینرسی I (mm⁴)</label><input id="autoFrameI" type="number" min="0.01" placeholder="از دیتاشیت"></div>
+  <div><label>مقطع ستون‌ها از بانک</label><select id="frameColumnProfile" onchange="applyFrameProfile('columns')"><option value="">ورود دستی / انتخاب نشده</option></select></div><div><label>مقطع رفترها از بانک</label><select id="frameRafterProfile" onchange="applyFrameProfile('rafters')"><option value="">ورود دستی / انتخاب نشده</option></select></div><div><label>A ستون (mm²، فقط در حالت ورود دستی)</label><input id="autoFrameColumnA" type="number" min="0.01" placeholder="دیتاشیت ستون"></div>
+  <div><label>E ستون (MPa)</label><input id="autoFrameColumnE" type="number" min="1" value="200000"></div>
+  <div><label>I ستون (mm⁴، حول محور انتخابی)</label><input id="autoFrameColumnI" type="number" min="0.01" placeholder="دیتاشیت ستون"></div>
+  <div><label>A رفتر (mm²، فقط در حالت ورود دستی)</label><input id="autoFrameRafterA" type="number" min="0.01" placeholder="دیتاشیت رفتر"></div>
+  <div><label>E رفتر (MPa)</label><input id="autoFrameRafterE" type="number" min="1" value="200000"></div>
+  <div><label>I رفتر (mm⁴، حول محور انتخابی)</label><input id="autoFrameRafterI" type="number" min="0.01" placeholder="دیتاشیت رفتر"></div>
   <div><label>نوع بار قائم سقف (الزامی برای تفکیک حالت‌ها)</label><select id="autoRoofVerticalCase"><option value="">انتخاب نشده</option><option value="G">بار دائمی G</option><option value="S">برف S</option><option value="Q">بهره‌برداری Q</option></select></div>
   <div><label>بار قائم سقف چپ بر مبنای سطح افقی (kN/m²)</label><input id="autoRoofLeft" type="number" step="0.01" value="0"></div>
   <div><label>بار قائم سقف راست بر مبنای سطح افقی (kN/m²)</label><input id="autoRoofRight" type="number" step="0.01" value="0"></div>
@@ -778,8 +781,8 @@ function applyFrameProfile(role){
  if(!p)return;
  const selected=frameSectionPropertiesForAxis(p,p.bendingAxis);
  if(!selected){const readiness=sectionProfileFrameReadiness(p,p.bendingAxis);status("autoFrameStatus","مقطع "+p.name+" قابل اعمال نیست: "+readiness.reason+" خواص را از دیتاشیت تکمیل کنید.",true);return}
- $("autoFrameA").value=selected.A;$("autoFrameE").value=selected.E;$("autoFrameI").value=selected.I;
- status("autoFrameStatus","خواص محور "+selected.bendingAxis+" مقطع "+p.name+" به مدل دوبعدی اعمال شد؛ W متناظر فقط با همین محور مصرف می‌شود.");
+ const prefix=role==="columns"?"autoFrameColumn":"autoFrameRafter";$(prefix+"A").value=selected.A;$(prefix+"E").value=selected.E;$(prefix+"I").value=selected.I;
+ status("autoFrameStatus","خواص محور "+selected.bendingAxis+" مقطع "+p.name+" فقط به گروه "+(role==="columns"?"ستون‌ها":"رفترها")+" اعمال شد.");
 }
 function applyProfileBankToMembers(){
  const keys=["columns","rafters","eaves","ridges","purlins","braces"];let count=0;
@@ -1157,24 +1160,26 @@ function greenhouseFrameGenerationInputs(){
    columnProfile:$("frameColumnProfile")?.value||"",rafterProfile:$("frameRafterProfile")?.value||"",
    columnData:(()=>{const p=findSectionProfile($("frameColumnProfile")?.value);return p?{area:p.area,E:p.E,Ix:p.Ix,Iy:p.Iy,Wx:p.Wx,Wy:p.Wy,Fy:p.Fy,bendingAxis:p.bendingAxis}:null})(),
    rafterData:(()=>{const p=findSectionProfile($("frameRafterProfile")?.value);return p?{area:p.area,E:p.E,Ix:p.Ix,Iy:p.Iy,Wx:p.Wx,Wy:p.Wy,Fy:p.Fy,bendingAxis:p.bendingAxis}:null})(),
-   manualA:num("autoFrameA"),manualE:num("autoFrameE"),manualI:num("autoFrameI")
+   columnManual:{A:num("autoFrameColumnA"),E:num("autoFrameColumnE"),I:num("autoFrameColumnI")},rafterManual:{A:num("autoFrameRafterA"),E:num("autoFrameRafterE"),I:num("autoFrameRafterI")}
   }
  };
 }
 function generateGreenhouseFrame(){
  try{
   if(!calculateGeometry())throw new Error("ابتدا تمام ورودی‌های هندسی را اصلاح و محاسبه کنید.");
-  const p=geometryParams(),manualA=num("autoFrameA"),manualE=num("autoFrameE"),manualI=num("autoFrameI");
+  const p=geometryParams();
    const colProfile=findSectionProfile($("frameColumnProfile")?.value),rafProfile=findSectionProfile($("frameRafterProfile")?.value);
    const sectionFor=profile=>profile?frameSectionPropertiesForAxis(profile,profile.bendingAxis):null;
    const colSection=sectionFor(colProfile),rafSection=sectionFor(rafProfile);
-   const A=colSection?.A||manualA,E=colSection?.E||manualE,I=colSection?.I||manualI;
+   if(colProfile&&!colSection){const readiness=sectionProfileFrameReadiness(colProfile,colProfile.bendingAxis);throw new Error("مقطع ستون («"+colProfile.name+"») قابل استفاده نیست: "+readiness.reason);}
+   if(rafProfile&&!rafSection){const readiness=sectionProfileFrameReadiness(rafProfile,rafProfile.bendingAxis);throw new Error("مقطع رفتر («"+rafProfile.name+"») قابل استفاده نیست: "+readiness.reason);}
+   const sectionResolver=globalThis.SAHROUDFrameSectionAssignment?.resolveRoles;if(typeof sectionResolver!=="function")throw new Error("ماژول تخصیص مستقل مقاطع قاب بارگذاری نشده است.");
+   const resolved=sectionResolver({columnProfile:colSection,rafterProfile:rafSection,columnManual:{A:num("autoFrameColumnA"),E:num("autoFrameColumnE"),I:num("autoFrameColumnI")},rafterManual:{A:num("autoFrameRafterA"),E:num("autoFrameRafterE"),I:num("autoFrameRafterI")}});
+   const colResolved=resolved.columns,rafResolved=resolved.rafters;
   const roofLeft=num("autoRoofLeft"),roofRight=num("autoRoofRight"),roofWindLeft=num("autoRoofWindLeft"),roofWindRight=num("autoRoofWindRight"),sideWindLeft=num("autoSideWindLeft"),sideWindRight=num("autoSideWindRight"),roofVerticalCase=$("autoRoofVerticalCase")?.value||"";
   if((Math.abs(roofLeft)>1e-14||Math.abs(roofRight)>1e-14)&&!["G","S","Q"].includes(roofVerticalCase))throw new Error("برای بار قائم سقف، نوع بار G یا S یا Q را صریحاً انتخاب کنید؛ طبقه‌بندی خودکار انجام نمی‌شود.");
   if(!(p.bays>0&&p.bayWidth>0&&p.height>0&&p.ridge>0))throw new Error("ابتدا هندسه معتبر گلخانه را محاسبه کنید؛ افزایش ارتفاع تاج باید مثبت باشد.");
-  if(!(A>0&&E>0&&I>0))throw new Error("برای تحلیل، A و I باید از مشخصات مقطع معتبر وارد شوند و E نیز مثبت باشد.");
-   if(colProfile&&!colSection){const readiness=sectionProfileFrameReadiness(colProfile,colProfile.bendingAxis);throw new Error("مقطع ستون («"+colProfile.name+"») قابل استفاده نیست: "+readiness.reason);}
-   if(rafProfile&&!rafSection){const readiness=sectionProfileFrameReadiness(rafProfile,rafProfile.bendingAxis);throw new Error("مقطع رفتر («"+rafProfile.name+"») قابل استفاده نیست: "+readiness.reason);}
+
   if([roofLeft,roofRight,roofWindLeft,roofWindRight,sideWindLeft,sideWindRight].some(v=>v===null||!Number.isFinite(v)))throw new Error("تمام بارهای سطحی باید عددی باشند.");
   const nodes=[],elements=[],restraints=[],elementLoads=[],base=[],eave=[];
   for(let j=0;j<=p.bays;j++){
@@ -1182,7 +1187,7 @@ function generateGreenhouseFrame(){
    base[j]=nodes.length;nodes.push({x,y:-p.columnEmbedment*1000});
    eave[j]=nodes.length;nodes.push({x,y:p.height*1000});
    restraints.push({node:base[j],dofs:[true,true,true]});
-   elements.push({id:"ستون-"+(j+1),i:base[j],j:eave[j],A:colSection?.A||A,E:colSection?.E||E,I:colSection?.I||I,section:colSection?{A:colSection.A,W:colSection.W,Fy:colSection.Fy,profile:colSection.profile,bendingAxis:colSection.bendingAxis}:null});
+   elements.push({id:"ستون-"+(j+1),i:base[j],j:eave[j],A:colResolved.A,E:colResolved.E,I:colResolved.I,section:colResolved.section});
   }
   const tributary=p.spacing,distribution=globalThis.SAHROUDFrameLoadDistribution?.surfacePressureToMemberLoad;
   if(typeof distribution!=="function")throw new Error("ماژول تبدیل بار سطحی به بار خطی عضو بارگذاری نشده است.");
@@ -1199,7 +1204,7 @@ function generateGreenhouseFrame(){
    const pairs=[[eave[j],ridge,"رفتر چپ دهانه "+(j+1),roofLeft,roofWindLeft],[ridge,eave[j+1],"رفتر راست دهانه "+(j+1),roofRight,roofWindRight]];
    for(const [ni,nj,id,verticalPressure,normalWindPressure] of pairs){
     const elIndex=elements.length;
-    elements.push({id,i:ni,j:nj,A:rafSection?.A||A,E:rafSection?.E||E,I:rafSection?.I||I,section:rafSection?{A:rafSection.A,W:rafSection.W,Fy:rafSection.Fy,profile:rafSection.profile,bendingAxis:rafSection.bendingAxis,shape:rafSection.shape,Ix:rafSection.Ix,Iy:rafSection.Iy,J:rafSection.J,Cw:rafSection.Cw,depth:rafSection.depth}:null});
+    elements.push({id,i:ni,j:nj,A:rafResolved.A,E:rafResolved.E,I:rafResolved.I,section:rafResolved.section});
     const vertical=distribution({pressureKPa:verticalPressure,tributaryWidthM:tributary,start:nodes[ni],end:nodes[nj],mode:"vertical-horizontal-projection"});
     const wind=distribution({pressureKPa:normalWindPressure,tributaryWidthM:tributary,start:nodes[ni],end:nodes[nj],mode:"normal-inward"});
     if(!vertical||!wind)throw new Error("تبدیل بار سطحی سقف به بار خطی عضو "+id+" ناموفق بود.");
