@@ -1229,6 +1229,12 @@ function generateGreenhouseFrame(){
   const geometryAudit=globalThis.SAHROUDGreenhouseFrameGeometryAudit?.auditGeneratedFrameGeometry(model,{bays:p.bays,bayWidth:p.bayWidth,height:p.height,ridge:p.ridge,columnEmbedment:p.columnEmbedment});
   if(!geometryAudit)throw new Error("ماژول ممیزی تطابق هندسه و قاب بارگذاری نشده است.");
   if(!geometryAudit.ok)throw new Error("ممیزی تطابق هندسه و قاب ناموفق است: "+geometryAudit.errors.join(" | "));
+  const frameCount=Math.max(1,Math.ceil(p.length/p.spacing));
+  const frameYs=Array.from({length:frameCount+1},(_,i)=>Math.min(p.length,i*p.spacing));
+  if(frameYs[frameYs.length-1]<p.length-1e-6)frameYs.push(p.length);
+  const sharedLayoutAudit=globalThis.SAHROUDGreenhouseFrameGeometryAudit?.auditGeneratedFrameAgainstSharedLayout(model,{geometry:{bays:p.bays,bayWidth:p.bayWidth,length:p.length,height:p.height,ridge:p.ridge,columnEmbedment:p.columnEmbedment},frameYs});
+  if(!sharedLayoutAudit)throw new Error("ممیزی مشترک قاب دوبعدی و چیدمان سه‌بعدی بارگذاری نشده است.");
+  if(!sharedLayoutAudit.ok)throw new Error("ممیزی تطبیق قاب دوبعدی با هندسه مشترک ناموفق است: "+sharedLayoutAudit.errors.join(" | "));
   $("frameModel").value=JSON.stringify(model,null,2);frameAnalysisLast=null;$("frameOutput").innerHTML="";
   status("autoFrameStatus","مدل قاب "+p.bays+" دهانه‌ای ساخته شد؛ "+nodes.length+" گره، "+elements.length+" عضو. بارهای سقف چپ/راست و فشار افقی دیوار با فاصله قاب "+fmt(tributary)+" متر به بار خطی محلی تبدیل شدند.");
   status("frameStatus","مدل از هندسه فعلی ساخته شد. اکنون «اجرای تحلیل قاب 2D» را انتخاب کنید.");
