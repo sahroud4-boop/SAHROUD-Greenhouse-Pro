@@ -1,4 +1,4 @@
-/* Structured, traceable LTB input evidence. This module validates records only; it never calculates resistance. */
+/* Structured, traceable LTB input evidence. This module validates inputs and assesses the narrowly scoped AISC point-torsional brace demand/capacity; it does not calculate member LTB resistance. */
 (function(root){
  "use strict";
  const numeric=v=>{if(typeof v==="number")return Number.isFinite(v)?v:null;if(typeof v==="string"&&v.trim()!==""){const n=Number(v);return Number.isFinite(n)?n:null;}return null;};
