@@ -17,6 +17,13 @@
   if(selected.some(b=>!Number.isInteger(b)||b<1||b>=frameYs.length)||new Set(selected).size!==selected.length)errors.push("فهرست دهانه‌های مهاربندی نامعتبر یا تکراری است.");
   const nodes=Array.isArray(model.nodes)?model.nodes:[],elements=Array.isArray(model.elements)?model.elements:[],stationY=Array.isArray(model.stationY_mm)?model.stationY_mm:[];
   if(stationY.length<2||stationY.some((y,i)=>!Number.isFinite(Number(y))||(i>0&&y<=stationY[i-1]))||!near(stationY[0],0)||!near(stationY[stationY.length-1],length*1000))errors.push("ایستگاه‌های نماینده مدل باید صعودی و شامل دو انتهای گلخانه باشند.");
+  const layoutApi=typeof module!=="undefined"&&module.exports?require("./greenhouse-member-layout.js"):root.SAHROUDGreenhouseMemberLayout;
+  if(!layoutApi||typeof layoutApi.buildGreenhouseMemberLayout!=="function")errors.push("موتور مرجع مشترک هندسه و متره بارگذاری نشده است.");
+  let sharedLayout=null;
+  if(layoutApi&&typeof layoutApi.buildGreenhouseMemberLayout==="function"){
+   try{sharedLayout=layoutApi.buildGreenhouseMemberLayout({geometry:g,frameYs,braceIntervals:selected.map(bay=>({bay,y0:Number(frameYs[bay-1]),y1:Number(frameYs[bay])}))});}
+   catch(e){errors.push("ساخت هندسه مرجع مشترک ناموفق است: "+e.message);}
+  }
   const nStations=stationY.length,nps=2*(bays+1)+bays,expectedNodeCount=nStations*nps;
   if(nodes.length!==expectedNodeCount)errors.push("تعداد گره‌ها با شبکه ایستگاه‌های طولی و قاب عرضی سازگار نیست.");
   const nodeIndex=(si,kind,j)=>si*nps+(kind==="base"?2*j:kind==="eave"?2*j+1:2*(bays+1)+j);
@@ -62,6 +69,7 @@
   const actualById=new Map();
   for(const el of elements){if(!el||!el.id||actualById.has(String(el.id)))errors.push("شناسه عضو خالی یا تکراری در خرپای طولی وجود دارد.");else actualById.set(String(el.id),el)}
   for(const ex of expected){const el=actualById.get(ex.id);if(!el){errors.push("عضو مورد انتظار در مدل موجود نیست: "+ex.id+".");continue}if(!samePair(el.i,el.j,ex.i,ex.j)||el.sectionRole!==ex.sectionRole||el.kind!==ex.kind)errors.push("اتصال گره یا نقش عضو با توپولوژی مرجع برابر نیست: "+ex.id+".")}
+  if(sharedLayout&&sharedLayout.members.braces.length!==selected.length*(4+4*bays))errors.push("تعداد مهاربندهای هندسه مرجع مشترک با آرایش انتخابی سازگار نیست.");
   const braces=elements.filter(x=>x.sectionRole==="braces");
   if(braces.length!==panels.length*(4+4*bays))errors.push("تعداد مهاربندهای طولی/سقفی با پنل‌های انتخاب‌شده سازگار نیست.");
   for(const item of mapping){const panel=item.representativePanel,actual0=stationY[panel]/1000,actual1=stationY[panel+1]/1000;if(!near(item.y0,actual0)||!near(item.y1,actual1))warnings.push("دهانه واقعی "+item.bay+" به پنل نماینده "+(panel+1)+" نگاشت شده، اما بازه طولی آن دقیقاً منطبق نیست؛ تحلیل محوری، تقریب هندسی است.");}
@@ -79,7 +87,7 @@
   const ld=model.loadDistribution||{};
   if(!near(ld.totalN,totalN)||!near(ld.perNodeN,perNode)||!near(ld.resultantN,totalN)||ld.nodeCount!==topNodes.length||ld.distribution!=="equal")errors.push("خلاصه توزیع بار ذخیره‌شده با بارهای واقعی مدل مطابقت ندارد.");
   if(mapping.some(item=>!near(item.y0,stationY[item.representativePanel]/1000)||!near(item.y1,stationY[item.representativePanel+1]/1000)))warnings.push("مدل مهاربندی طولی از پنل‌های نماینده محدودشده استفاده می‌کند و عین تمام دهانه‌های واقعی را مدل نمی‌کند.");
-  return {ok:errors.length===0,errors,warnings,scope:"longitudinal-model-integrity-only",checked:{nodes:nodes.length,members:elements.length,braceMembers:braces.length,bracedRepresentativePanels:panels,selectedActualBracingBays:selected,appliedResultant:sum,loadDistribution:"equal to front eave/ridge nodes",supports:"base X/Z fixed; Y fixed at both end stations",sharedLayoutComparison:"node coordinates and actual bracing intervals"}};
+  return {ok:errors.length===0,errors,warnings,scope:"longitudinal-model-integrity-only",checked:{nodes:nodes.length,members:elements.length,braceMembers:braces.length,bracedRepresentativePanels:panels,selectedActualBracingBays:selected,appliedResultant:sum,loadDistribution:"equal to front eave/ridge nodes",supports:"base X/Z fixed; Y fixed at both end stations",sharedLayoutComparison:sharedLayout?"shared member-layout engine":"unavailable",sharedLayoutBraceMembers:sharedLayout?.members?.braces?.length??null}};
  }
  const api={auditLongitudinalTrussModel};
  if(typeof module!=="undefined"&&module.exports)module.exports=api;
