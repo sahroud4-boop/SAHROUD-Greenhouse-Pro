@@ -34,6 +34,14 @@ for (const bad of [true,false,[],[1],{},null,"   "]) {
  assert.equal(api.validateLtbDesignInputs({records:[invalid]}).ok,false,"invalid moment station coordinate rejected");
 }
 for (const bad of [true,false,[],[1],{},null,"   "]) {
+ const invalid={...record,momentDiagram:[{x_mm:0,M_Nmm:0},{x_mm:record.memberLength_mm,M_Nmm:bad}]};
+ assert.equal(api.validateLtbDesignInputs({records:[invalid]}).ok,false,"invalid moment value rejected");
+}
+for (const bad of [true,false,[],[1],{},null,"   "]) {
+ const invalid={...record,loadHeight:{...record.loadHeight,value_mm:bad}};
+ assert.equal(api.validateLtbDesignInputs({records:[invalid]}).ok,false,"invalid load height rejected");
+}
+for (const bad of [true,false,[],[1],{},null,"   "]) {
  const invalid={...record,restraintEvidence:[{...record.restraintEvidence[0],position_mm:bad}]};
  assert.equal(api.validateLtbDesignInputs({records:[invalid]}).ok,false,"invalid restraint coordinate rejected");
 }
