@@ -139,6 +139,29 @@
 
   return {passed:checks.every(x=>x.passed),summary:{total:checks.length,passed:checks.filter(x=>x.passed).length,failed:checks.filter(x=>!x.passed).length},checks};
  }
+ function assessLtbBraceAdequacyReadiness(record={}){
+  const d=record.braceDesignBasis||{},missing=[];
+  const need=(condition,label)=>{if(!condition)missing.push(label)};
+  need(d.method==="AISC360-22-APP6-3-2-POINT-TORSIONAL","روش باید صریحاً AISC 360-22 Appendix 6.3.2 point torsional bracing باشد");
+  need(["LRFD","ASD"].includes(d.designMethod),"روش طراحی LRFD یا ASD ثبت نشده است");
+  need(d.memberScope==="flexure_only_zero_axial","اعمال دامنه تیر با خمش و نیروی محوری صفر تأیید نشده است");
+  need(["singly","doubly"].includes(d.sectionSymmetry),"تقارن تک‌محور یا دو‌محور مقطع I ثبت نشده است");
+  need(d.bracingRole==="member_stability_only","مشخص نیست مهار فقط برای پایداری عضو است و جزو سیستم باربر جانبی کلی نیست");
+  need(String(d.loadCaseId||"").trim()!=="","شناسه ترکیب بار طراحی ثبت نشده است");
+  for(const [key,label] of [["spanLength_mm","طول دهانه L (mm)"],["numberOfBracedPoints","تعداد نقاط مهار n"],["E_MPa","مدول الاستیسیته E (MPa)"],["Iyeff_mm4","ممان اینرسی مؤثر خارج از صفحه Iyeff (mm⁴)"],["ho_mm","فاصله مرکز تا مرکز بال‌ها ho (mm)"],["Mr_Nmm","بیشینه لنگر موردنیاز Mr (N·mm)"],["maxMrOverCb_Nmm","بیشینه Mr/Cb در قطعات مجاور (N·mm)"]])need(positive(d[key]),label+" معتبر و مثبت نیست");
+  need(Number.isInteger(numeric(d.numberOfBracedPoints))&&numeric(d.numberOfBracedPoints)>=1,"تعداد نقاط مهار باید عدد صحیح مثبت باشد");
+  need(finite(d.maxAxialForce_N)&&Math.abs(numeric(d.maxAxialForce_N))<=1e-9,"صفر بودن نیروی محوری عضو با مقدار عددی مستند نشده است");
+  const infiniteBeta=d.betaSecIsInfinite===true;
+  need(infiniteBeta||positive(d.betaSec_Nmm_per_rad),"سختی اعوجاجی جان βsec باید مثبت و مستند باشد یا حالت بی‌نهایت با دیتیل مهار تمام‌عمق توجیه شود");
+  if(infiniteBeta)need(String(d.betaSecEvidence||"").trim()!=="","مدرک دیتیل اتصال مهار نزدیک هر دو بال/دیافراگم تمام‌عمق برای βsec بی‌نهایت ثبت نشده است");
+  need(String(d.source||"").trim()!=="","منبع داده‌های طراحی مهار ثبت نشده است");
+  need(/^https?:\/\//i.test(String(d.sourceUrl||"")),"پیوند منبع داده‌های طراحی مهار معتبر نیست");
+  need(validDate(d.sourceDate),"تاریخ منبع داده‌های طراحی مهار معتبر نیست");
+  const braces=Array.isArray(record.restraintEvidence)?record.restraintEvidence:[];
+  need(braces.length>0&&braces.every(b=>b?.restraintMode==="twist"),"تمام نقاط مورد ارزیابی باید مهار پیچشی نقطه‌ای مستند باشند");
+  const ready=missing.length===0;
+  return {status:ready?"ready_for_calculation":"not_assessed",method:"AISC 360-22 Appendix 6.3.2 — point torsional bracing",missing,detail:ready?"ورودی‌های پایه برای محاسبه فراهم‌اند؛ هنوز هیچ تقاضای مهار، کفایت سختی یا ظرفیت مقایسه نشده است.":"کفایت مهار ارزیابی نشده است: "+missing.join("؛ ")};
+ }
  function assessLtbDesignInputs(input={}){
   const model=input.model||{},elements=Array.isArray(model.elements)?model.elements:[],nodes=Array.isArray(model.nodes)?model.nodes:[];
   const rafters=elements.filter(e=>String(e.id||"").startsWith("رفتر "));
@@ -161,7 +184,8 @@
    }
    if(!Number.isFinite(length)||length<=0)issues.push("طول هندسی عضو قابل استخراج نیست");
    else if(record&&numeric(record.memberLength_mm)!==null&&Math.abs(numeric(record.memberLength_mm)-length)>Math.max(1,1e-6*length))issues.push("طول ثبت‌شده با طول هندسی مدل یکسان نیست");
-   return {memberId:id,length_mm:length,status:issues.length?"missing":"review",issues};
+   const braceAdequacy=record?assessLtbBraceAdequacyReadiness(record):{status:"not_assessed",method:"AISC 360-22 Appendix 6.3.2 — point torsional bracing",missing:["رکورد LTB ثبت نشده است"],detail:"کفایت مهار ارزیابی نشده است"};
+   return {memberId:id,length_mm:length,status:issues.length?"missing":"review",issues,braceAdequacy};
   });
   const missing=findings.filter(x=>x.status==="missing");
   const globalIssues=[];
@@ -170,5 +194,5 @@
   const incomplete=!rafters.length||missing.length>0||globalIssues.length>0;
   return {status:incomplete?"missing":"review",rafters:findings,orphanRecords,duplicateRecordIds,globalIssues,validation:validateLtbDesignInputs(ltbInput),detail:!rafters.length?"مدل قاب رفتر قابل شناسایی ندارد":incomplete?"ممیزی ناقص است: "+[...missing.map(x=>x.memberId+" — "+x.issues.join("، ")),...globalIssues].join(" | "):"مدارک LTB برای هر رفتر به‌صورت مستقل کامل و با هندسه مدل سازگارند؛ این فقط ممیزی مدارک است و هیچ ظرفیت یا مقاومت LTB محاسبه نمی‌شود."};
  }
- root.SAHROUDLtbInputRegister={validateLtbDesignInputs,assessLtbDesignInputs,buildLtbMomentDiagramDraft,summarizeLtbBraceSpacing,selfTest,SHAPES};
+ root.SAHROUDLtbInputRegister={validateLtbDesignInputs,assessLtbDesignInputs,assessLtbBraceAdequacyReadiness,buildLtbMomentDiagramDraft,summarizeLtbBraceSpacing,selfTest,SHAPES};
 })(typeof globalThis!=="undefined"?globalThis:window);
