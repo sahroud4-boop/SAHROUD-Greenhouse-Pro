@@ -42,6 +42,7 @@ jobs:
           node --check /tmp/sahroud-inline.js
           node --check js/greenhouse-3d.js
           node --check tests/greenhouse-3d-section-orientation.test.cjs
+          node --check tests/frame-3d-to-2d-section-orientation.test.cjs
           node --check js/greenhouse-frame-geometry-audit.js
           node --check js/greenhouse-frame-section-assignment.js
           node --check js/greenhouse-member-takeoff.js
@@ -103,6 +104,9 @@ jobs:
 
       - name: Run greenhouse 3D section orientation regression tests
         run: node tests/greenhouse-3d-section-orientation.test.cjs
+
+      - name: Run integrated 3D-to-2D section orientation regression tests
+        run: node tests/frame-3d-to-2d-section-orientation.test.cjs
 
       - name: Run greenhouse member takeoff regression tests
         run: node tests/greenhouse-member-takeoff.test.cjs
