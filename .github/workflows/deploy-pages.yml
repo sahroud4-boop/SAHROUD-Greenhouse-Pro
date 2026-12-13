@@ -46,6 +46,8 @@ jobs:
           node --check js/greenhouse-frame-geometry-audit.js
           node --check js/greenhouse-frame-section-assignment.js
           node --check js/greenhouse-member-takeoff.js
+          node --check js/greenhouse-member-specs.js
+          node --check tests/greenhouse-member-specs.test.cjs
           node --check js/structural-load-register.js
           node --check js/structural-units.js
           node --check js/structural-load-cases.js
@@ -107,6 +109,9 @@ jobs:
 
       - name: Run integrated 3D-to-2D section orientation regression tests
         run: node tests/frame-3d-to-2d-section-orientation.test.cjs
+
+      - name: Run greenhouse member bank-to-geometry/takeoff synchronization tests
+        run: node tests/greenhouse-member-specs.test.cjs
 
       - name: Run greenhouse member takeoff regression tests
         run: node tests/greenhouse-member-takeoff.test.cjs
