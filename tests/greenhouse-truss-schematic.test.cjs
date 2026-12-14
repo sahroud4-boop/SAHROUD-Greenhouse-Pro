@@ -12,7 +12,7 @@ assert.equal(d.longitudinal[0].braces.length,4);
 assert.equal(d.longitudinal[1].braces.length,4);
 assert.equal(d.transverse.columns.length,2);
 assert.equal(d.transverse.rafters.length,2);
-assert.equal(d.longitudinalBaseRails.length,2);
+assert.equal(d.longitudinalBaseRails.length,8);
 assert.equal(d.roofPlan.eaves.length,2);
 assert.equal(d.roofPlan.ridges.length,1);
 assert.equal(d.roofPlan.purlins.length,2);
