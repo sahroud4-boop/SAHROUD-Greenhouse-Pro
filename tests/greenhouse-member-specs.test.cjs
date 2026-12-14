@@ -50,7 +50,8 @@ assert.equal(weightByRole.braces,null);
 // Runtime wiring regression: the browser page must load the member-specs global before the app script executes.
 const appHtml=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
 const specsTag=appHtml.indexOf('<script src="js/greenhouse-member-specs.js"></script>');
-const appScript=appHtml.indexOf('<script>\\n"use strict";');
+const appScriptMatch=/<script>\\s*"use strict";/.exec(appHtml);
+const appScript=appScriptMatch?.index??-1;
 assert.ok(specsTag>=0,"index.html must load greenhouse-member-specs.js");
 assert.ok(appScript>specsTag,"member specs module must load before the inline app script");
 
