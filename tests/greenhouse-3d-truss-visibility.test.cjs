@@ -15,6 +15,7 @@ const drawModel=app.slice(drawStart,drawEnd);
 for(const role of ["topChord","bottomChord","verticals","diagonals"])assert.ok(drawModel.includes("truss.members."+role),"3D model must draw "+role);
 assert.ok(drawModel.includes('"#a86d16",3.25'),"3D top chord must use a high-contrast foreground style");
 assert.ok(drawModel.includes('"#1675a8",3.0'),"3D bottom chord must use a high-contrast foreground style");
+assert.ok(app.includes("setModelView('front')")&&app.includes('else if(view==="front")'),"the viewer must provide a dedicated transverse truss elevation");
 assert.ok(app.includes("وتر فوقانی خرپا")&&app.includes("وتر تحتانی")&&app.includes("قائم‌ها")&&app.includes("قطری‌ها"),"3D legend must identify all truss member groups");
 assert.ok(schematic.includes('"#a86d16",3.2')&&schematic.includes('"#1675a8",3'),"transverse schematic chords must be solid and emphasized");
 assert.ok(schematic.includes('"#7444a5",2.8')&&schematic.includes('"#c04b78",2.8'),"transverse schematic web members must be solid and distinguishable");
