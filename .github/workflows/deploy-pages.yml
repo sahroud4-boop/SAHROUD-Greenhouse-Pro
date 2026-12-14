@@ -41,6 +41,8 @@ jobs:
           PY
           node --check /tmp/sahroud-inline.js
           node --check js/greenhouse-3d.js
+          node --check js/greenhouse-3d-roof-layout.js
+          node --check tests/greenhouse-3d-roof-layout.test.cjs
           node --check tests/greenhouse-3d-section-orientation.test.cjs
           node --check tests/frame-3d-to-2d-section-orientation.test.cjs
           node --check js/greenhouse-frame-geometry-audit.js
@@ -134,6 +136,9 @@ jobs:
 
       - name: Run greenhouse 3D section orientation regression tests
         run: node tests/greenhouse-3d-section-orientation.test.cjs
+
+      - name: Run greenhouse 3D roof-profile integration tests
+        run: node tests/greenhouse-3d-roof-layout.test.cjs
 
       - name: Run integrated 3D-to-2D section orientation regression tests
         run: node tests/frame-3d-to-2d-section-orientation.test.cjs
