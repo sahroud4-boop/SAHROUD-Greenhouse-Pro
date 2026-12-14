@@ -2064,7 +2064,7 @@ function calculateGeometry(){
  const takeoff=takeoffEngine({geometry:p,frames,frameYs,braceIntervals,longitudinalBays:totalLongitudinalBays});
  const transverseTrussBuilder=globalThis.SAHROUDGreenhouseTransverseTruss?.buildTransversePrattTruss,transverseTakeoffBuilder=globalThis.SAHROUDGreenhouseTransverseTrussTakeoff?.buildTransversePrattTakeoff;
  if(typeof transverseTrussBuilder!=="function"||typeof transverseTakeoffBuilder!=="function")throw new Error("موتور هندسه/متره خرپای عرضی بارگذاری نشده است.");
- const transverseTruss=transverseTrussBuilder({width:p.bayWidth,eaveHeight:p.height,rise:p.ridge,panels:p.transverseTrussPanels||4});
+ const transverseTruss=transverseTrussBuilder({width:p.bayWidth,eaveHeight:p.height,rise:p.ridge,panels:p.transverseTrussPanels||4,profile:p.roofProfileType||"gable"});
  const roofProfileBuilder=globalThis.SAHROUDGreenhouseRoofProfiles?.buildRoofProfileGeometry;if(typeof roofProfileBuilder!=="function")throw new Error("موتور پروفیل سقف بارگذاری نشده است.");
  const roofProfileGeometry=roofProfileBuilder({type:p.roofProfileType,width:p.bayWidth,eaveHeight:p.height,rise:p.ridge,panels:p.transverseTrussPanels||4,length:p.length,bays:p.bays});
  renderRoofProfileGeometry(roofProfileGeometry);
