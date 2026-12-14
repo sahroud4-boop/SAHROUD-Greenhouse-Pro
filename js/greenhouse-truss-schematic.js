@@ -70,9 +70,10 @@ function drawGreenhouseTrussSchematic(canvas,p,options={}){
  // Panelized transverse Pratt arrangement; tie and web members remain conceptual.
  for(let bay=0;bay<data.bays;bay++){
   const x0=bay*data.bayWidth,truss=data.transverseTruss;
-  for(const m of truss.members.topChord)line(q([x0+m.start[0],m.start[1],0]),q([x0+m.end[0],m.end[1],0]),"#c58a32",2.2,[3,3]);
-  for(const m of truss.members.bottomChord)line(q([x0+m.start[0],m.start[1],0]),q([x0+m.end[0],m.end[1],0]),"#4776a8",2,[6,4]);
-  for(const m of [...truss.members.verticals,...truss.members.diagonals])line(q([x0+m.start[0],m.start[1],0]),q([x0+m.end[0],m.end[1],0]),"#8b67a9",1.8,[5,4]);
+  for(const m of truss.members.topChord)line(q([x0+m.start[0],m.start[1],0]),q([x0+m.end[0],m.end[1],0]),"#a86d16",3.2);
+  for(const m of truss.members.bottomChord)line(q([x0+m.start[0],m.start[1],0]),q([x0+m.end[0],m.end[1],0]),"#1675a8",3);
+  for(const m of truss.members.verticals)line(q([x0+m.start[0],m.start[1],0]),q([x0+m.end[0],m.end[1],0]),"#7444a5",2.8);
+  for(const m of truss.members.diagonals)line(q([x0+m.start[0],m.start[1],0]),q([x0+m.end[0],m.end[1],0]),"#c04b78",2.8);
  }
  label("خرپای مفهومی "+(data.transverseTruss.profile==="arched"?"قوسی":"دوطرفه شیب‌دار")+" / "+data.transverseTruss.panels+" پنل؛ وتر بالا، وتر پایین، قائم و قطری",cx,ty+th-12,"#8a641e",10,"center");
  label("ستون و رفتر پیوسته: اعضای فعلی مدل",cx,ty+42,"#087f5b",10,"center");

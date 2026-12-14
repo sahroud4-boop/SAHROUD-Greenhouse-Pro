@@ -172,7 +172,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
     <div class="stat"><small>عرض کل</small><strong id="widthStat">—</strong></div><div class="stat"><small>مساحت کف</small><strong id="floorStat">—</strong></div><div class="stat"><small>تعداد قاب</small><strong id="frameStat">—</strong></div><div class="stat"><small>سطح پوشش</small><strong id="coverStat">—</strong></div>
    </div>
    <div class="columns">
-    <div class="card"><div class="pagehead"><h3>مدل سه‌بعدی تعاملی گلخانه</h3><div class="toolbar"><button class="btn-soft" onclick="setModelView('iso')">نمای ایزومتریک</button><button class="btn-soft" onclick="setModelView('top')">نمای بالا</button><button class="btn-soft" onclick="setModelView('side')">نمای جانبی</button><button class="btn-soft" onclick="resetModelView()">بازنشانی</button></div></div><div class="visual"><canvas id="model" aria-label="مدل سه‌بعدی تعاملی گلخانه" tabindex="0"></canvas></div><p class="muted">با کشیدن ماوس مدل را بچرخانید؛ با چرخ ماوس بزرگ‌نمایی کنید. این مدل هندسی تعاملی برای مشاهده است و جایگزین مدل BIM/CAD اجرایی یا تحلیل سازه‌ای نیست.</p></div>
+    <div class="card"><div class="pagehead"><h3>مدل سه‌بعدی تعاملی گلخانه</h3><div class="toolbar"><button class="btn-soft" onclick="setModelView('iso')">ایزومتریک</button><button class="btn-soft" onclick="setModelView('front')">نمای عرضی خرپا</button><button class="btn-soft" onclick="setModelView('side')">نمای طولی</button><button class="btn-soft" onclick="setModelView('top')">پلان بالا</button><button class="btn-soft" onclick="resetModelView()">بازنشانی</button></div></div><div class="visual"><canvas id="model" aria-label="مدل سه‌بعدی تعاملی گلخانه همراه خرپاهای عرضی" tabindex="0"></canvas></div><div class="long-truss-legend"><span><i class="long-truss-dot" style="background:#087f5b"></i>ستون و قاب اصلی</span><span><i class="long-truss-dot" style="background:#a86d16"></i>وتر فوقانی خرپا</span><span><i class="long-truss-dot" style="background:#1675a8"></i>وتر تحتانی</span><span><i class="long-truss-dot" style="background:#7444a5"></i>قائم‌ها</span><span><i class="long-truss-dot" style="background:#c04b78"></i>قطری‌ها</span><span><i class="long-truss-dot" style="background:#c45b28"></i>مهاربند طولی و سقفی</span></div><p class="muted">با کشیدن ماوس مدل را بچرخانید؛ با چرخ ماوس بزرگ‌نمایی کنید. خرپاهای عرضی در تمام قاب‌های نمایش‌داده‌شده با رنگ مجزا ترسیم می‌شوند. این مدل هندسی تعاملی برای مشاهده است و جایگزین مدل BIM/CAD اجرایی یا تحلیل سازه‌ای نیست.</p></div>
     <div class="card"><h3>خلاصه هندسی</h3><table><tbody>
      <tr><td>عرض کل</td><td id="vWidth">—</td></tr><tr><td>طول</td><td id="vLength">—</td></tr><tr><td>ارتفاع ستون از روی پی</td><td id="vHeight">—</td></tr><tr><td>طول مدفون ستون در بتن</td><td id="vColumnEmbedded">—</td></tr><tr><td>طول کل هر ستون برای متره و خرید</td><td id="vColumnTotal">—</td></tr><tr><td>ارتفاع تاج</td><td id="vRidge">—</td></tr><tr><td>طول واقعی شیب سقف</td><td id="vSlope">—</td></tr><tr><td>زاویه واقعی سقف از ارتفاع تاج</td><td id="vActualSlope">—</td></tr><tr><td>مساحت سقف</td><td id="vRoof">—</td></tr><tr><td>مساحت دیوارها</td><td id="vWalls">—</td></tr>
     </tbody></table></div>
@@ -2360,6 +2360,7 @@ const modelCamera={yaw:0.72,pitch:0.48,zoom:1};
 let modelPointer=null;
 function setModelView(view){
  if(view==="top"){modelCamera.yaw=0;modelCamera.pitch=0;modelCamera.zoom=1}
+ else if(view==="front"){modelCamera.yaw=0;modelCamera.pitch=Math.PI/2;modelCamera.zoom=1}
  else if(view==="side"){modelCamera.yaw=-Math.PI/2;modelCamera.pitch=Math.PI/2;modelCamera.zoom=1}
  else {modelCamera.yaw=0.72;modelCamera.pitch=0.48;modelCamera.zoom=1}
  if(geomResult.width)drawModel(geomResult);
@@ -2402,19 +2403,23 @@ function drawModel(p){
  const stride=Math.max(1,Math.ceil(frameYs.length/100));
  const shownYs=frameYs.filter((_,i)=>i%stride===0||i===frameYs.length-1);
  for(const y of shownYs){
-  if(globalThis.SAHROUDGreenhouseTransverseTruss?.buildTransversePrattTruss){
-   for(let j=0;j<bays;j++){
-    const truss=globalThis.SAHROUDGreenhouseTransverseTruss.buildTransversePrattTruss({width:bw,eaveHeight:H,rise:R,panels:p.transverseTrussPanels||4}),x0=j*bw;
-    for(const m of truss.members.bottomChord)add([x0+m.start[0],y,m.start[1]],[x0+m.end[0],y,m.end[1]],"#4776a8",1.5);
-    for(const m of [...truss.members.verticals,...truss.members.diagonals])add([x0+m.start[0],y,m.start[1]],[x0+m.end[0],y,m.end[1]],"#8b67a9",1.45);
-   }
-  }
   for(let j=0;j<bays;j++){
    const x=j*bw;
    add([x,y,-Math.max(0,p.columnEmbedment||0)],[x,y,H],"#087f5b",2.1);
    add([x,y,H],[x+bw/2,y,H+R],"#c58a32",2.2);
    add([x+bw/2,y,H+R],[x+bw,y,H],"#c58a32",2.2);
    add([x+bw,y,H],[x+bw,y,0],"#087f5b",2.1);
+  }
+ }
+ const trussBuilder=globalThis.SAHROUDGreenhouseTransverseTruss?.buildTransversePrattTruss;
+ if(typeof trussBuilder==="function"){
+  for(const y of shownYs)for(let j=0;j<bays;j++){
+   const x0=j*bw,truss=trussBuilder({width:bw,eaveHeight:H,rise:R,panels:p.transverseTrussPanels||4,profile:p.roofProfileType||"gable"});
+   // Draw the complete transverse truss as a foreground layer so its web members are not lost behind the primary frame.
+   for(const m of truss.members.topChord)add([x0+m.start[0],y,m.start[1]],[x0+m.end[0],y,m.end[1]],"#a86d16",3.25);
+   for(const m of truss.members.bottomChord)add([x0+m.start[0],y,m.start[1]],[x0+m.end[0],y,m.end[1]],"#1675a8",3.0);
+   for(const m of truss.members.verticals)add([x0+m.start[0],y,m.start[1]],[x0+m.end[0],y,m.end[1]],"#7444a5",2.8);
+   for(const m of truss.members.diagonals)add([x0+m.start[0],y,m.start[1]],[x0+m.end[0],y,m.end[1]],"#c04b78",2.8);
   }
  }
  for(let j=0;j<=bays;j++){
