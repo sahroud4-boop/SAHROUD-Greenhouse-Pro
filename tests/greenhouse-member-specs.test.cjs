@@ -1,5 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
 const {buildMemberSpecs}=require("../js/greenhouse-member-specs.js");
 const {buildGreenhouseMemberTakeoff}=require("../js/greenhouse-member-takeoff.js");
 const bank={
@@ -44,4 +46,18 @@ assert.equal(weightByRole.ridges,takeoff.members.find(x=>x.key==="ridges").total
 assert.equal(weightByRole.purlins,takeoff.members.find(x=>x.key==="purlins").totalLength*5.1);
 assert.equal(takeoff.members.find(x=>x.key==="braces").totalLength,0);
 assert.equal(weightByRole.braces,null);
+
+// Runtime wiring regression: the browser page must load the member-specs global before the app script executes.
+const appHtml=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
+const specsTag=appHtml.indexOf('<script src="js/greenhouse-member-specs.js"></script>');
+const appScriptMatch=/<script>\s*"use strict";/.exec(appHtml);
+const appScript=appScriptMatch?.index??-1;
+assert.ok(specsTag>=0,"index.html must load greenhouse-member-specs.js");
+assert.ok(appScript>specsTag,"member specs module must load before the inline app script");
+const showPageStart=appHtml.indexOf("function showPage(id){");
+const showPageEnd=appHtml.indexOf("\n",showPageStart);
+const showPageSource=appHtml.slice(showPageStart,showPageEnd);
+assert.ok(showPageSource.includes('if(id==="geometry")')&&showPageSource.includes("drawModel(geomResult)"),"returning to geometry page must redraw the hidden model canvas");
+assert.ok(showPageSource.includes('drawGreenhouseTrussSchematic($("trussSchematic")'),"returning to geometry page must redraw the greenhouse truss schematic");
+
 console.log("Greenhouse member bank-to-geometry/takeoff synchronization tests passed.");
