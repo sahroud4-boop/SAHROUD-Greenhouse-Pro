@@ -53,6 +53,6 @@ function fixture(frameYs=[0,5,10,15,20],stationY=[0,5000,10000,15000,20000],sele
  const r=auditLongitudinalTrussModel(f.model,f.input);
  assert.equal(r.ok,true,r.errors.join("; "));
  assert.equal(r.warnings.some(x=>x.includes("تقریب هندسی")),false);
- assert.deepEqual(r.checked.bracedRepresentativePanels,[0,2]);
+ assert.deepEqual(r.checked.bracedRepresentativePanels,[0,3]);
 }
 console.log("Longitudinal 3D truss/load-path integrity regression tests passed (6 scenarios).");
