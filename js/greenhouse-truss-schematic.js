@@ -24,7 +24,9 @@ function buildGreenhouseTrussSchematicData(p,options={}){
  });
  const transverse={columns:layout.members.columns.filter(m=>m.frame===1),rafters:layout.members.rafters.filter(m=>m.frame===1)};
  const selectedBays=[...new Set(intervals.map(x=>Number(x.bay)).filter(Number.isInteger))].sort((a,b)=>a-b);
- const longitudinalBaseRails=[0,width].flatMap(x=>frameYs.slice(0,-1).map((z,i)=>({start:[x,0,z],end:[x,0,frameYs[i+1]]})));\n const roofPlan={eaves:layout.members.eaves,ridges:layout.members.ridges,purlins:layout.members.purlins,braces:layout.members.braces.filter(m=>m.kind==="roof")};\n return {length:Number(p.length),height:Number(p.height),ridge:Number(p.ridge),transverseTruss,bays:geometry.bays,bayWidth:Number(p.bayWidth),width,frames:layout.frames,frameYs,selectedBays,longitudinal,longitudinalBaseRails,roofPlan,transverse,layout,actualCounts:{columns:layout.counts.columns,rafters:layout.counts.rafters,eaves:layout.counts.eaves,ridges:layout.counts.ridges,purlins:layout.counts.purlins,braces:layout.counts.braces},actualLengths:{...layout.totalLengths}};
+ const longitudinalBaseRails=[0,width].flatMap(x=>frameYs.slice(0,-1).map((z,i)=>({start:[x,0,z],end:[x,0,frameYs[i+1]]})));
+ const roofPlan={eaves:layout.members.eaves,ridges:layout.members.ridges,purlins:layout.members.purlins,braces:layout.members.braces.filter(m=>m.kind==="roof")};
+ return {length:Number(p.length),height:Number(p.height),ridge:Number(p.ridge),transverseTruss,bays:geometry.bays,bayWidth:Number(p.bayWidth),width,frames:layout.frames,frameYs,selectedBays,longitudinal,longitudinalBaseRails,roofPlan,transverse,layout,actualCounts:{columns:layout.counts.columns,rafters:layout.counts.rafters,eaves:layout.counts.eaves,ridges:layout.counts.ridges,purlins:layout.counts.purlins,braces:layout.counts.braces},actualLengths:{...layout.totalLengths}};
 }
 function drawGreenhouseTrussSchematic(canvas,p,options={}){
  if(!canvas||!p)return null;
