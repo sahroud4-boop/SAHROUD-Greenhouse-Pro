@@ -14,7 +14,7 @@ function buildGreenhouseTrussSchematicData(p,options={}){
  const geometry={...p,bays:Math.floor(Number(p.bays))},frameYs=stationsFor(geometry,options);
  const intervals=Array.isArray(options.braceIntervals)?options.braceIntervals:(Array.isArray(p.bracingBays)?p.bracingBays:[]).map(bay=>({bay,y0:frameYs[bay-1],y1:frameYs[bay]}));
  const layout=layoutApi.buildGreenhouseMemberLayout({geometry,frameYs,braceIntervals:intervals});
- const transverseTruss=trussApi.buildTransversePrattTruss({width:Number(p.bayWidth),eaveHeight:Number(p.height),rise:Number(p.ridge),panels:Number(p.transverseTrussPanels)||4});
+ const transverseTruss=trussApi.buildTransversePrattTruss({width:Number(p.bayWidth),eaveHeight:Number(p.height),rise:Number(p.ridge),panels:Number(p.transverseTrussPanels)||4,profile:String(p.roofProfileType||"gable")});
  const width=geometry.bays*Number(geometry.bayWidth);
  const longitudinal=[0,width].map((x,sideIndex)=>{
   const eaves=layout.members.eaves.filter(m=>Math.abs(m.start[0]-x)<1e-8);
@@ -61,7 +61,7 @@ function drawGreenhouseTrussSchematic(canvas,p,options={}){
   for(const m of truss.members.bottomChord)line(q([x0+m.start[0],m.start[1],0]),q([x0+m.end[0],m.end[1],0]),"#4776a8",1.8,[6,4]);
   for(const m of [...truss.members.verticals,...truss.members.diagonals])line(q([x0+m.start[0],m.start[1],0]),q([x0+m.end[0],m.end[1],0]),"#8b67a9",1.8,[5,4]);
  }
- label("خرپای پرات "+data.transverseTruss.panels+" پنل: وتر کششی و جان خط‌چین، پیشنهادی",cx,ty+th-12,"#8a641e",10,"center");
+ label("خرپای مفهومی "+(data.transverseTruss.profile==="arched"?"قوسی":"دوطرفه شیب‌دار")+" / "+data.transverseTruss.panels+" پنل",cx,ty+th-12,"#8a641e",10,"center");
  label("ستون و رفتر پیوسته: اعضای فعلی مدل",cx,ty+42,"#087f5b",10,"center");
  return data;
 }
