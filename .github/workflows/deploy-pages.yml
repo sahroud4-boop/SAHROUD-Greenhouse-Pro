@@ -122,6 +122,9 @@ jobs:
       - name: Run greenhouse longitudinal/transverse truss schematic tests
         run: node tests/greenhouse-truss-schematic.test.cjs
 
+      - name: Run exact longitudinal bracing station tests
+        run: node tests/greenhouse-longitudinal-stations.test.cjs
+
       - name: Run transverse Pratt truss geometry tests
         run: node tests/greenhouse-transverse-truss.test.cjs
 

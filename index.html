@@ -988,23 +988,15 @@ function longTrussProfileData(name){
  if(!Number.isFinite(resultantN)||Math.abs(resultantN-totalN)>Math.max(1e-8,Math.abs(totalN)*1e-12))throw new Error("برآیند بارهای گره‌ای با نیروی کل واردشده برابر نیست.");
  return {loads,totalN,perNodeN,resultantN,nodeCount:topNodes.length,direction:force>=0?"+Y":"-Y",distribution:"equal"};
 }
-function representativeLongitudinalStations(frameYs,requestedCount=5){
- if(!Array.isArray(frameYs)||frameYs.length<2||frameYs.some((y,i)=>!Number.isFinite(Number(y))||(i>0&&Number(y)<=Number(frameYs[i-1]))))throw new Error("مختصات قاب‌های طولی باید صعودی و معتبر باشند.");
- const count=Math.min(frameYs.length,Math.max(2,Math.floor(Number(requestedCount)||5)));
- const indices=[...new Set(Array.from({length:count},(_,i)=>Math.round(i*(frameYs.length-1)/(count-1))))];
- return indices.map(index=>({frameIndex:index,y:Number(frameYs[index])}));
+function representativeLongitudinalStations(frameYs,requestedCount=5,selectedBays=[]){
+ const api=globalThis.SAHROUDGreenhouseLongitudinalStations;
+ if(!api)throw new Error("ماژول ایستگاه‌بندی دقیق خرپای طولی بارگذاری نشده است.");
+ return api.buildRepresentativeStations(frameYs,selectedBays,requestedCount);
 }
 function mapSelectedBracingBaysToRepresentativePanels(frameYs,stationYs,selectedBays){
- if(!Array.isArray(stationYs)||stationYs.length<2||!Array.isArray(selectedBays))throw new Error("ایستگاه‌های نماینده یا دهانه‌های مهاربندی معتبر نیستند.");
- const panelMap=[];
- for(const bay of selectedBays){
-  if(!Number.isInteger(bay)||bay<1||bay>=frameYs.length)throw new Error("شماره دهانه مهاربندی خارج از محدوده قاب‌ها است.");
-  const midpoint=(Number(frameYs[bay-1])+Number(frameYs[bay]))/2;
-  let panel=0,best=Infinity;
-  for(let i=0;i<stationYs.length-1;i++){const distance=Math.abs(midpoint-(Number(stationYs[i])+Number(stationYs[i+1]))/2);if(distance<best){best=distance;panel=i}}
-  panelMap.push({bay,y0:Number(frameYs[bay-1]),y1:Number(frameYs[bay]),representativePanel:panel});
- }
- return {panels:[...new Set(panelMap.map(x=>x.representativePanel))].sort((a,b)=>a-b),panelMap};
+ const api=globalThis.SAHROUDGreenhouseLongitudinalStations;
+ if(!api)throw new Error("ماژول نگاشت دقیق دهانه‌های مهاربندی بارگذاری نشده است.");
+ return api.mapSelectedBracingBays(frameYs,stationYs,selectedBays);
 }
 function generateLongitudinalTruss(){
  try{
@@ -1012,7 +1004,7 @@ function generateLongitudinalTruss(){
   const p=geometryParams(),sections=longTrussSections(),totalForce=num("longTrussForce");
   if(!(p.bays>=1&&p.bays<=6&&p.length>0&&p.bayWidth>0&&p.height>0&&p.ridge>0))throw new Error("برای تولید این مدل، ۱ تا ۶ دهانه، طول و عرض مثبت، ارتفاع ستون و افزایش ارتفاع تاج مثبت لازم است.");
   if(totalForce===null)throw new Error("نیروی طولی کل باید عددی باشد؛ مثبت در جهت +Y و منفی در جهت -Y.");
-  const frameYs=geomResult?.frameYs;if(!Array.isArray(frameYs)||frameYs.length<2)throw new Error("مختصات قاب‌های واقعی برای مدل طولی موجود نیست.");const nodesPerStation=2*(p.bays+1)+p.bays,maxStations=Math.min(5,Math.floor(100/nodesPerStation));if(maxStations<2)throw new Error("برای حفظ سقف ۱۰۰ گره حل‌گر، تعداد دهانه‌های عرضی این مدل بیش از ظرفیت است.");const stationDefs=representativeLongitudinalStations(frameYs,maxStations),stationCount=stationDefs.length,ys=stationDefs.map(x=>x.y*1000),nodes=[],elements=[],restraints=[],loads=[],base=[],eave=[],ridge=[];
+  const frameYs=geomResult?.frameYs;if(!Array.isArray(frameYs)||frameYs.length<2)throw new Error("مختصات قاب‌های واقعی برای مدل طولی موجود نیست.");const selectedBays=getSelectedBracingBays(),nodesPerStation=2*(p.bays+1)+p.bays,maxStations=Math.min(5,Math.floor(100/nodesPerStation));if(maxStations<2)throw new Error("برای حفظ سقف ۱۰۰ گره حل‌گر، تعداد دهانه‌های عرضی این مدل بیش از ظرفیت است.");const stationDefs=representativeLongitudinalStations(frameYs,maxStations,selectedBays),stationCount=stationDefs.length,ys=stationDefs.map(x=>x.y*1000),nodes=[],elements=[],restraints=[],loads=[],base=[],eave=[],ridge=[];
   const addNode=(x,y,z)=>{const id=nodes.length;nodes.push({x,y,z});return id};
   for(let si=0;si<stationCount;si++){base[si]=[];eave[si]=[];ridge[si]=[];for(let j=0;j<=p.bays;j++){const x=j*p.bayWidth*1000;base[si][j]=addNode(x,ys[si],-p.columnEmbedment*1000);eave[si][j]=addNode(x,ys[si],p.height*1000)}for(let j=0;j<p.bays;j++)ridge[si][j]=addNode((j+.5)*p.bayWidth*1000,ys[si],(p.height+p.ridge)*1000)}
   const addMember=(i,j,id,kind,role)=>{const sec=sections[role];elements.push({id,i,j,A:sec.A,E:sec.E,Fy:sec.Fy,profile:sec.profile,source:sec.source||null,sourceUrl:sec.sourceUrl||null,sourceDate:sec.sourceDate||null,sectionRole:role,kind})};
@@ -1024,7 +1016,7 @@ function generateLongitudinalTruss(){
    for(let j=0;j<=p.bays;j++){addMember(base[si][j],base[si+1][j],"ریل پای طولی "+(j+1)+" - پنل "+(si+1),"ریل طولی","longitudinal");addMember(eave[si][j],eave[si+1][j],"تیر لبه طولی "+(j+1)+" - پنل "+(si+1),"تیر لبه طولی","longitudinal")}
    for(let j=0;j<p.bays;j++)addMember(ridge[si][j],ridge[si+1][j],"تیر تاج طولی "+(j+1)+" - پنل "+(si+1),"تیر تاج طولی","longitudinal");
   }
-  const selectedBays=getSelectedBracingBays(),braceMapping=mapSelectedBracingBaysToRepresentativePanels(frameYs,stationDefs.map(x=>x.y),selectedBays),bracedPanels=braceMapping.panels;
+  const braceMapping=mapSelectedBracingBaysToRepresentativePanels(frameYs,stationDefs.map(x=>x.y),selectedBays),bracedPanels=braceMapping.panels;
   for(const si of bracedPanels){
    for(const j of [0,p.bays]){addMember(base[si][j],eave[si+1][j],"مهاربند X دیوار جانبی A "+j+" پنل "+(si+1),"مهاربند دیوار جانبی","braces");addMember(eave[si][j],base[si+1][j],"مهاربند X دیوار جانبی B "+j+" پنل "+(si+1),"مهاربند دیوار جانبی","braces")}
    for(let j=0;j<p.bays;j++){addMember(eave[si][j],ridge[si+1][j],"مهاربند سقف چپ A دهانه "+(j+1)+" پنل "+(si+1),"مهاربند سقفی","braces");addMember(ridge[si][j],eave[si+1][j],"مهاربند سقف چپ B دهانه "+(j+1)+" پنل "+(si+1),"مهاربند سقفی","braces");addMember(ridge[si][j],eave[si+1][j+1],"مهاربند سقف راست A دهانه "+(j+1)+" پنل "+(si+1),"مهاربند سقفی","braces");addMember(eave[si][j+1],ridge[si+1][j],"مهاربند سقف راست B دهانه "+(j+1)+" پنل "+(si+1),"مهاربند سقفی","braces")}
@@ -3177,6 +3169,7 @@ window.SAHROUDGetFrameAnalysisSnapshot=function(){
 <script src="js/greenhouse-3d-roof-layout.js"></script>
 <script src="js/greenhouse-3d.js"></script>
 <script src="js/greenhouse-frame-geometry-audit.js"></script>
+<script src="js/greenhouse-longitudinal-stations.js"></script>
 <script src="js/greenhouse-longitudinal-truss-audit.js"></script>
 <script src="js/greenhouse-member-takeoff.js"></script>
 <script src="js/greenhouse-frame-section-assignment.js"></script>
