@@ -1,6 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict");
 const {auditLongitudinalTrussModel}=require("../js/greenhouse-longitudinal-truss-audit.js");
+const {mapSelectedBracingBays}=require("../js/greenhouse-longitudinal-stations.js");
 function fixture(frameYs=[0,5,10,15,20],stationY=[0,5000,10000,15000,20000],selected=[1,4],force=100){
  const g={bays:1,bayWidth:12,length:20,height:5,ridge:2.4,columnEmbedment:.15};
  const bays=g.bays,nps=2*(bays+1)+bays,nodes=[],elements=[],restraints=[],loads=[];
@@ -13,8 +14,7 @@ function fixture(frameYs=[0,5,10,15,20],stationY=[0,5000,10000,15000,20000],sele
   for(let j=0;j<bays;j++){add(eave[si][j],ridge[si][j],"رفتر چپ دهانه "+(j+1)+" - مقطع "+(si+1),"رفتر عرضی محوری","rafters");add(ridge[si][j],eave[si][j+1],"رفتر راست دهانه "+(j+1)+" - مقطع "+(si+1),"رفتر عرضی محوری","rafters");add(base[si][j],ridge[si][j],"قطری عرضی معادل چپ دهانه "+(j+1)+" - مقطع "+(si+1),"قطری عرضی معادل","ties");add(base[si][j+1],ridge[si][j],"قطری عرضی معادل راست دهانه "+(j+1)+" - مقطع "+(si+1),"قطری عرضی معادل","ties")}
  }
  for(let si=0;si<stationY.length-1;si++){for(let j=0;j<=bays;j++){add(base[si][j],base[si+1][j],"ریل پای طولی "+(j+1)+" - پنل "+(si+1),"ریل طولی","longitudinal");add(eave[si][j],eave[si+1][j],"تیر لبه طولی "+(j+1)+" - پنل "+(si+1),"تیر لبه طولی","longitudinal")}for(let j=0;j<bays;j++)add(ridge[si][j],ridge[si+1][j],"تیر تاج طولی "+(j+1)+" - پنل "+(si+1),"تیر تاج طولی","longitudinal")}
- const mapping=selected.map(bay=>{const mid=(frameYs[bay-1]+frameYs[bay])/2;let panel=0,best=Infinity;for(let i=0;i<stationY.length-1;i++){const d=Math.abs(mid-(stationY[i]+stationY[i+1])/2/1000);if(d<best){best=d;panel=i}}return {bay,y0:frameYs[bay-1],y1:frameYs[bay],representativePanel:panel}});
- const panels=[...new Set(mapping.map(x=>x.representativePanel))].sort((a,b)=>a-b);
+ const exactMapping=mapSelectedBracingBays(frameYs,stationY.map(y=>y/1000),selected),mapping=exactMapping.panelMap,panels=exactMapping.panels;
  for(const si of panels){for(const j of [0,bays]){add(base[si][j],eave[si+1][j],"مهاربند X دیوار جانبی A "+j+" پنل "+(si+1),"مهاربند دیوار جانبی","braces");add(eave[si][j],base[si+1][j],"مهاربند X دیوار جانبی B "+j+" پنل "+(si+1),"مهاربند دیوار جانبی","braces")}for(let j=0;j<bays;j++){add(eave[si][j],ridge[si+1][j],"مهاربند سقف چپ A دهانه "+(j+1)+" پنل "+(si+1),"مهاربند سقفی","braces");add(ridge[si][j],eave[si+1][j],"مهاربند سقف چپ B دهانه "+(j+1)+" پنل "+(si+1),"مهاربند سقفی","braces");add(ridge[si][j],eave[si+1][j+1],"مهاربند سقف راست A دهانه "+(j+1)+" پنل "+(si+1),"مهاربند سقفی","braces");add(eave[si][j+1],ridge[si+1][j],"مهاربند سقف راست B دهانه "+(j+1)+" پنل "+(si+1),"مهاربند سقفی","braces")}}
  for(let si=0;si<stationY.length;si++)for(let j=0;j<=bays;j++)restraints.push({node:base[si][j],dofs:[true,si===0||si===stationY.length-1,true]});
  const top=[...eave[0],...ridge[0]],totalN=force*1000,per=totalN/top.length;for(const node of top)loads.push({node,fx:0,fy:per,fz:0});
@@ -49,9 +49,10 @@ function fixture(frameYs=[0,5,10,15,20],stationY=[0,5000,10000,15000,20000],sele
  assert.equal(r.ok,false);assert.ok(r.errors.some(x=>x.includes("قیود پایه")));
 }
 {
- const f=fixture([0,2.5,5,7.5,10,12.5,15,17.5,20],[0,5000,10000,15000,20000],[1,8]);
+ const f=fixture([0,2.5,5,7.5,10,12.5,15,17.5,20],[0,2500,10000,17500,20000],[1,8]);
  const r=auditLongitudinalTrussModel(f.model,f.input);
  assert.equal(r.ok,true,r.errors.join("; "));
- assert.ok(r.warnings.some(x=>x.includes("تقریب هندسی")));
+ assert.equal(r.warnings.some(x=>x.includes("تقریب هندسی")),false);
+ assert.deepEqual(r.checked.bracedRepresentativePanels,[0,2]);
 }
 console.log("Longitudinal 3D truss/load-path integrity regression tests passed (6 scenarios).");
