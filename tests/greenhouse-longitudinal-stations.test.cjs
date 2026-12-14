@@ -25,5 +25,5 @@ const {buildRepresentativeStations,mapSelectedBracingBays}=require("../js/greenh
  assert.deepEqual(stations.map(x=>x.frameIndex),[0,1,2,3,4]);
  assert.deepEqual(mapSelectedBracingBays(frames,stations.map(x=>x.y),[1,4]).panels,[0,3]);
 }
-assert.throws(()=>mapSelectedBracingBays([0,2,4,6],[0,4,6],[1]),/انطباق/);
+assert.throws(()=>mapSelectedBracingBays([0,2,4,6],[0,4,6],[1]),/ایستگاه‌های نماینده/);
 console.log("Longitudinal exact bracing-bay station regression tests passed (5 scenarios).");
