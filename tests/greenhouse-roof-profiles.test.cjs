@@ -1,0 +1,11 @@
+"use strict";
+const assert=require("node:assert/strict");
+const {buildRoofProfileGeometry}=require("../js/greenhouse-roof-profiles.js");
+const g=buildRoofProfileGeometry({type:"gable",width:12,eaveHeight:5,rise:2.4,panels:4,length:20,bays:1});
+const a=buildRoofProfileGeometry({type:"arched",width:12,eaveHeight:5,rise:2.4,panels:4,length:20,bays:1});
+assert.equal(g.members.topChord.length,4);assert.equal(g.members.bottomChord.length,4);
+assert.ok(a.summary.topChordLength>g.summary.topChordLength,"arch curved segments length should differ from pitched roof chords");
+assert.ok(g.summary.totalMemberLength>0&&a.summary.roofSurfaceArea>0);
+assert.throws(()=>buildRoofProfileGeometry({type:"foo",width:12,eaveHeight:5,rise:2,panels:4,length:20,bays:1}),/پروفیل سقف/);
+assert.throws(()=>buildRoofProfileGeometry({type:"gable",width:12,eaveHeight:5,rise:2,panels:3,length:20,bays:1}),/تعداد پنل/);
+console.log("Parametric roof profile geometry tests passed.");
