@@ -24,7 +24,7 @@ function buildGreenhouseTrussSchematicData(p,options={}){
  });
  const transverse={columns:layout.members.columns.filter(m=>m.frame===1),rafters:layout.members.rafters.filter(m=>m.frame===1)};
  const selectedBays=[...new Set(intervals.map(x=>Number(x.bay)).filter(Number.isInteger))].sort((a,b)=>a-b);
- return {length:Number(p.length),height:Number(p.height),ridge:Number(p.ridge),transverseTruss,bays:geometry.bays,bayWidth:Number(p.bayWidth),width,frames:layout.frames,frameYs,selectedBays,longitudinal,transverse,layout,actualCounts:{columns:layout.counts.columns,rafters:layout.counts.rafters,eaves:layout.counts.eaves,ridges:layout.counts.ridges,purlins:layout.counts.purlins,braces:layout.counts.braces},actualLengths:{...layout.totalLengths}};
+ const longitudinalBaseRails=[0,width].flatMap(x=>frameYs.slice(0,-1).map((z,i)=>({start:[x,0,z],end:[x,0,frameYs[i+1]]})));\n const roofPlan={eaves:layout.members.eaves,ridges:layout.members.ridges,purlins:layout.members.purlins,braces:layout.members.braces.filter(m=>m.kind==="roof")};\n return {length:Number(p.length),height:Number(p.height),ridge:Number(p.ridge),transverseTruss,bays:geometry.bays,bayWidth:Number(p.bayWidth),width,frames:layout.frames,frameYs,selectedBays,longitudinal,longitudinalBaseRails,roofPlan,transverse,layout,actualCounts:{columns:layout.counts.columns,rafters:layout.counts.rafters,eaves:layout.counts.eaves,ridges:layout.counts.ridges,purlins:layout.counts.purlins,braces:layout.counts.braces},actualLengths:{...layout.totalLengths}};
 }
 function drawGreenhouseTrussSchematic(canvas,p,options={}){
  if(!canvas||!p)return null;
@@ -35,22 +35,32 @@ function drawGreenhouseTrussSchematic(canvas,p,options={}){
  const line=(a,b,color,width=2,dash=[])=>{ctx.beginPath();ctx.setLineDash(dash);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();ctx.setLineDash([])};
  const label=(txt,x,y,color="#294b3c",size=11,align="right")=>{ctx.fillStyle=color;ctx.font=size+"px Tahoma,Arial";ctx.textAlign=align;ctx.fillText(txt,x,y)};
  const panel=(x,y,pw,ph,title)=>{ctx.fillStyle="#f3f8f5";ctx.strokeStyle="#d6e5dc";ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(x,y,pw,ph,10);ctx.fill();ctx.stroke();label(title,x+pw-12,y+22,"#075b43",13)};
- // Longitudinal elevation: exact projections of shared-layout members, one side per half.
- panel(pad,10,sideW,sideH-8,"۱) نمای طولی — اعضای واقعی چیدمان مشترک");
- const sx=pad+40,sy=54,sw=Math.max(150,sideW-78),sh=sideH-112;
+ // 1) Longitudinal side-wall bracing elevation: top eave rail, base rail, columns and selected X-braces.
+ const sidePanelH=Math.max(150,Math.round((sideH-18)*.55)),roofPanelY=10+sidePanelH+8,roofPanelH=Math.max(120,sideH-sidePanelH-8);
+ panel(pad,10,sideW,sidePanelH,"۱) نمای طولی دیوار جانبی — تیر لبه، ریل پای طولی، ستون و مهاربند X");
+ const sx=pad+40,sy=54,sw=Math.max(150,sideW-78),sh=Math.max(55,sidePanelH-92);
  const px=z=>sx+(z/data.length)*sw,py=y=>sy+sh-(y/Math.max(data.height,1))*sh;
- data.longitudinal.forEach((side,idx)=>{
-  const offset=idx===0?0:Math.max(0,sh*.015);
-  side.eaves.forEach(m=>line([px(m.start[2]),py(m.start[1])-offset],[px(m.end[2]),py(m.end[1])-offset],"#087f5b",3));
-  side.columns.forEach(m=>line([px(m.start[2]),py(m.start[1])],[px(m.end[2]),py(m.end[1])],"#3478b9",1.6));
-  side.braces.forEach(m=>line([px(m.start[2]),py(m.start[1])],[px(m.end[2]),py(m.end[1])],"#d97732",2.7));
+ data.longitudinalBaseRails.forEach(m=>line([px(m.start[2]),py(0)],[px(m.end[2]),py(0)],"#647d70",2.4));
+ data.longitudinal.forEach(side=>{
+  side.eaves.forEach(m=>line([px(m.start[2]),py(m.start[1])],[px(m.end[2]),py(m.end[1])],"#087f5b",3.2));
+  side.columns.forEach(m=>line([px(m.start[2]),py(m.start[1])],[px(m.end[2]),py(m.end[1])],"#3478b9",1.7));
+  side.braces.forEach(m=>line([px(m.start[2]),py(m.start[1])],[px(m.end[2]),py(m.end[1])],"#d97732",2.8));
  });
- label("تیرهای لبه طولی",sx+sw,py(data.height)-12,"#087f5b",10);
- label("قاب‌ها / ستون‌های واقعی",sx+sw,py(0)+15,"#3478b9",10);
- label("مهاربندهای واقعی در دهانه‌های انتخاب‌شده",sx+sw,sideH-18,"#b85c22",10);
+ label("تیر لبه = وتر بالایی",sx+sw,py(data.height)-10,"#087f5b",10);
+ label("ریل پای طولی = خط پایینی",sx+sw,py(0)+14,"#647d70",10);
+ label("ستون‌ها و مهاربند X در دهانه‌های منتخب",sx+sw,sidePanelH-16,"#b85c22",10);
+ // 2) Roof plan: both roof slopes, longitudinal eave/ridge/purlin rails and the actual roof X-braces.
+ panel(pad,roofPanelY,sideW,roofPanelH,"۲) پلان خرپای طولی سقف — تیرهای لبه/تاج، لاپه‌ها و مهاربندهای قطری");
+ const rx0=pad+40,ry0=roofPanelY+43,rw=Math.max(150,sideW-78),rh=Math.max(48,roofPanelH-78);
+ const rpx=z=>rx0+(z/data.length)*rw,rpy=x=>ry0+rh-(x/data.width)*rh;
+ for(const m of data.roofPlan.eaves)line([rpx(m.start[2]),rpy(m.start[0])],[rpx(m.end[2]),rpy(m.end[0])],"#087f5b",2.5);
+ for(const m of data.roofPlan.ridges)line([rpx(m.start[2]),rpy(m.start[0])],[rpx(m.end[2]),rpy(m.end[0])],"#c58a32",2.8);
+ for(const m of data.roofPlan.purlins)line([rpx(m.start[2]),rpy(m.start[0])],[rpx(m.end[2]),rpy(m.end[0])],"#5c987c",1.5,[4,3]);
+ for(const m of data.roofPlan.braces)line([rpx(m.start[2]),rpy(m.start[0])],[rpx(m.end[2]),rpy(m.end[0])],"#d97732",2.5);
+ label("مهاربندهای سقف در پنل‌های انتخابی",rx0+rw,roofPanelY+roofPanelH-12,"#b85c22",10);
  // Transverse section: exact columns and rafters from the same layout.
  const tx=narrow?pad:Math.round(w*.66),ty=narrow?sideH+6:10,tw=narrow?w-2*pad:w-tx-pad,th=narrow?h-ty-12:h-10;
- panel(tx,ty,tw,th,"۲) نمای عرضی — قاب موجود و خرپای پیشنهادی");
+ panel(tx,ty,tw,th,"۳) نمای عرضی — قاب موجود و خرپای پیشنهادی");
  const margin=32,usableW=Math.max(80,tw-2*margin),usableH=Math.max(100,th-90),xScale=usableW/data.width,yScale=usableH/(data.height+data.ridge),scale=Math.min(xScale,yScale),drawW=data.width*scale,drawH=(data.height+data.ridge)*scale,cx=tx+tw/2,baseY=ty+th-38,originX=cx-drawW/2;
  const q=(pt)=>[originX+pt[0]*scale,baseY-pt[1]*scale];
  data.transverse.columns.forEach(m=>line(q(m.start),q(m.end),"#087f5b",3));
@@ -58,10 +68,11 @@ function drawGreenhouseTrussSchematic(canvas,p,options={}){
  // Panelized transverse Pratt arrangement; tie and web members remain conceptual.
  for(let bay=0;bay<data.bays;bay++){
   const x0=bay*data.bayWidth,truss=data.transverseTruss;
-  for(const m of truss.members.bottomChord)line(q([x0+m.start[0],m.start[1],0]),q([x0+m.end[0],m.end[1],0]),"#4776a8",1.8,[6,4]);
+  for(const m of truss.members.topChord)line(q([x0+m.start[0],m.start[1],0]),q([x0+m.end[0],m.end[1],0]),"#c58a32",2.2,[3,3]);
+  for(const m of truss.members.bottomChord)line(q([x0+m.start[0],m.start[1],0]),q([x0+m.end[0],m.end[1],0]),"#4776a8",2,[6,4]);
   for(const m of [...truss.members.verticals,...truss.members.diagonals])line(q([x0+m.start[0],m.start[1],0]),q([x0+m.end[0],m.end[1],0]),"#8b67a9",1.8,[5,4]);
  }
- label("خرپای مفهومی "+(data.transverseTruss.profile==="arched"?"قوسی":"دوطرفه شیب‌دار")+" / "+data.transverseTruss.panels+" پنل",cx,ty+th-12,"#8a641e",10,"center");
+ label("خرپای مفهومی "+(data.transverseTruss.profile==="arched"?"قوسی":"دوطرفه شیب‌دار")+" / "+data.transverseTruss.panels+" پنل؛ وتر بالا، وتر پایین، قائم و قطری",cx,ty+th-12,"#8a641e",10,"center");
  label("ستون و رفتر پیوسته: اعضای فعلی مدل",cx,ty+42,"#087f5b",10,"center");
  return data;
 }
