@@ -49,14 +49,13 @@
    for(let j=0;j<=bays;j++){add("ریل پای طولی "+(j+1)+" - پنل "+(si+1),nodeIndex(si,"base",j),nodeIndex(si+1,"base",j),"longitudinal","ریل طولی");add("تیر لبه طولی "+(j+1)+" - پنل "+(si+1),nodeIndex(si,"eave",j),nodeIndex(si+1,"eave",j),"longitudinal","تیر لبه طولی")}
    for(let j=0;j<bays;j++)add("تیر تاج طولی "+(j+1)+" - پنل "+(si+1),nodeIndex(si,"ridge",j),nodeIndex(si+1,"ridge",j),"longitudinal","تیر تاج طولی");
   }
-  const mapping=[];
-  for(const bay of selected){
-   const mid=(Number(frameYs[bay-1])+Number(frameYs[bay]))/2;
-   let panel=0,best=Infinity;
-   for(let i=0;i<nStations-1;i++){const d=Math.abs(mid-(stationY[i]+stationY[i+1])/2/1000);if(d<best){best=d;panel=i}}
-   mapping.push({bay,y0:Number(frameYs[bay-1]),y1:Number(frameYs[bay]),representativePanel:panel});
+  const stationApi=typeof module!=="undefined"&&module.exports?require("./greenhouse-longitudinal-stations.js"):root.SAHROUDGreenhouseLongitudinalStations;
+  let mapping=[],panels=[];
+  if(!stationApi||typeof stationApi.mapSelectedBracingBays!=="function")errors.push("ماژول نگاشت دقیق دهانه‌های مهاربندی برای ممیزی بارگذاری نشده است.");
+  else{
+   try{const exact=stationApi.mapSelectedBracingBays(frameYs,stationY.map(y=>Number(y)/1000),selected);mapping=exact.panelMap;panels=exact.panels;}
+   catch(e){errors.push("نگاشت دقیق دهانه‌های مهاربندی در ممیزی ناموفق است: "+e.message);}
   }
-  const panels=[...new Set(mapping.map(x=>x.representativePanel))].sort((a,b)=>a-b);
   if(JSON.stringify(model.generationInputs?.bracingBays)!==JSON.stringify(selected))errors.push("دهانه‌های مهاربندی مدل با انتخاب‌های هندسی فعلی برابر نیستند.");
   if(JSON.stringify(model.generationInputs?.bracingPanelMap)!==JSON.stringify(mapping))errors.push("نگاشت دهانه‌های واقعی به پنل‌های نماینده نادرست یا ناقص است.");
   if(JSON.stringify(model.bracedPanels)!==JSON.stringify(panels))errors.push("فهرست پنل‌های مهاربندی‌شده با نگاشت دهانه‌های واقعی سازگار نیست.");
@@ -72,7 +71,7 @@
   if(sharedLayout&&sharedLayout.members.braces.length!==selected.length*(4+4*bays))errors.push("تعداد مهاربندهای هندسه مرجع مشترک با آرایش انتخابی سازگار نیست.");
   const braces=elements.filter(x=>x.sectionRole==="braces");
   if(braces.length!==panels.length*(4+4*bays))errors.push("تعداد مهاربندهای طولی/سقفی با پنل‌های انتخاب‌شده سازگار نیست.");
-  for(const item of mapping){const panel=item.representativePanel,actual0=stationY[panel]/1000,actual1=stationY[panel+1]/1000;if(!near(item.y0,actual0)||!near(item.y1,actual1))warnings.push("دهانه واقعی "+item.bay+" به پنل نماینده "+(panel+1)+" نگاشت شده، اما بازه طولی آن دقیقاً منطبق نیست؛ تحلیل محوری، تقریب هندسی است.");}
+  for(const item of mapping){const panel=item.representativePanel,actual0=stationY[panel]/1000,actual1=stationY[panel+1]/1000;if(!near(item.y0,actual0)||!near(item.y1,actual1))errors.push("دو انتهای دهانه مهاربندی واقعی "+item.bay+" دقیقاً بر ایستگاه‌های متوالی منطبق نیستند.");}
   const expectedRestraints=[];
   for(let si=0;si<nStations;si++)for(let j=0;j<=bays;j++)expectedRestraints.push({node:nodeIndex(si,"base",j),dofs:[true,si===0||si===nStations-1,true]});
   if(JSON.stringify(model.restraints)!==JSON.stringify(expectedRestraints))errors.push("قیود پایه با فرضیات صریح مدل طولی مطابقت ندارند.");
@@ -86,7 +85,7 @@
   if(!near(sum.fx,0)||!near(sum.fy,totalN)||!near(sum.fz,0))errors.push("برآیند نیروهای اعمالی با نیروی کل واردشده از رابط برابر نیست.");
   const ld=model.loadDistribution||{};
   if(!near(ld.totalN,totalN)||!near(ld.perNodeN,perNode)||!near(ld.resultantN,totalN)||ld.nodeCount!==topNodes.length||ld.distribution!=="equal")errors.push("خلاصه توزیع بار ذخیره‌شده با بارهای واقعی مدل مطابقت ندارد.");
-  if(mapping.some(item=>!near(item.y0,stationY[item.representativePanel]/1000)||!near(item.y1,stationY[item.representativePanel+1]/1000)))warnings.push("مدل مهاربندی طولی از پنل‌های نماینده محدودشده استفاده می‌کند و عین تمام دهانه‌های واقعی را مدل نمی‌کند.");
+  if(nStations<frameYs.length)warnings.push("مدل طولی فقط ایستگاه‌های نماینده را برای محدودیت ظرفیت حل‌گر نگه می‌دارد؛ دهانه‌های مهاربندی انتخاب‌شده دقیقاً در مدل حضور دارند، اما قاب‌های بدون مهاربندِ حذف‌شده به‌صورت مستقل مدل نشده‌اند.");
   return {ok:errors.length===0,errors,warnings,scope:"longitudinal-model-integrity-only",checked:{nodes:nodes.length,members:elements.length,braceMembers:braces.length,bracedRepresentativePanels:panels,selectedActualBracingBays:selected,appliedResultant:sum,loadDistribution:"equal to front eave/ridge nodes",supports:"base X/Z fixed; Y fixed at both end stations",sharedLayoutComparison:sharedLayout?"shared member-layout engine":"unavailable",sharedLayoutBraceMembers:sharedLayout?.members?.braces?.length??null}};
  }
  const api={auditLongitudinalTrussModel};
