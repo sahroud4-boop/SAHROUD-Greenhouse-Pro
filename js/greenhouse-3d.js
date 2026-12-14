@@ -120,7 +120,7 @@
  function addMemberBeam(role,a,b,w,d,material,p){addSectionBeam(a,b,p.memberSpecs&&p.memberSpecs[role]&&p.memberSpecs[role].section,material,w,d)}
  function addBox(x,y,z,sx,sy,sz,material){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;root.add(m)}
  function clearRoot(){while(root.children.length){const o=root.children.pop();if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}}}
- function keyOf(p){return [p.bays,p.bayWidth,p.length,p.spacing,p.height,p.ridge,p.columnEmbedment,p.footingDepth,p.footingLength,p.footingWidth,p.footingCount,(p.bracingBays||[]).join(","),JSON.stringify(p.memberSpecs||{})].join("|")}
+ function keyOf(p){return [p.bays,p.bayWidth,p.length,p.spacing,p.height,p.ridge,p.roofProfileType||"gable",p.transverseTrussPanels||4,p.columnEmbedment,p.footingDepth,p.footingLength,p.footingWidth,p.footingCount,(p.bracingBays||[]).join(","),JSON.stringify(p.memberSpecs||{})].join("|")}
  function build(p){
   clearRoot();
   const bays=Math.max(1,Math.floor(Number(p.bays)||1)),bw=Number(p.bayWidth)||1,L=Number(p.length)||1,H=Number(p.height)||1,R=Number(p.ridge)||0,width=bays*bw;
@@ -132,17 +132,24 @@
   if(!layoutApi||typeof layoutApi.buildGreenhouseMemberLayout!=="function")throw new Error("Shared greenhouse member layout is unavailable");
   const braceIntervals=(Array.isArray(p.bracingBays)?p.bracingBays:[]).map(bay=>({bay,y0:ys[bay-1],y1:ys[bay]}));
   const layout=layoutApi.buildGreenhouseMemberLayout({geometry:p,frameYs:ys,braceIntervals});
+  const roofLayoutApi=host.SAHROUDGreenhouse3DRoofLayout;
+  if(!roofLayoutApi||typeof roofLayoutApi.buildGreenhouse3DRoofLayout!=="function")throw new Error("3D roof-profile layout module is unavailable");
+  const roofLayout=roofLayoutApi.buildGreenhouse3DRoofLayout({bays,bayWidth:bw,length:L,height:H,ridge:R,panels:Number(p.transverseTrussPanels)||4,profile:p.roofProfileType||"gable",frameYs:ys});
   const materials={columns:steel,rafters:gold,eaves:steel,ridges:gold,purlins:purlin,braces:brace};
   const fallback={columns:[.12,.12],rafters:[.095,.11],eaves:[.09,.09],ridges:[.085,.085],purlins:[.055,.065],braces:[.055,.065]};
-  for(const member of layout.all){const dims=member.role==="braces"?(member.kind==="side-wall"?[.065,.075]:[.055,.065]):(fallback[member.role]||[.065,.075]);addMemberBeam(member.role,member.start,member.end,...dims,materials[member.role]||steel,p)}
+  for(const member of layout.all){if(["rafters","ridges","purlins"].includes(member.role))continue;const dims=member.role==="braces"?(member.kind==="side-wall"?[.065,.075]:[.055,.065]):(fallback[member.role]||[.065,.075]);addMemberBeam(member.role,member.start,member.end,...dims,materials[member.role]||steel,p)}
+  for(const member of roofLayout.members){const dims=fallback[member.role]||[.065,.075];addMemberBeam(member.role,member.start,member.end,...dims,materials[member.role]||steel,p)}
+  // Roof skin follows the selected profile panel-by-panel (not a flat gable approximation).
+  for(let bay=0;bay<bays;bay++)for(let panel=0;panel<roofLayout.topNodes.length-1;panel++){
+   const a=roofLayout.topNodes[panel],b=roofLayout.topNodes[panel+1],x0=bay*bw,geo=new THREE.BufferGeometry();
+   geo.setAttribute("position",new THREE.Float32BufferAttribute([x0+a.x,a.y,0,x0+b.x,b.y,0,x0+b.x,b.y,L,x0+a.x,a.y,L],3));
+   geo.setIndex([0,1,2,0,2,3]);geo.computeVertexNormals();const skin=new THREE.Mesh(geo,cover);skin.receiveShadow=true;root.add(skin);
+  }
   ys.forEach(z=>{for(let j=0;j<=bays;j++){
    const x=j*bw;
    if(p.footingDepth>0&&p.footingLength>0&&p.footingWidth>0&&p.footingCount>0)addBox(x,-Number(p.footingDepth)/2,z,Number(p.footingLength),Number(p.footingDepth),Number(p.footingWidth),concrete);
   }});
-  for(let j=0;j<bays;j++){
-   const x=j*bw;
-   for(let side=0;side<2;side++){const x0=x+(side?bw/2:0),x1=x+(side?bw:bw/2),y0=side?H+R:H,y1=side?H:H+R,geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute([x0,y0,0,x1,y1,0,x1,y1,L,x0,y0,L],3));geo.setIndex([0,1,2,0,2,3]);geo.computeVertexNormals();root.add(new THREE.Mesh(geo,cover))}
-  }
+  // Profile-aware roof skin is already generated from roofLayout above.
   addBeam([0,.015,0],[width,.015,0],.025,.025,line);addBeam([width,.015,0],[width,.015,L],.025,.025,line);addBeam([width,.015,L],[0,.015,L],.025,.025,line);addBeam([0,.015,L],[0,.015,0],.025,.025,line);
   root.position.set(-width/2,0,-L/2);const maxDim=Math.max(width,L,H+R,8);grid.scale.setScalar(Math.max(1,maxDim/90));return {width,L,H,R,maxDim};
  }
