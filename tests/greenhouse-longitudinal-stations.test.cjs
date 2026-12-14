@@ -10,10 +10,10 @@ const {buildRepresentativeStations,mapSelectedBracingBays}=require("../js/greenh
  assert.deepEqual(mapped.panelMap.map(x=>[x.bay,x.representativePanel]),[[1,0],[8,3]]);
 }
 {
- const frames=[0,2,4,6,8,10,12,14,16,18,20];
- const stations=buildRepresentativeStations(frames,[2,9],5);
- assert.deepEqual(stations.map(x=>x.frameIndex),[0,1,2,9,10]);
- assert.deepEqual(mapSelectedBracingBays(frames,stations.map(x=>x.y),[2,9]).panels,[1,3]);
+ const frames=[0,2,4,6,8,10,12,14,16];
+ const stations=buildRepresentativeStations(frames,[2,8],5);
+ assert.deepEqual(stations.map(x=>x.frameIndex),[0,1,2,7,8]);
+ assert.deepEqual(mapSelectedBracingBays(frames,stations.map(x=>x.y),[2,8]).panels,[1,3]);
 }
 {
  const frames=Array.from({length:13},(_,i)=>i*2);
