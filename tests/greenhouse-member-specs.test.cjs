@@ -54,7 +54,10 @@ const appScriptMatch=/<script>\s*"use strict";/.exec(appHtml);
 const appScript=appScriptMatch?.index??-1;
 assert.ok(specsTag>=0,"index.html must load greenhouse-member-specs.js");
 assert.ok(appScript>specsTag,"member specs module must load before the inline app script");
-assert.match(appHtml,/function showPage\\(id\\)\\{[^}]*if\\(id==="geometry"\\)\\{[^}]*drawModel\\(geomResult\\)/,"returning to geometry page must redraw the hidden model canvas");
-assert.match(appHtml,/drawGreenhouseTrussSchematic\\(\\$\\("trussSchematic"\\)/,"returning to geometry page must redraw the greenhouse truss schematic");
+const showPageStart=appHtml.indexOf("function showPage(id){");
+const showPageEnd=appHtml.indexOf("\n",showPageStart);
+const showPageSource=appHtml.slice(showPageStart,showPageEnd);
+assert.ok(showPageSource.includes('if(id==="geometry")')&&showPageSource.includes("drawModel(geomResult)"),"returning to geometry page must redraw the hidden model canvas");
+assert.ok(showPageSource.includes('drawGreenhouseTrussSchematic($("trussSchematic")'),"returning to geometry page must redraw the greenhouse truss schematic");
 
 console.log("Greenhouse member bank-to-geometry/takeoff synchronization tests passed.");
