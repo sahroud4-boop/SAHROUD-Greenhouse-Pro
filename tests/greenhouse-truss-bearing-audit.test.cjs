@@ -1,0 +1,10 @@
+"use strict";
+const assert=require("node:assert/strict");
+const {auditTransverseTrussBearings}=require("../js/greenhouse-truss-bearing-audit.js");
+const truss={nodes:{bottom:[[0,5],[2,5],[4,5],[6,5],[8,5],[10,5],[12,5]]}};
+const good=auditTransverseTrussBearings({truss,frameYs:[0,4,8],bays:2,bayWidth:6,eaveHeight:5});
+assert.equal(good.passed,true);assert.equal(good.trussCount,6);assert.equal(good.bearingCount,12);assert.equal(good.uniqueColumnLines,9);assert.equal(good.sharedInteriorBearings,3);
+const bad=auditTransverseTrussBearings({truss:{nodes:{bottom:[[.01,5],[6,5]]}},frameYs:[0,8],bays:1,bayWidth:6,eaveHeight:5});
+assert.equal(bad.passed,false);assert.equal(bad.leftAligned,false);assert.equal(bad.rightAligned,true);
+assert.throws(()=>auditTransverseTrussBearings({truss,frameYs:[0],bays:2,bayWidth:6,eaveHeight:5}),/پارامترهای ممیزی/);
+console.log("Transverse truss bearing audit tests passed.");
