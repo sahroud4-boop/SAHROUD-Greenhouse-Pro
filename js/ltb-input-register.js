@@ -78,10 +78,13 @@
   return {ok:hasEnds,candidateIntervals,maxCandidateSpacing_mm:candidateIntervals.length?Math.max(...candidateIntervals.map(x=>x.spacing_mm)):null,eligibleStations:unique.length,detail:hasEnds?"فاصله‌های هندسی بین نقاط مهارِ دارای نوع و مدرک صریح استخراج شدند؛ کفایت سختی و مقاومت مهارها هنوز کنترل نشده است. این فاصله‌ها Lb طراحی تأییدشده نیستند.":"برای استخراج فاصله‌های هندسی، نقاط ابتدا و انتها و نوع مهار واجد شرایط با مدرک کامل لازم است."};
  }
  function buildLtbMomentDiagramDraft(input={}){
+  const demandBasis=input.demandBasis||null;
   const model=input.model||{},analysis=input.analysis||{},elements=Array.isArray(model.elements)?model.elements:[],nodes=Array.isArray(model.nodes)?model.nodes:[],members=Array.isArray(analysis.members)?analysis.members:[];
   const existing=Array.isArray(input.existingInputs?.records)?input.existingInputs.records:[];
   const rafters=elements.filter(e=>String(e.id||"").startsWith("رفتر "));
   const errors=[],records=[];
+  const basisReady=!!demandBasis&&demandBasis.approval===false&&String(demandBasis.reference||"").trim()!==""&&String(demandBasis.edition||"").trim()!==""&&String(demandBasis.clause||"").trim()!==""&&String(demandBasis.method||"").trim()!==""&&String(demandBasis.runAt||"").trim()!==""&&Array.isArray(demandBasis.caseNames)&&demandBasis.caseNames.length>0;
+  if(!basisReady)errors.push("مبنای ترکیب بار ثبت‌شده و زمان اجرای آن برای ساخت تقاضای LTB موجود نیست؛ تحلیل ترکیبات را اجرا کنید.");
   rafters.forEach(e=>{
    const id=String(e.id),member=members.find(x=>String(x.id)===id),old=existing.find(x=>String(x.memberId)===id);
    const a=nodes[e.i],b=nodes[e.j],geometricLength=a&&b&&[a.x,a.y,b.x,b.y].every(finite)?Math.hypot(Number(b.x)-Number(a.x),Number(b.y)-Number(a.y)):null;
@@ -103,7 +106,7 @@
    if(Number.isFinite(length)&&momentDiagram.some(p=>p.x_mm< -lengthTolerance||p.x_mm>length+lengthTolerance)){errors.push(id+": ایستگاه نمودار لنگر خارج از طول عضو است");diagramUsable=false;}
    if(momentDiagram.length>=2&&Number.isFinite(length)&&(Math.abs(momentDiagram[0].x_mm)>lengthTolerance||Math.abs(momentDiagram[momentDiagram.length-1].x_mm-length)>lengthTolerance)){errors.push(id+": نمودار تحلیل تمام طول عضو از ابتدا تا انتها را پوشش نمی‌دهد");diagramUsable=false;}
    if(!member||!diagramUsable) return;
-   records.push({...old,memberId:id,memberLength_mm:length,bendingAxis:old?.bendingAxis||e.section?.bendingAxis||null,sectionShape:old?.sectionShape||e.section?.shape||null,axisMapping:old?.axisMapping||{framePlane:"global_XY",frameMomentComponent:"local_Mz",sectionBendingAxis:null,orientationDescription:"",source:"",sourceUrl:"",sourceDate:""},cb:old?.cb||{value:null,source:"",date:""},momentDiagram,loadHeight:old?.loadHeight||{value_mm:null,reference:""},restraintEvidence:old?.restraintEvidence||[],designBasis:old?.designBasis||{standard:"",edition:"",clause:"",applicability:"",sourceUrl:"",sourceDate:""},braceDesignBasis:old?.braceDesignBasis||{method:"AISC360-22-APP6-3-2-POINT-TORSIONAL",designMethod:"",memberScope:"",sectionSymmetry:"",bracingRole:"",loadCaseId:"",spanLength_mm:null,numberOfBracedPoints:null,E_MPa:null,Iyeff_mm4:null,ho_mm:null,maxAxialForce_N:null,betaSecIsInfinite:false,betaSec_Nmm_per_rad:null,betaSecEvidence:"",braceDemandByStation:[],source:"",sourceUrl:"",sourceDate:""}});
+   records.push({...old,memberId:id,memberLength_mm:length,momentDemandBasis:{...demandBasis,caseNames:[...demandBasis.caseNames],approval:false},bendingAxis:old?.bendingAxis||e.section?.bendingAxis||null,sectionShape:old?.sectionShape||e.section?.shape||null,axisMapping:old?.axisMapping||{framePlane:"global_XY",frameMomentComponent:"local_Mz",sectionBendingAxis:null,orientationDescription:"",source:"",sourceUrl:"",sourceDate:""},cb:old?.cb||{value:null,source:"",date:""},momentDiagram,loadHeight:old?.loadHeight||{value_mm:null,reference:""},restraintEvidence:old?.restraintEvidence||[],designBasis:old?.designBasis||{standard:"",edition:"",clause:"",applicability:"",sourceUrl:"",sourceDate:""},braceDesignBasis:old?.braceDesignBasis||{method:"AISC360-22-APP6-3-2-POINT-TORSIONAL",designMethod:"",memberScope:"",sectionSymmetry:"",bracingRole:"",loadCaseId:"",spanLength_mm:null,numberOfBracedPoints:null,E_MPa:null,Iyeff_mm4:null,ho_mm:null,maxAxialForce_N:null,betaSecIsInfinite:false,betaSec_Nmm_per_rad:null,betaSecEvidence:"",braceDemandByStation:[],source:"",sourceUrl:"",sourceDate:""}});
   });
   return {ok:rafters.length>0&&errors.length===0,records,errors,summary:{rafters:rafters.length,drafted:records.length,errors:errors.length},detail:!rafters.length?"در مدل عضو رفتر قابل شناسایی نیست":errors.length?"پیش‌نویس نمودار لنگر برای همه رفترها ساخته نشد: "+errors.join(" | "):"پیش‌نویس نمودار لنگر از خروجی آخرین تحلیل ساخته شد. Cb، سختی/ظرفیت مهار، محل بار و مبنای طراحی عمداً تعیین نشده‌اند و باید جداگانه مستند شوند."};
  }
@@ -230,6 +233,7 @@
   need(positive(m.Lb_mm)&&positive(m.memberLength_mm)&&numeric(m.Lb_mm)<=numeric(m.memberLength_mm)+Math.max(1,1e-6*numeric(m.memberLength_mm)),"طول مهارنشده Lb نباید از طول هندسی عضو بیشتر باشد");
   need(positive(m.Cb),"ضریب Cb باید مثبت و مستند باشد");
   need(positive(m.requiredMoment_Nmm),"لنگر موردنیاز در ترکیب بار طراحی باید مثبت باشد");
+  need(finite(m.maxAbsAxialForce_N)&&Math.abs(numeric(m.maxAbsAxialForce_N))<=1e-9,"این غربالگر F2 فقط خمش خالص را می‌پذیرد؛ بیشینه نیروی محوری ترکیب‌شده باید مستنداً صفر باشد");
   need(["LRFD","ASD"].includes(input.designMethod),"روش طراحی باید LRFD یا ASD باشد");
   for(const [k,label] of [["sectionSource","منبع خواص مقطع"],["sectionSourceUrl","پیوند منبع مقطع"],["sectionSourceDate","تاریخ منبع مقطع"],["lbSource","منبع تعیین Lb"],["lbSourceUrl","پیوند منبع Lb"],["lbSourceDate","تاریخ منبع Lb"],["cbSource","منبع تعیین Cb"],["cbSourceUrl","پیوند منبع Cb"],["cbSourceDate","تاریخ منبع Cb"],["loadCaseId","شناسه ترکیب بار"]]){
    const v=ev[k];need(String(v??"").trim()!=="",label+" ثبت نشده است");
@@ -288,7 +292,12 @@
    const tol=Number.isFinite(memberLength)?Math.max(1,1e-6*memberLength):1;
    const momentDiagramReady=diagram.length>=2&&stationValues.every(x=>x!==null)&&momentValues.every(x=>x!==null)&&stationValues[0]!==null&&Math.abs(stationValues[0])<=tol&&Math.abs(stationValues[stationValues.length-1]-memberLength)<=tol&&stationValues.every((x,i)=>x>=0&&x<=memberLength&&(i===0||x>stationValues[i-1]));
    const demandMoment=momentDiagramReady?Math.max(...momentValues.map(x=>Math.abs(x))):null;
-   const f2Design=record?.f2Design&&momentDiagramReady&&Number.isFinite(memberLength)&&numeric(record.memberLength_mm)!==null&&Math.abs(numeric(record.memberLength_mm)-memberLength)<=tol?assessAiscF2Ltb({...record.f2Design,member:{...(record.f2Design.member||{}),memberLength_mm:memberLength,Cb:record.cb?.value,requiredMoment_Nmm:demandMoment}}):{status:"not_assessed",method:"AISC 360-22 Section F2",missing:[!record?.f2Design?"ورودی f2Design برای این عضو ثبت نشده است":"نمودار لنگر کامل و معتبر یا تطابق طول عضو برای تعیین تقاضای F2 موجود نیست"],detail:"مقاومت LTB عضو محاسبه نشده است."};
+   const axialValues=diagram.map(x=>numeric(x?.N_N));
+   const axialDemandReady=momentDiagramReady&&axialValues.every(x=>x!==null);
+   const maxAbsAxialForce_N=axialDemandReady?Math.max(...axialValues.map(Math.abs)):null;
+   const demandBasis=record?.momentDemandBasis||null;
+   const demandBasisReady=!!demandBasis&&demandBasis.approval===false&&String(demandBasis.reference||"").trim()!==""&&String(demandBasis.edition||"").trim()!==""&&String(demandBasis.clause||"").trim()!==""&&String(demandBasis.method||"").trim()!==""&&String(demandBasis.runAt||"").trim()!==""&&Array.isArray(demandBasis.caseNames)&&demandBasis.caseNames.length>0;
+   const f2Design=record?.f2Design&&momentDiagramReady&&axialDemandReady&&demandBasisReady&&Number.isFinite(memberLength)&&numeric(record.memberLength_mm)!==null&&Math.abs(numeric(record.memberLength_mm)-memberLength)<=tol?assessAiscF2Ltb({...record.f2Design,member:{...(record.f2Design.member||{}),memberLength_mm:memberLength,Cb:record.cb?.value,requiredMoment_Nmm:demandMoment,maxAbsAxialForce_N}}):{status:"not_assessed",method:"AISC 360-22 Section F2",missing:[!record?.f2Design?"ورودی f2Design برای این عضو ثبت نشده است":!demandBasisReady?"مبنای ترکیب بار و زمان استخراج نمودار تقاضا ثبت نشده یا تأییدنشده نیست":!axialDemandReady?"نمودار نیروی محوری ترکیب‌شده کامل و معتبر نیست":"نمودار لنگر کامل و معتبر یا تطابق طول عضو برای تعیین تقاضای F2 موجود نیست"],detail:"مقاومت F2 فقط پس از اتصال به نمودار ترکیب بار و اثبات خمش خالص قابل ارزیابی است."};
    return {memberId:id,length_mm:length,status:issues.length?"missing":"review",issues,braceAdequacy,f2Design};
   });
   const missing=findings.filter(x=>x.status==="missing");
