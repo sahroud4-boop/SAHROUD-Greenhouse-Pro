@@ -323,6 +323,7 @@ function esc(v) { return String(v); }
 globalThis.comboApi = { runFrameCombinations, getLast: () => frameCombinationLast, ui, get: $ };
 `;
 context.SAHROUDCombinationBasis = require(path.join(__dirname, "..", "js", "structural-combination-basis.js"));
+context.SAHROUDMemberDemandEnvelope = require(path.join(__dirname, "..", "js", "member-demand-envelope.js"));
 vm.runInContext(code + "\n" + comboCode, context, { timeout: 5000 });
 const combo = context.comboApi;
 const beam = {
