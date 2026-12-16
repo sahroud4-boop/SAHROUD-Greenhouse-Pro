@@ -1,0 +1,15 @@
+"use strict";
+const assert=require("node:assert/strict");
+const {auditGreenhouseLoadPath}=require("../js/greenhouse-load-path-audit.js");
+const base={geometry:{bays:2,footingCount:9,footingLength:.5,footingWidth:.5,footingDepth:.8,columnEmbedment:.15},frames:3,bearingAudit:{passed:true,trussCount:6,bearingCount:12}};
+const good=auditGreenhouseLoadPath(base);
+assert.equal(good.geometryPathComplete,true);
+assert.equal(good.expected.columns,9);
+assert.equal(good.expected.transverseTrusses,6);
+assert.equal(good.stages.every(s=>s.engineeringVerified===false),true,"geometry audit must not certify structural resistance");
+assert.ok(good.warnings.some(x=>x.includes("خاک")));
+assert.equal(auditGreenhouseLoadPath({...base,bearingAudit:{...base.bearingAudit,passed:false}}).geometryPathComplete,false);
+assert.equal(auditGreenhouseLoadPath({...base,geometry:{...base.geometry,footingCount:8}}).geometryPathComplete,false);
+assert.equal(auditGreenhouseLoadPath({...base,geometry:{...base.geometry,columnEmbedment:.9}}).geometryPathComplete,false);
+assert.equal(auditGreenhouseLoadPath({...base,geometry:{...base.geometry,footingDepth:0}}).geometryPathComplete,false);
+console.log("Greenhouse load-path geometry audit tests passed.");
