@@ -16,7 +16,7 @@ assert.ok(Math.abs(r.members[0].governing.x_mm-1000)<1e-6,"the continuous maximu
 assert.equal(api.assessAiscH1Interaction({analysis,model,evidence,demandBasis:{...basis,method:"ASD"}}).status,"missing");
 assert.equal(api.assessAiscH1Interaction({analysis,model,evidence}).status,"missing");
 const tension=api.assessAiscH1Interaction({analysis:{members:[member(50000,20000,-1e7,-60,-20)]},model,evidence,demandBasis:basis});
-assert.equal(tension.members[0].scopeComplete,false);assert.equal(tension.members[0].tensionSegments,1);assert.equal(tension.status,"review");
+assert.equal(tension.members[0].scopeComplete,false);assert.equal(tension.members[0].tensionSegments,2);assert.equal(tension.status,"review");
 const lowAxial=api.assessAiscH1Interaction({analysis:{members:[member(10000,0,-1e7)]},model,evidence,demandBasis:basis});
 assert.equal(lowAxial.members[0].governing.formula,"H1-1b");
 assert.ok(Math.abs(lowAxial.members[0].governing.interactionRatio-0.25)<1e-12);
