@@ -164,7 +164,8 @@
    ];
    return String(p.profile||"مقطع نامشخص")+": "+values.join("؛ ");
   }).join(" | "):"خروجی تفصیلی نسبت‌های هندسی برای مقاطع ارجاع‌شده در دسترس نیست.";
-  const demandEnvelope=input.demandEnvelope||null;\n  const memberDemandReadiness=assessMemberDemandReadiness(input);
+  const demandEnvelope=input.demandEnvelope||null;
+  const memberDemandReadiness=assessMemberDemandReadiness(input);
   const demandKeys=["N","V","M"];
   const demandEnvelopeValid=!!demandEnvelope&&demandEnvelope.status==="demand_only"&&demandEnvelope.approval===false&&Array.isArray(demandEnvelope.members)&&demandEnvelope.members.length>0&&demandEnvelope.leaders&&demandKeys.every(key=>Array.isArray(demandEnvelope.leaders[key])&&demandEnvelope.leaders[key].length>0&&demandEnvelope.leaders[key].every(x=>x&&String(x.memberId||"").trim()&&numeric(x.value)!==null&&numeric(x.x_mm)!==null));
   const demandLeaderDetail=demandEnvelopeValid?demandKeys.map(key=>{
