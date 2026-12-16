@@ -10,7 +10,7 @@
   records.forEach(r=>{const id=String(r?.memberId||"");if(recordMap.has(id))duplicateRecords.add(id);else recordMap.set(id,r)});
   const results=members.map(m=>{
    const id=String(m?.memberId||""),r=recordMap.get(id),issues=[];
-   const L=Number(m?.length_mm),E=Number(m?.section?.E),Ix=Number(m?.section?.Ix),Iy=Number(m?.section?.Iy);
+   const L=Number(m?.length_mm),E=Number(m?.section?.E),Ix=Number(m?.section?.Ix),Iy=Number(m?.section?.Iy),demand=Number(m?.compressionDemand_N);
    if(!id)issues.push("شناسه ستون در مدل خالی است");
    if(duplicateMembers.has(id))issues.push("شناسه ستون در مدل تکراری است");
    if(!r)issues.push("رکورد مستند کمانش برای این ستون وجود ندارد");
@@ -28,7 +28,10 @@
    const ready=issues.length===0;
    const PcrX_N=ready?Math.PI*Math.PI*E*Ix/Math.pow(Kx*lengthX,2):null;
    const PcrY_N=ready?Math.PI*Math.PI*E*Iy/Math.pow(Ky*lengthY,2):null;
-   return {memberId:id,status:ready?"review":"missing",actualLength_mm:positive(L)?L:null,unbracedLengthX_mm:positive(lengthX)?lengthX:null,unbracedLengthY_mm:positive(lengthY)?lengthY:null,PcrEulerX_N:PcrX_N,PcrEulerY_N:PcrY_N,issues,designApproval:false};
+   const demandReady=Number.isFinite(demand)&&demand>=0;
+   const ratioX=ready&&demandReady?demand/PcrX_N:null,ratioY=ready&&demandReady?demand/PcrY_N:null;
+   if(!demandReady)issues.push("بیشینه نیروی فشاری از نمودار محوری تحلیل قاب برای این ستون موجود نیست");
+   return {memberId:id,status:ready?"review":"missing",actualLength_mm:positive(L)?L:null,unbracedLengthX_mm:positive(lengthX)?lengthX:null,unbracedLengthY_mm:positive(lengthY)?lengthY:null,compressionDemand_N:demandReady?demand:null,PcrEulerX_N:PcrX_N,PcrEulerY_N:PcrY_N,compressionToEulerX:ratioX,compressionToEulerY:ratioY,governingCompressionToEuler:ratioX===null||ratioY===null?null:Math.max(ratioX,ratioY),issues,designApproval:false};
   });
   const orphanRecords=records.map(r=>String(r?.memberId||"")).filter(id=>!memberIds.has(id));
   return {ok:members.length>0&&results.every(r=>r.status==="review")&&orphanRecords.length===0,results,orphanRecords,summary:{columns:results.length,documented:results.filter(r=>r.status==="review").length,missing:results.filter(r=>r.status==="missing").length,orphanRecords:orphanRecords.length,designApproval:false},detail:"Pcr خروجی صرفاً بار بحرانی الاستیک اویلر ایده‌آل با طول و K ورودی است؛ نقص اولیه، تنش پسماند، کمانش موضعی/خمشی‌پیچشی، اندرکنش N-M، مقاومت آیین‌نامه‌ای و کفایت واقعی مهارها محاسبه یا تأیید نمی‌شوند."};
