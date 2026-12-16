@@ -27,7 +27,7 @@
    const length=n1&&n2&&[n1.x,n1.y,n2.x,n2.y].every(v=>num(v)!==null)?Math.hypot(num(n2.x)-num(n1.x),num(n2.y)-num(n1.y)):null;
    if(!Number.isFinite(length)||length<=0)issues.push("طول هندسی عضو از گره‌های مدل قابل استخراج نیست");
    if(diagram.length<2||diagram.some((p,i)=>i>0&&num(p.x_mm)<=num(diagram[i-1].x_mm))||Math.abs(num(diagram[0]?.x_mm)||0)>1e-6||!Number.isFinite(length)||Math.abs(num(diagram.at(-1)?.x_mm)-length)>Math.max(1,1e-6*length))issues.push("نمودار ترکیبی باید مرتب و تمام طول عضو را از x=0 تا انتها پوشش دهد");
-   const rows=Array.isArray(m.rows)?m.rows:[];
+   const rows=Array.isArray(m.combinationRows)?m.combinationRows:[];
    if(Number.isFinite(length)&&num(m.length_mm)!==null&&Math.abs(num(m.length_mm)-length)>Math.max(1,1e-6*length))issues.push("طول عضو در خروجی ترکیب با طول هندسی مدل تطابق ندارد");
    if(!rows.length||rows.some(row=>!Number.isFinite(num(row?.factor))||!Array.isArray(row?.member?.local_end_forces_N_Nmm)||row.member.local_end_forces_N_Nmm.length<3||![row.member.local_end_forces_N_Nmm[0],row.member.local_end_forces_N_Nmm[1],row.member.local_end_forces_N_Nmm[2],row.member.uniform_load_local_N_per_mm?.qx??0,row.member.uniform_load_local_N_per_mm?.qy??0].every(v=>num(v)!==null)))issues.push("ردیابی بارهای هر حالت برای بازسازی پیوسته N(x) و M(x) موجود نیست");
    const axis=element?.section?.bendingAxis;
