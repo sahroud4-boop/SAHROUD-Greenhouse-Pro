@@ -51,6 +51,7 @@ jobs:
           node --check js/greenhouse-transverse-truss.js
           node --check js/greenhouse-transverse-truss-takeoff.js
           node --check tests/greenhouse-transverse-truss-takeoff.test.cjs
+          node --check tests/greenhouse-transverse-truss-quantity-schedule.test.cjs
           node --check tests/greenhouse-transverse-truss.test.cjs
           node --check tests/greenhouse-truss-schematic.test.cjs
           node --check tests/greenhouse-longitudinal-truss-audit.test.cjs
@@ -130,6 +131,9 @@ jobs:
 
       - name: Run transverse Pratt member takeoff tests
         run: node tests/greenhouse-transverse-truss-takeoff.test.cjs
+
+      - name: Run transverse truss quantity schedule integration tests
+        run: node tests/greenhouse-transverse-truss-quantity-schedule.test.cjs
 
       - name: Run greenhouse frame section assignment regression tests
         run: node tests/greenhouse-frame-section-assignment.test.cjs
