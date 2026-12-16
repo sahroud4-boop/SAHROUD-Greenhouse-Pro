@@ -92,7 +92,7 @@
    const length=geometricLength!==null?geometricLength:analysisLength;
    const lengthTolerance=Number.isFinite(length)&&length>0?Math.max(1,1e-6*length):1;
    const raw=Array.isArray(member?.force_diagram_local)?member.force_diagram_local:[];
-   const momentDiagram=raw.filter(p=>finite(p?.x_mm)&&finite(p?.M_Nmm)).map(p=>({x_mm:numeric(p.x_mm),M_Nmm:numeric(p.M_Nmm)})).sort((x,y)=>x.x_mm-y.x_mm);
+   const momentDiagram=raw.filter(p=>finite(p?.x_mm)&&finite(p?.M_Nmm)).map(p=>({x_mm:numeric(p.x_mm),M_Nmm:numeric(p.M_Nmm),N_N:finite(p?.N_N)?numeric(p.N_N):null})).sort((x,y)=>x.x_mm-y.x_mm);
    let diagramUsable=true;
    if(!member)errors.push(id+": نتیجه تحلیل عضو پیدا نشد");
    if(!Number.isFinite(length)||length<=0){errors.push(id+": طول عضو از مدل/تحلیل قابل استخراج نیست");diagramUsable=false;}
