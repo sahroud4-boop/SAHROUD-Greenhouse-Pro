@@ -1,0 +1,13 @@
+"use strict";
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const app=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
+const start=app.indexOf("const transverseQuantityRows=transverseTrussTakeoff.members.map");
+assert.ok(start>=0,"conceptual transverse truss rows must be derived from the computed takeoff");
+const end=app.indexOf("const rows=[...transverseQuantityRows",start);
+assert.ok(end>start,"conceptual truss quantities must be included in the geometry quantity schedule");
+const block=app.slice(start,end);
+for(const token of ["m.name","m.count","m.totalLength","transverseTrussTakeoff.repetitions","transverseTrussTakeoff.totalLength"])assert.ok(block.includes(token),"quantity schedule must expose "+token);
+assert.ok(block.includes("خارج از وزن و خرید اصلی"),"conceptual truss quantities must be explicitly excluded from primary procurement");
+console.log("Transverse truss quantity schedule integration tests passed.");
