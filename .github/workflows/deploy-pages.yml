@@ -106,6 +106,9 @@ jobs:
       - name: Run traceable structural load case regression tests
         run: node tests/structural-load-cases.test.cjs
 
+      - name: Run structural combination basis tests
+        run: node tests/structural-combination-basis.test.cjs
+
       - name: Run frame solver numerical regression tests
         run: node tests/frame-solver.test.cjs
 
