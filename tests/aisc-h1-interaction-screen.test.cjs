@@ -17,7 +17,7 @@ assert.equal(api.assessAiscH1Interaction({analysis,model,evidence,demandBasis:{.
 assert.equal(api.assessAiscH1Interaction({analysis,model,evidence}).status,"missing");
 const tension=api.assessAiscH1Interaction({analysis:{members:[member(50000,20000,-1e7,-60,-20)]},model,evidence,demandBasis:basis});
 assert.equal(tension.members[0].scopeComplete,false);assert.equal(tension.members[0].tensionSegments,2);assert.equal(tension.status,"review");
-const lowAxial=api.assessAiscH1Interaction({analysis:{members:[member(10000,0,-1e7)]},model,evidence,demandBasis:basis});
+const lowAxial=api.assessAiscH1Interaction({analysis:{members:[member(10000,0,-2e7)]},model,evidence,demandBasis:basis});
 assert.equal(lowAxial.members[0].governing.formula,"H1-1b");
 assert.ok(Math.abs(lowAxial.members[0].governing.interactionRatio-0.25)<1e-12);
 const exceeded=api.assessAiscH1Interaction({analysis:{members:[member(200000,0,-2e8)]},model,evidence,demandBasis:basis});
