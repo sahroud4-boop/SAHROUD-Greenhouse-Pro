@@ -1433,7 +1433,10 @@ function generateLtbMomentDiagramDraft(){
  const api=globalThis.SAHROUDLtbInputRegister;if(!api){host.textContent="ماژول شواهد LTB بارگذاری نشده است.";return}
  if(!frameAnalysisLast?.model||!frameAnalysisLast?.output){host.innerHTML='<p class="status error">ابتدا مدل قاب را تولید و تحلیل کنید.</p>';return}
  const existing=parseLtbInputs();if(existing.parseError){host.innerHTML='<p class="status error">JSON فعلی نامعتبر است؛ ابتدا آن را اصلاح کنید.</p>';return}
- const draft=api.buildLtbMomentDiagramDraft({model:frameAnalysisLast.model,analysis:frameAnalysisLast.output,existingInputs:existing});
+ if(!frameCombinationLast?.members?.length||!frameCombinationLast?.combinationBasis)throw new Error("ابتدا تحلیل ترکیبات بار را اجرا کنید؛ نمودار حالت بار منفرد برای کنترل F2 استفاده نمی‌شود.");
+  const basis=frameCombinationLast.combinationBasis;
+  const demandBasis={reference:basis.reference,edition:basis.edition,clause:basis.clause,method:basis.method,runAt:frameCombinationLast.runAt,caseNames:frameCombinationLast.cases.map(x=>x.name),approval:false};
+  const draft=api.buildLtbMomentDiagramDraft({model:frameAnalysisLast.model,analysis:{members:frameCombinationLast.members},demandBasis,existingInputs:existing});
  if(draft.ok){$("ltbInputsJson").value=JSON.stringify({records:draft.records},null,2)}
  host.innerHTML='<p class="status '+(draft.ok?'':'error')+'">'+esc(draft.detail)+'</p><p class="muted">رفترها: '+draft.summary.rafters+' | پیش‌نویس ساخته‌شده: '+draft.summary.drafted+' | خطاها: '+draft.summary.errors+'. مقادیر موجود کاربر حفظ شده‌اند؛ Cb و مشخصات مهار از تحلیل استنتاج نشده‌اند.</p>';
  if(draft.ok&&typeof renderStructuralCheckRegister==="function")renderStructuralCheckRegister();

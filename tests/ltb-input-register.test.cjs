@@ -18,10 +18,10 @@ a=api.assessLtbDesignInputs({model,ltbInputs:{records:[]}});assert.equal(a.statu
 v=api.validateLtbDesignInputs({records:[{...record,cb:{value:1,source:"",date:"2026-02-31"}}]});assert.equal(v.ok,false);assert.ok(v.errors.some(x=>x.includes("منبع و تاریخ تعیین Cb")));
 v=api.validateLtbDesignInputs({records:[{...record,momentDiagram:[{x_mm:0,M_Nmm:1},{x_mm:2000,M_Nmm:2}]}]});assert.equal(v.ok,false);assert.ok(v.errors.some(x=>x.includes("باید از x=0 تا انتهای طول عضو")));
 
-const draft=api.buildLtbMomentDiagramDraft({model,analysis:{members:[{id:record.memberId,length_mm:record.memberLength_mm,force_diagram_local:record.momentDiagram}]},existingInputs:{records:[{...record,cb:{value:1.2,source:"existing",date:"2026-12-01"}}]}});
-assert.equal(draft.ok,true);assert.equal(draft.records[0].cb.value,1.2);assert.equal(draft.records[0].momentDiagram.length,3);
+const draft=api.buildLtbMomentDiagramDraft({model,analysis:{members:[{id:record.memberId,length_mm:record.memberLength_mm,force_diagram_local:record.momentDiagram.map(p=>({...p,N_N:0}))}]},demandBasis:{reference:"test",edition:"2026",clause:"1",method:"LRFD",runAt:"2026-12-16T12:00:00.000Z",caseNames:["test"],approval:false},existingInputs:{records:[{...record,cb:{value:1.2,source:"existing",date:"2026-12-01"}}]}});
+assert.equal(draft.ok,true);assert.equal(draft.records[0].cb.value,1.2);assert.equal(draft.records[0].momentDiagram.length,3);assert.equal(draft.records[0].momentDiagram[0].N_N,0,"combined axial demand ordinates must be preserved in the draft");
 assert.equal(draft.records[0].loadHeight.value_mm,75);
-const noDraft=api.buildLtbMomentDiagramDraft({model,analysis:{members:[]}});assert.equal(noDraft.ok,false);assert.ok(noDraft.errors.length>0);
+const noDraft=api.buildLtbMomentDiagramDraft({model,analysis:{members:[]},demandBasis:{reference:"test",edition:"2026",clause:"1",method:"LRFD",runAt:"2026-12-16T12:00:00.000Z",caseNames:["test"],approval:false}});assert.equal(noDraft.ok,false);assert.ok(noDraft.errors.length>0);
 
 
 // Values that only become numeric through JavaScript coercion must be rejected.
@@ -88,7 +88,7 @@ assert.equal(api.assessLtbBraceAdequacyReadiness({...readyRecord,braceDesignBasi
 
 // Narrow AISC 360-22 F2 calculator: only verified doubly-symmetric compact I sections,
 // major-axis flexure, traceable Lb/Cb and a named load case are in scope.
-const f2Input={designMethod:"LRFD",section:{shape:"i",symmetry:"doubly",symmetryVerified:true,bendingAxis:"x",area_mm2:10000,E_MPa:200000,Fy_MPa:345,Ix_mm4:5e8,Iy_mm4:5e7,J_mm4:1e5,Cw_mm6:1e12,depth_mm:500,flangeWidth_mm:200,webThickness_mm:10,flangeThickness_mm:16},member:{Lb_mm:3000,memberLength_mm:6000,Cb:1.15,requiredMoment_Nmm:1e8},evidence:{sectionSource:"آزمون هندسی مقطع",sectionSourceUrl:"https://example.com/section",sectionSourceDate:"2026-12-01",lbSource:"مدرک مهار آزمون",lbSourceUrl:"https://example.com/lb",lbSourceDate:"2026-12-01",cbSource:"Cb آزمون",cbSourceUrl:"https://example.com/cb",cbSourceDate:"2026-12-01",loadCaseId:"LC-TEST-01"}};
+const f2Input={designMethod:"LRFD",section:{shape:"i",symmetry:"doubly",symmetryVerified:true,bendingAxis:"x",area_mm2:10000,E_MPa:200000,Fy_MPa:345,Ix_mm4:5e8,Iy_mm4:5e7,J_mm4:1e5,Cw_mm6:1e12,depth_mm:500,flangeWidth_mm:200,webThickness_mm:10,flangeThickness_mm:16},member:{Lb_mm:3000,memberLength_mm:6000,Cb:1.15,requiredMoment_Nmm:1e8,maxAbsAxialForce_N:0},evidence:{sectionSource:"آزمون هندسی مقطع",sectionSourceUrl:"https://example.com/section",sectionSourceDate:"2026-12-01",lbSource:"مدرک مهار آزمون",lbSourceUrl:"https://example.com/lb",lbSourceDate:"2026-12-01",cbSource:"Cb آزمون",cbSourceUrl:"https://example.com/cb",cbSourceDate:"2026-12-01",loadCaseId:"LC-TEST-01"}};
 const f2=api.assessAiscF2Ltb(f2Input);
 assert.equal(f2.status,"pass","verified compact I-section should pass a modest test demand");
 assert.ok(f2.strength.designStrength_Nmm>0&&f2.limits.Lp_mm>0&&f2.limits.Lr_mm>f2.limits.Lp_mm);
@@ -97,10 +97,21 @@ assert.equal(api.assessAiscF2Ltb({...f2Input,section:{...f2Input.section,symmetr
 assert.equal(api.assessAiscF2Ltb({...f2Input,section:{...f2Input.section,Ix_mm4:4e7}}).status,"not_assessed","weak-axis orientation must block this major-axis F2 calculator");
 assert.equal(api.assessAiscF2Ltb({...f2Input,member:{...f2Input.member,Lb_mm:0}}).status,"not_assessed","missing unbraced length must block calculation");
 assert.equal(api.assessAiscF2Ltb({...f2Input,member:{...f2Input.member,requiredMoment_Nmm:1e12}}).status,"fail","demand above design strength must fail");
-const integratedF2=api.assessLtbDesignInputs({model,ltbInputs:{records:[{...record,f2Design:{...f2Input,member:{Lb_mm:3000}}}]}});
+const integratedF2=api.assessLtbDesignInputs({model,ltbInputs:{records:[{...record,momentDiagram:record.momentDiagram.map(p=>({...p,N_N:0})),momentDemandBasis:{reference:"test",edition:"2026",clause:"1",method:"LRFD",runAt:"2026-12-16T12:00:00.000Z",caseNames:["test"],approval:false},f2Design:{...f2Input,member:{Lb_mm:3000}}}]}});
 assert.equal(integratedF2.rafters[0].f2Design.status,"pass","member F2 result is surfaced by the per-rafter LTB audit using recorded Cb and moment diagram");
-const invalidMomentF2=api.assessLtbDesignInputs({model,ltbInputs:{records:[{...record,momentDiagram:[{x_mm:0,M_Nmm:0},{x_mm:record.memberLength_mm/2,M_Nmm:"invalid"},{x_mm:record.memberLength_mm,M_Nmm:0}],f2Design:{...f2Input,member:{Lb_mm:3000}}}]}});
+const invalidMomentF2=api.assessLtbDesignInputs({model,ltbInputs:{records:[{...record,momentDiagram:[{x_mm:0,M_Nmm:0,N_N:0},{x_mm:record.memberLength_mm/2,M_Nmm:"invalid",N_N:0},{x_mm:record.memberLength_mm,M_Nmm:0,N_N:0}],momentDemandBasis:{reference:"test",edition:"2026",clause:"1",method:"LRFD",runAt:"2026-12-16T12:00:00.000Z",caseNames:["test"],approval:false},f2Design:{...f2Input,member:{Lb_mm:3000}}}]}});
 assert.equal(invalidMomentF2.rafters[0].f2Design.status,"not_assessed","invalid moment values must not be coerced to zero for an F2 pass");
+
+
+const comboDiagram=record.momentDiagram.map(p=>({...p,N_N:0}));
+const comboF2Record={...record,momentDiagram:comboDiagram,momentDemandBasis:{reference:"test",edition:"2026",clause:"1",method:"LRFD",runAt:"2026-12-16T12:00:00.000Z",caseNames:["test"],approval:false},f2Design:{...f2Input,member:{Lb_mm:3000}}};
+assert.equal(api.assessLtbDesignInputs({model,ltbInputs:{records:[comboF2Record]}}).rafters[0].f2Design.status,"pass");
+const axialF2Record={...comboF2Record,momentDiagram:comboDiagram.map(p=>({...p,N_N:-1000}))};
+assert.equal(api.assessLtbDesignInputs({model,ltbInputs:{records:[axialF2Record]}}).rafters[0].f2Design.status,"not_assessed","nonzero combined axial force blocks pure-flexure F2");
+const unbasedF2Record={...comboF2Record};delete unbasedF2Record.momentDemandBasis;
+assert.equal(api.assessLtbDesignInputs({model,ltbInputs:{records:[unbasedF2Record]}}).rafters[0].f2Design.status,"not_assessed","untraceable combination demand blocks F2");
+const noBasisDraft=api.buildLtbMomentDiagramDraft({model,analysis:{members:[{id:record.memberId,length_mm:record.memberLength_mm,force_diagram_local:comboDiagram}]},existingInputs:{records:[record]}});
+assert.equal(noBasisDraft.ok,false,"combination basis required for demand draft");
 
 console.log("LTB input register tests passed");
 
