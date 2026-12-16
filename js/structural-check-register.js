@@ -88,7 +88,30 @@
   const max=valid.reduce((best,x)=>!best||x.maxAverageShearStress_MPa>best.maxAverageShearStress_MPa?x:best,null);
   return {status:missing.length?"missing": "review",members:findings,maxAverageShearStress_MPa:max?.maxAverageShearStress_MPa??null,governingMember:max?.memberId??null,detail:missing.length?"برای بعضی اعضا داده کافی جهت غربالگری تنش برشی وجود ندارد: "+missing.map(x=>x.memberId+" — "+x.issues.join("، ")).join(" | "):"بیشینه تنش برشی متوسط V/Av برابر "+max.maxAverageShearStress_MPa.toFixed(3)+" MPa در "+max.memberId+" است؛ این مقدار ظرفیت برشی یا نسبت بهره‌برداری آیین‌نامه‌ای نیست."};
  }
- function assessStructuralChecks(input={}){
+
+ function assessMemberDemandReadiness(input={}){
+  const envelope=input.demandEnvelope||null,model=input.model||{},elements=Array.isArray(model.elements)?model.elements:[],bank=Array.isArray(input.sectionBank)?input.sectionBank:[];
+  if(!envelope||envelope.status!=="demand_only"||envelope.approval!==false||!Array.isArray(envelope.members)||!envelope.members.length)return {status:"missing",members:[],detail:"پوش تقاضای معتبر و تأییدنشده از ترکیب بار لازم است."};
+  const findings=envelope.members.map(d=>{
+   const element=elements.find(e=>String(e?.id||"")===String(d?.memberId||"")),profileName=element?.section?.profile||null,profile=bank.find(p=>p?.name===profileName),issues=[];
+   if(!element)issues.push("عضو در مدل فعلی پیدا نشد");
+   if(!profileName)issues.push("شناسه مقطع به عضو متصل نیست");
+   if(profileName&&!profile)issues.push("مقطع در بانک مقاطع پیدا نشد");
+   if(profile){
+    for(const key of ["area","E","Fy","Ix","Iy","Wx","Wy"])if(!validPositive(profile[key]))issues.push("خاصیت "+key+" ناموجود یا نامعتبر است");
+    if(!String(profile.source||"").trim())issues.push("عنوان منبع دیتاشیت ثبت نشده");
+    if(!String(profile.standard||"").trim())issues.push("استاندارد مقطع ثبت نشده");
+    if(!String(profile.grade||"").trim())issues.push("گرید فولاد ثبت نشده");
+    if(!/^https?:\/\//i.test(String(profile.sourceUrl||"")))issues.push("پیوند HTTP(S) دیتاشیت ثبت نشده");
+    if(!validIsoDate(profile.sourceDate))issues.push("تاریخ معتبر دیتاشیت ثبت نشده");
+   }
+   for(const key of ["N","V","M"]){const v=d?.[key];if(!v||numeric(v.value)===null||numeric(v.abs)===null||numeric(v.x_mm)===null)issues.push("تقاضای "+key+" یا ایستگاه آن ناقص است");}
+   return {memberId:String(d?.memberId||"بدون شناسه"),profile:profileName,status:issues.length?"missing":"review",demand:{N:d?.N||null,V:d?.V||null,M:d?.M||null},issues};
+  });
+  const missing=findings.filter(x=>x.status==="missing");
+  return {status:missing.length?"missing":"review",members:findings,detail:missing.length?missing.length+" عضو از "+findings.length+" عضو، داده یا مدرک پایه ناقص دارند؛ ظرفیت و نسبت بهره‌برداری محاسبه نشده است.":"برای همه اعضای پوش، خواص پایه و ردیابی دیتاشیت ثبت شده است؛ این فقط آمادگی داده است و تأیید ظرفیت یا انطباق نیست."};
+ }
+\n function assessStructuralChecks(input={}){
   const analysis=input.analysis||null,model=input.model||null,bank=Array.isArray(input.sectionBank)?input.sectionBank:[];
   const members=analysis&&Array.isArray(analysis.members)?analysis.members:[];
   const elements=model&&Array.isArray(model.elements)?model.elements:[];
@@ -141,7 +164,7 @@
    ];
    return String(p.profile||"مقطع نامشخص")+": "+values.join("؛ ");
   }).join(" | "):"خروجی تفصیلی نسبت‌های هندسی برای مقاطع ارجاع‌شده در دسترس نیست.";
-  const demandEnvelope=input.demandEnvelope||null;
+  const demandEnvelope=input.demandEnvelope||null;\n  const memberDemandReadiness=assessMemberDemandReadiness(input);
   const demandKeys=["N","V","M"];
   const demandEnvelopeValid=!!demandEnvelope&&demandEnvelope.status==="demand_only"&&demandEnvelope.approval===false&&Array.isArray(demandEnvelope.members)&&demandEnvelope.members.length>0&&demandEnvelope.leaders&&demandKeys.every(key=>Array.isArray(demandEnvelope.leaders[key])&&demandEnvelope.leaders[key].length>0&&demandEnvelope.leaders[key].every(x=>x&&String(x.memberId||"").trim()&&numeric(x.value)!==null&&numeric(x.x_mm)!==null));
   const demandLeaderDetail=demandEnvelopeValid?demandKeys.map(key=>{
@@ -153,7 +176,7 @@
    {id:"member-restraints-self-test",name:"آزمون داخلی ممیزی مهار اعضا و سازگاری LTB",status:memberRestraintsSelfTest?(memberRestraintsSelfTest.passed?"calculated":"review"):"absent",detail:memberRestraintsSelfTest?("آزمون‌های داخلی: "+memberRestraintsSelfTest.summary.passed+"/"+memberRestraintsSelfTest.summary.total+" موفق؛ ناموفق: "+memberRestraintsSelfTest.summary.failed+(memberRestraintsSelfTest.passed?"":" — "+memberRestraintsSelfTest.checks.filter(x=>!x.passed).map(x=>x.name).join("، "))):"تابع آزمون خودکار ماژول ممیزی مهار اعضا بارگذاری نشده است"},
    {id:"ltb-input-self-test",name:"آزمون داخلی اعتبارسنجی ورودی‌های LTB",status:ltbInputSelfTest?(ltbInputSelfTest.passed?"calculated":"review"):"absent",detail:ltbInputSelfTest?("آزمون‌های داخلی: "+ltbInputSelfTest.summary.passed+"/"+ltbInputSelfTest.summary.total+" موفق؛ ناموفق: "+ltbInputSelfTest.summary.failed+(ltbInputSelfTest.passed?"":" — "+ltbInputSelfTest.checks.filter(x=>!x.passed).map(x=>x.name).join("، "))):"تابع آزمون خودکار اعتبارسنجی ورودی‌های LTB بارگذاری نشده است"},
    {id:"frame",name:"تحلیل قاب دوبعدی",status:analysis&&members.length?"calculated":"missing",detail:analysis&&members.length?"حل خطی الاستیک قاب و خروجی اعضا موجود است":"مدل قاب باید تولید و تحلیل شود"},
-   {id:"combined-demand-envelope",name:"پوش تقاضای حاکم ترکیب بار اعضا (N، V، M)",status:demandEnvelopeValid?"review":"missing",detail:demandEnvelopeValid?"پوش تقاضای ترکیبی برای "+demandEnvelope.members.length+" عضو متصل است؛ "+demandLeaderDetail+"؛ این فقط گزارش تقاضا است و مقایسه ظرفیت/بهره‌برداری یا تأیید آیین‌نامه‌ای انجام نشده است":"ابتدا ترکیب بار خطی را اجرا کنید تا پوش تقاضای معتبر N، V و M به دفتر کنترل‌ها متصل شود؛ هیچ ظرفیت مقاومتی از این کنترل استنتاج نمی‌شود."},
+   {id:"combined-demand-envelope",name:"پوش تقاضای حاکم ترکیب بار اعضا (N، V، M)",status:demandEnvelopeValid?"review":"missing",detail:demandEnvelopeValid?"پوش تقاضای ترکیبی برای "+demandEnvelope.members.length+" عضو متصل است؛ "+demandLeaderDetail+"؛ این فقط گزارش تقاضا است و مقایسه ظرفیت/بهره‌برداری یا تأیید آیین‌نامه‌ای انجام نشده است":"ابتدا ترکیب بار خطی را اجرا کنید تا پوش تقاضای معتبر N، V و M به دفتر کنترل‌ها متصل شود؛ هیچ ظرفیت مقاومتی از این کنترل استنتاج نمی‌شود."},\n   {id:"member-demand-readiness",name:"تطبیق تقاضای N/V/M با داده مستند مقطع همه اعضا",status:memberDemandReadiness.status,detail:memberDemandReadiness.detail},
    {id:"frame-axis-mapping",name:"تطبیق محور اصلی مقطع و زاویه نصب با صفحه قاب",status:axisMappingStatus,detail:axisMappingDetail},
    {id:"equilibrium",name:"تعادل کلی نیرو و لنگر",status:analysis?.equilibrium?(analysis.equilibrium.passed?"calculated":"review"):"missing",detail:analysis?.equilibrium?(analysis.equilibrium.passed?"باقیمانده تعادل در تلرانس حل‌گر است":"باقیمانده تعادل از تلرانس حل‌گر بیشتر است"):"نتیجه تحلیل و واکنش‌ها در دسترس نیست"},
    {id:"section-data",name:"کامل‌بودن و ردیابی‌پذیری داده مقاطع",status:profileTraceStatus,detail:profileTraceDetail},
@@ -173,7 +196,7 @@
    {id:"bracing",name:"طراحی ظرفیت مهاربندی و پایداری کلی سه‌بعدی",status:"absent",detail:"مدل خرپای طولی فعلی محوری و ساده‌شده است؛ پایداری کلی و ظرفیت کامل مهاربندها تأیید نمی‌شود"},
    {id:"code-scope",name:"انطباق و دامنه کاربرد آیین‌نامه",status:"review",detail:"گلخانه سازه‌ای با کاربری و رفتار خاص است؛ دامنه مبحث دهم مقررات ملی ساختمان (ویرایش ۱۴۰۱) برای ساختمان‌هاست و نباید بدون احراز دامنه کاربرد، به‌طور خودکار تنها مبنای طراحی گلخانه فرض شود. استاندارد ملی ایران ۱۵۵۶۵-۱ (سازه گلخانه) و نشریه ۴۷۴ (مبانی و ضوابط طراحی گلخانه، ۱۳۸۷) باید از نسخه‌های معتبر و کامل بررسی شوند. درباره دامنه، اعتبار و تفاوت احتمالی این دو مرجع، مرجع حاکم پروژه باید با استناد به اسناد رسمی و تأیید مرجع صدور مجوز/مهندس مسئول تعیین و در پرونده طراحی ثبت شود. تا ثبت شماره و ویرایش سند، بندهای دقیق، ترکیبات بار و روش طراحی مصوب پروژه، هیچ کنترل مقاومتی نباید تأیید آیین‌نامه‌ای تلقی شود."}
   ];
-  return {statusLabels:STATUS,checks,shearDemandScreen,summary:{total:checks.length,calculated:checks.filter(x=>x.status==="calculated").length,missing:checks.filter(x=>x.status==="missing").length,review:checks.filter(x=>x.status==="review").length,notImplemented:checks.filter(x=>x.status==="absent").length,designApproval:false}};
+  return {statusLabels:STATUS,checks,shearDemandScreen,memberDemandReadiness,summary:{total:checks.length,calculated:checks.filter(x=>x.status==="calculated").length,missing:checks.filter(x=>x.status==="missing").length,review:checks.filter(x=>x.status==="review").length,notImplemented:checks.filter(x=>x.status==="absent").length,designApproval:false}};
  }
- root.SAHROUDStructuralCheckRegister={assessStructuralChecks,assessLtbInputReadiness,assessEulerDemandScreen,assessShearDemandScreen,STATUS};
+ root.SAHROUDStructuralCheckRegister={assessStructuralChecks,assessMemberDemandReadiness,assessLtbInputReadiness,assessEulerDemandScreen,assessShearDemandScreen,STATUS};
 })(typeof globalThis!=="undefined"?globalThis:window);
