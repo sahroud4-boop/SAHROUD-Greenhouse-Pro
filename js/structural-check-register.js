@@ -111,7 +111,8 @@
   const missing=findings.filter(x=>x.status==="missing");
   return {status:missing.length?"missing":"review",members:findings,detail:missing.length?missing.length+" عضو از "+findings.length+" عضو، داده یا مدرک پایه ناقص دارند؛ ظرفیت و نسبت بهره‌برداری محاسبه نشده است.":"برای همه اعضای پوش، خواص پایه و ردیابی دیتاشیت ثبت شده است؛ این فقط آمادگی داده است و تأیید ظرفیت یا انطباق نیست."};
  }
-\n function assessStructuralChecks(input={}){
+
+ function assessStructuralChecks(input={}){
   const analysis=input.analysis||null,model=input.model||null,bank=Array.isArray(input.sectionBank)?input.sectionBank:[];
   const members=analysis&&Array.isArray(analysis.members)?analysis.members:[];
   const elements=model&&Array.isArray(model.elements)?model.elements:[];
