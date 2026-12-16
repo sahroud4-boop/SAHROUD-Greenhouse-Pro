@@ -805,7 +805,7 @@ const ltbModel = {
 };
 const ltbAnalysis = context.api.analyzeFrame2D(ltbModel);
 const ltbDraft = context.SAHROUDLtbInputRegister.buildLtbMomentDiagramDraft({
-  model: ltbModel, analysis: ltbAnalysis, existingInputs: { records: [] }
+  model: ltbModel, analysis: ltbAnalysis, demandBasis: { reference: "Frame solver integration fixture", edition: "test", clause: "test", method: "LRFD", runAt: "2026-12-16T12:00:00.000Z", caseNames: ["test-combination"], approval: false }, existingInputs: { records: [] }
 });
 assert.equal(ltbDraft.ok, true, "real frame solver output must produce a valid full-length rafter moment diagram draft");
 assert.equal(ltbDraft.records.length, 1, "one rafter should produce one draft record");
