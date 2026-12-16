@@ -153,3 +153,14 @@ assert.equal(api.assessEulerDemandScreen({analysis:a,model:booleanNode,sectionBa
 const booleanRestraint=api.assessLtbInputReadiness({model:ltbModel,sectionBank:[ltbProfile],memberRestraints:{records:[{...ltbRecord,restraints:[{position_mm:true}]}]}});
 assert.equal(booleanRestraint.status,"missing","boolean restraint coordinates must not coerce to numbers");
 console.log("Structural check register tests passed");
+
+const dm={memberId:"column-1",N:{value:-25000,abs:25000,x_mm:1200},V:{value:9000,abs:9000,x_mm:800},M:{value:1800000,abs:1800000,x_mm:1600}};
+const dmodel={elements:[{id:"column-1",section:{profile:"COL-1"}}]};
+const dp={name:"COL-1",area:1200,E:200000,Fy:240,Ix:8e6,Iy:2e6,Wx:90000,Wy:45000,source:"datasheet",standard:"EN 10210-2",grade:"S235",sourceUrl:"https://manufacturer.example/col.pdf",sourceDate:"2025-03-15"};
+const da=api.assessMemberDemandReadiness({demandEnvelope:{status:"demand_only",approval:false,members:[dm]},model:dmodel,sectionBank:[dp]});
+assert.equal(da.status,"review");assert.equal(da.members[0].status,"review");
+const di=api.assessMemberDemandReadiness({demandEnvelope:{status:"demand_only",approval:false,members:[dm]},model:dmodel,sectionBank:[{...dp,Iy:null,sourceUrl:"javascript:bad",sourceDate:"2025-02-30"}]});
+assert.equal(di.status,"missing");assert.match(di.members[0].issues.join(" "),/Iy/);assert.match(di.members[0].issues.join(" "),/پیوند HTTP/);
+assert.equal(api.assessMemberDemandReadiness({demandEnvelope:{status:"demand_only",approval:true,members:[dm]}}).status,"missing");
+r=api.assessStructuralChecks({analysis:shearAnalysis,demandEnvelope:{status:"demand_only",approval:false,members:[dm]},model:dmodel,sectionBank:[dp]});
+assert.equal(r.checks.find(x=>x.id==="member-demand-readiness").status,"review");assert.equal(r.memberDemandReadiness.members.length,1);
