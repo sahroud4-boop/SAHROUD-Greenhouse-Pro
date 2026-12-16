@@ -8,3 +8,13 @@ result=api.auditColumnBucklingEvidence({members:[member],records:[{...record,mem
 result=api.auditColumnBucklingEvidence({members:[member],records:[{...record,unbracedLengthX_mm:4000}]});assert.ok(result.results[0].issues.some(x=>x.includes("بیشتر")));
 assert.equal(api.selfTest().passed,true);
 console.log("Column buckling evidence audit tests passed");
+
+const memberWithDemand={...member,compressionDemand_N:100000};
+result=api.auditColumnBucklingEvidence({members:[memberWithDemand],records:[record]});
+assert.equal(result.results[0].compressionDemand_N,100000);
+assert.ok(result.results[0].compressionToEulerX>0);
+assert.ok(result.results[0].compressionToEulerY>result.results[0].compressionToEulerX);
+assert.equal(result.results[0].governingCompressionToEuler,result.results[0].compressionToEulerY);
+result=api.auditColumnBucklingEvidence({members:[member],records:[record]});
+assert.equal(result.results[0].compressionToEulerX,null);
+assert.ok(result.results[0].issues.some(x=>x.includes("نیروی فشاری")));
