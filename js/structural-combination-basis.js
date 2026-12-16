@@ -1,5 +1,5 @@
 (function(root){"use strict";
-function validDate(value){const s=String(value??"");if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(s))return false;const d=new Date(s+"T00:00:00Z");return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===s;}
+function validDate(value){const s=String(value??"");if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=new Date(s+"T00:00:00Z");return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===s;}
 function validateCombinationBasis(input={}){
  const fields={reference:String(input.reference??"").trim(),edition:String(input.edition??"").trim(),clause:String(input.clause??"").trim(),date:String(input.date??"").trim(),url:String(input.url??"").trim(),method:String(input.method??"").trim()};
  const issues=[];
