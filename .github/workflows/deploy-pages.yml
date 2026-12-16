@@ -72,6 +72,9 @@ jobs:
           node --check js/frame-load-cases.js
           node --check js/irrigation-network.js
 
+      - name: Validate member demand envelope syntax
+        run: node --check js/member-demand-envelope.js
+
       - name: Validate structural check register syntax
         run: |
           node --check js/structural-check-register.js
@@ -87,6 +90,9 @@ jobs:
           node --check tests/column-buckling-evidence-audit.test.cjs
           node --check tests/section-profile-audit.test.cjs
           node --check tests/frame-plane-section-axis-mapping.test.cjs
+
+      - name: Run member demand envelope regression tests
+        run: node tests/member-demand-envelope.test.cjs
 
       - name: Run structural check register regression tests
         run: |
