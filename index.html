@@ -669,6 +669,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="js/greenhouse-member-layout.js"></script>
 <script src="js/greenhouse-transverse-truss.js"></script>
+<script src="js/greenhouse-truss-bearing-audit.js"></script>
 <script src="js/greenhouse-roof-profiles.js"></script>
 <script src="js/greenhouse-transverse-truss-takeoff.js"></script>
 <script src="js/greenhouse-truss-schematic.js"></script>
@@ -2058,6 +2059,7 @@ function calculateGeometry(){
  const transverseTrussBuilder=globalThis.SAHROUDGreenhouseTransverseTruss?.buildTransversePrattTruss,transverseTakeoffBuilder=globalThis.SAHROUDGreenhouseTransverseTrussTakeoff?.buildTransversePrattTakeoff;
  if(typeof transverseTrussBuilder!=="function"||typeof transverseTakeoffBuilder!=="function")throw new Error("موتور هندسه/متره خرپای عرضی بارگذاری نشده است.");
  const transverseTruss=transverseTrussBuilder({width:p.bayWidth,eaveHeight:p.height,rise:p.ridge,panels:p.transverseTrussPanels||4,profile:p.roofProfileType||"gable"});
+ const bearingAuditBuilder=globalThis.SAHROUDGreenhouseTrussBearingAudit?.auditTransverseTrussBearings;if(typeof bearingAuditBuilder!=="function")throw new Error("ماژول ممیزی تکیه‌گاه خرپای عرضی بارگذاری نشده است.");const trussBearingAudit=bearingAuditBuilder({truss:transverseTruss,frameYs,bays:p.bays,bayWidth:p.bayWidth,eaveHeight:p.height});
  const roofProfileBuilder=globalThis.SAHROUDGreenhouseRoofProfiles?.buildRoofProfileGeometry;if(typeof roofProfileBuilder!=="function")throw new Error("موتور پروفیل سقف بارگذاری نشده است.");
  const roofProfileGeometry=roofProfileBuilder({type:p.roofProfileType,width:p.bayWidth,eaveHeight:p.height,rise:p.ridge,panels:p.transverseTrussPanels||4,length:p.length,bays:p.bays});
  renderRoofProfileGeometry(roofProfileGeometry);
@@ -2068,7 +2070,7 @@ function calculateGeometry(){
  const fastenersCount=p.fastenersRate>0?coverOrderArea*p.fastenersRate:null;
  const steelCost=steelOrderWeight!==null&&p.steelPrice>0?steelOrderWeight*p.steelPrice:null,coverCost=p.coverPrice>0?coverOrderArea*p.coverPrice:null;
  const gutterCost=p.gutterPrice>0?gutterLength*p.gutterPrice:null,fastenerCost=fastenersCount!==null&&p.fastenerPrice>0?fastenersCount*p.fastenerPrice:null;
- geomResult={...p,width,frames,frameYs,columnCutLength,frameCount:frames,totalLongitudinalBays,transverseTruss,roofProfileGeometry,transverseTrussTakeoff,grossCover,openingArea,netCover:cover,bracingBays:[...selectedBracingBays],braceIntervals,braceCount,braceTotalLength,slopeLength,actualSlope,slopeMismatch,roofArea,sideWalls,endWalls,cover,floor,members,totalSteelLength,weight,gutterLength,steelOrderLength,steelOrderWeight,coverOrderArea,fastenersCount,steelCost,coverCost,gutterCost,fastenerCost};
+ geomResult={...p,width,frames,frameYs,columnCutLength,frameCount:frames,totalLongitudinalBays,transverseTruss,trussBearingAudit,roofProfileGeometry,transverseTrussTakeoff,grossCover,openingArea,netCover:cover,bracingBays:[...selectedBracingBays],braceIntervals,braceCount,braceTotalLength,slopeLength,actualSlope,slopeMismatch,roofArea,sideWalls,endWalls,cover,floor,members,totalSteelLength,weight,gutterLength,steelOrderLength,steelOrderWeight,coverOrderArea,fastenersCount,steelCost,coverCost,gutterCost,fastenerCost};
  $("widthStat").textContent=fmt(width)+" m";$("floorStat").textContent=fmt(floor)+" m²";$("frameStat").textContent=fmt(frames,0);$("coverStat").textContent=fmt(cover)+" m²";
  $("vWidth").textContent=fmt(width)+" m";$("vLength").textContent=fmt(p.length)+" m";$("vHeight").textContent=fmt(p.height)+" m";if($("vColumnEmbedded"))$("vColumnEmbedded").textContent=fmt(p.columnEmbedment)+" m";if($("vColumnTotal"))$("vColumnTotal").textContent=fmt(columnCutLength)+" m";$("vRidge").textContent=fmt(p.height+p.ridge)+" m";$("vSlope").textContent=fmt(slopeLength)+" m";$("vActualSlope").textContent=fmt(actualSlope)+"°";$("vRoof").textContent=fmt(roofArea)+" m²";$("vWalls").textContent=fmt(sideWalls+endWalls)+" m²";
  $("steelLength").textContent=fmt(totalSteelLength)+" m";$("weight").textContent=weight===null?"نیازمند دیتاشیت":fmt(weight,0)+" kg";$("steelCost").textContent=steelCost===null?"نامشخص":fmt(steelCost,0)+" تومان";$("coverCost").textContent=coverCost===null?"نامشخص":fmt(coverCost,0)+" تومان";
@@ -2092,6 +2094,7 @@ function calculateGeometry(){
  if(slopeMismatch>1)audit.push("زاویه ورودی سقف با زاویه هندسی حاصل از ارتفاع تاج "+fmt(actualSlope,1)+"° بیش از ۱ درجه اختلاف دارد؛ طول و مساحت سقف بر مبنای ارتفاع تاج محاسبه شده‌اند.");
  if(!(p.footingDepth>0))audit.push("عمق فونداسیون وارد نشده است؛ طول دفن ستون فعلاً صفر است و باید پس از ثبت عمق پی به‌روزرسانی شود.");
  else if(!(p.footingLength>0&&p.footingWidth>0)||p.footingCount!==p.frames*(p.bays+1))audit.push("ابعاد یا تعداد پی با فرض یک پی زیر هر ستون منطبق نیست؛ بلوک‌های پی در نمای سه‌بعدی همچنان نمایش داده می‌شوند، اما تعداد/جانمایی واقعی باید از پلان فونداسیون اصلاح شود و متره بتن بر اساس تعداد واردشده محاسبه می‌گردد.");
+ audit.push(trussBearingAudit.passed?"کنترل هندسی تکیه‌گاه خرپای عرضی: "+fmt(trussBearingAudit.trussCount,0)+" خرپا و "+fmt(trussBearingAudit.bearingCount,0)+" محل انتهایی؛ هر دو انتهای وتر پایینی با محور ستون‌های کناری هر دهانه هم‌راستا هستند. این کنترل، ظرفیت یا جزئیات اتصال را تأیید نمی‌کند.":"هشدار: انتهای وتر پایینی خرپای عرضی با محل تکیه‌گاه ستون هم‌راستا نیست؛ هندسه/تکیه‌گاه بازبینی شود.");
  audit.push("اقلام خارج از مدل هندسی خودکار: جزئیات ورق گاست، پیچ‌های اتصال، جوش، برش/وصله و پرت برش بهینه.");
  renderBracingSelector(frameYs);
  if(typeof foundationTakeoffLast!=="undefined"&&foundationTakeoffLast&&$("foundationTakeoffOutput"))calculateFoundationTakeoff();
