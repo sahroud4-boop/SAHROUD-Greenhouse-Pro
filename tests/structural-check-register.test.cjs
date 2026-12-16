@@ -29,6 +29,19 @@ r=api.assessStructuralChecks({analysis:shearAnalysis});
 assert.equal(r.checks.find(x=>x.id==="shear-demand").status,"review");
 assert.equal(r.checks.find(x=>x.id==="shear-capacity").status,"absent");
 
+const validDemandEnvelope={status:"demand_only",approval:false,members:[{memberId:"column-1"}],leaders:{
+ N:[{memberId:"column-1",value:-25000,x_mm:1200}],
+ V:[{memberId:"rafter-1",value:9000,x_mm:800}],
+ M:[{memberId:"rafter-1",value:1800000,x_mm:1600}]
+}};
+r=api.assessStructuralChecks({analysis:shearAnalysis,demandEnvelope:validDemandEnvelope});
+const demandCheck=r.checks.find(x=>x.id==="combined-demand-envelope");
+assert.equal(demandCheck.status,"review","a valid combined demand envelope is registered for engineering review");
+assert.match(demandCheck.detail,/فقط گزارش تقاضا/);
+assert.match(demandCheck.detail,/column-1/);
+assert.equal(api.assessStructuralChecks({analysis:shearAnalysis}).checks.find(x=>x.id==="combined-demand-envelope").status,"missing","the combined demand check requires an executed combination envelope");
+assert.equal(api.assessStructuralChecks({analysis:shearAnalysis,demandEnvelope:{...validDemandEnvelope,approval:true}}).checks.find(x=>x.id==="combined-demand-envelope").status,"missing","an approval-marked envelope is rejected by the demand-only register");
+
 const rafter={id:"رفتر چپ دهانه 1",i:0,j:1,section:{profile:"RAF-1"}};
 const ltbModel={nodes:[{x:0,y:0},{x:3000,y:1000}],elements:[rafter]};
 const ltbProfile={name:"RAF-1",area:1200,E:200000,Ix:8e6,Iy:2e6,Fy:240,Wx:90000,Wy:45000,J:2.4e5,Cw:8.2e10,source:"Manufacturer datasheet PDF",sourceUrl:"https://manufacturer.example/raf.pdf",sourceDate:"2025-03-15",standard:"EN 10210-2",grade:"S235"};
