@@ -312,7 +312,7 @@ console.log("PASS: uniform member load equilibrium and fixed-end moment");
 console.log("All 4 frame-solver regression checks passed.");
 
 const comboSource = scriptMatch[1];
-const comboNames = ["frameTopologySignature", "runFrameCombinations"];
+const comboNames = ["readCombinationBasis", "frameTopologySignature", "runFrameCombinations"];
 const comboCode = comboNames.map(name => extractFunction(comboSource, name)).join("\n") + `
 let frameCombinationLast = null;
 const ui = Object.create(null);
@@ -322,6 +322,7 @@ function fmt(v) { return String(v); }
 function esc(v) { return String(v); }
 globalThis.comboApi = { runFrameCombinations, getLast: () => frameCombinationLast, ui, get: $ };
 `;
+context.SAHROUDCombinationBasis = require(path.join(__dirname, "..", "js", "structural-combination-basis.js"));
 vm.runInContext(code + "\n" + comboCode, context, { timeout: 5000 });
 const combo = context.comboApi;
 const beam = {
@@ -333,6 +334,12 @@ const beam = {
 };
 function runCases(g, gf, sCase, sf) {
   const ui = combo.ui, get = combo.get;
+  get("cmbBasisReference").value = "Test standard";
+  get("cmbBasisEdition").value = "2026";
+  get("cmbBasisClause").value = "Clause 1";
+  get("cmbBasisDate").value = "2026-12-16";
+  get("cmbBasisMethod").value = "LRFD";
+  get("cmbBasisUrl").value = "https://example.org/standard.pdf";
   get("cmbModelG").value = g ? JSON.stringify(g) : "";
   get("cmbFactorG").value = String(gf ?? 1);
   get("cmbModelS").value = sCase ? JSON.stringify(sCase) : "";

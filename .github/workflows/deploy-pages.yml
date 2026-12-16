@@ -67,6 +67,7 @@ jobs:
           node --check js/structural-load-register.js
           node --check js/structural-units.js
           node --check js/structural-load-cases.js
+          node --check js/structural-combination-basis.js
           node --check js/frame-load-distribution.js
           node --check js/frame-load-cases.js
           node --check js/irrigation-network.js
@@ -104,6 +105,9 @@ jobs:
 
       - name: Run traceable structural load case regression tests
         run: node tests/structural-load-cases.test.cjs
+
+      - name: Run structural combination basis tests
+        run: node tests/structural-combination-basis.test.cjs
 
       - name: Run frame solver numerical regression tests
         run: node tests/frame-solver.test.cjs
