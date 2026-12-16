@@ -3173,7 +3173,7 @@ function runFrameCombinations(){
    });
    const criticalDeflection=deflection.reduce((best,p)=>Math.abs(p.transverse_mm)>Math.abs(best.transverse_mm)?p:best,deflection[0]);
    const vals=rows.map(r=>({case:r.case,factor:r.factor,Nmax_N:Math.abs(r.factor)*r.member.max_internal.N_N,Vmax_N:Math.abs(r.factor)*r.member.max_internal.V_N,Mmax_Nmm:Math.abs(r.factor)*r.member.max_internal.M_Nmm}));
-   return {id:m.id,rows:vals,force_diagram_local:diagram,envelope:{N:peak("N_N"),V:peak("V_N"),M:peak("M_Nmm")},deflection_curve_local:deflection,max_transverse_deflection:{value_mm:criticalDeflection.transverse_mm,x_mm:criticalDeflection.x_mm}};
+   return {id:m.id,length_mm:m.length_mm,rows:vals,combinationRows:rows,force_diagram_local:diagram,envelope:{N:peak("N_N"),V:peak("V_N"),M:peak("M_Nmm")},deflection_curve_local:deflection,max_transverse_deflection:{value_mm:criticalDeflection.transverse_mm,x_mm:criticalDeflection.x_mm}};
   });
   const demandEnvelope=globalThis.SAHROUDMemberDemandEnvelope?.computeMemberDemandEnvelope(members);
   if(!demandEnvelope)throw new Error("ماژول استخراج اعضای بحرانی بارگذاری نشده است.");
