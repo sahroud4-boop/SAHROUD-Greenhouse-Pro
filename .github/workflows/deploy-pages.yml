@@ -67,6 +67,7 @@ jobs:
           node --check js/structural-load-register.js
           node --check js/structural-units.js
           node --check js/structural-load-cases.js
+          node --check js/structural-combination-basis.js
           node --check js/frame-load-distribution.js
           node --check js/frame-load-cases.js
           node --check js/irrigation-network.js
