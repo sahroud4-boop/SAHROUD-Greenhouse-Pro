@@ -28,7 +28,7 @@
    const ready=issues.length===0;
    const PcrX_N=ready?Math.PI*Math.PI*E*Ix/Math.pow(Kx*lengthX,2):null;
    const PcrY_N=ready?Math.PI*Math.PI*E*Iy/Math.pow(Ky*lengthY,2):null;
-   const demandReady=Number.isFinite(demand)&&demand>=0;
+   const demandReady=m?.compressionDemand_N!==null&&m?.compressionDemand_N!==undefined&&Number.isFinite(demand)&&demand>=0;
    const ratioX=ready&&demandReady?demand/PcrX_N:null,ratioY=ready&&demandReady?demand/PcrY_N:null;
    if(!demandReady)issues.push("بیشینه نیروی فشاری از نمودار محوری تحلیل قاب برای این ستون موجود نیست");
    return {memberId:id,status:ready?"review":"missing",actualLength_mm:positive(L)?L:null,unbracedLengthX_mm:positive(lengthX)?lengthX:null,unbracedLengthY_mm:positive(lengthY)?lengthY:null,compressionDemand_N:demandReady?demand:null,PcrEulerX_N:PcrX_N,PcrEulerY_N:PcrY_N,compressionToEulerX:ratioX,compressionToEulerY:ratioY,governingCompressionToEuler:ratioX===null||ratioY===null?null:Math.max(ratioX,ratioY),issues,designApproval:false};
