@@ -20,3 +20,5 @@
  }
  root.SAHROUDMemberDemandEnvelope={computeMemberDemandEnvelope};
 })(typeof globalThis!=="undefined"?globalThis:this);
+
+if(typeof module!=="undefined"&&module.exports)module.exports=globalThis.SAHROUDMemberDemandEnvelope;
