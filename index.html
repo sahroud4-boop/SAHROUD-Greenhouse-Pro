@@ -531,6 +531,12 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
  <p class="muted">این دفتر وضعیت واقعی هر کنترل را از مدل و داده‌های فعلی استخراج می‌کند. «محاسبه‌شده» فقط به معنی اجرای غربالگری عددی است و تأیید مقاومت یا ایمنی آیین‌نامه‌ای نیست.</p>
  <div class="toolbar"><button class="btn-soft" onclick="renderStructuralCheckRegister()">به‌روزرسانی وضعیت کنترل‌ها</button></div>
  <div id="structuralCheckRegisterOutput"></div>
+   <div class="divider"></div>
+   <h4>دفتر شواهد مقاومت طراحی برای غربالگری اندرکنش H1 فشار و خمش</h4>
+   <p class="muted">برای هر عضو تحت فشار، Pc_design_N و Mc_design_Nmm باید از یک محاسبه/مدرک معتبر و هم‌روش با ترکیب بار (LRFD یا ASD) وارد شوند. این ماژول فقط نسبت H1-1a/1b را در ایستگاه‌های هم‌مکان نمودار ترکیب بار، برای اعضای دوبل‌متقارن تحت فشار و خمش حول یک محور اصلی محاسبه می‌کند؛ مقاومت فشاری/خمشی را خودش نمی‌سازد. ایستگاه کششی به H1-2 نیاز دارد و در این مرحله ارزیابی نمی‌شود. دامنه کاربرد و آیین‌نامه حاکم پروژه باید جداگانه احراز شود.</p>
+   <textarea id="interactionEvidenceJson" rows="9" spellcheck="false" placeholder='{"records":[]}'></textarea>
+   <div class="toolbar"><button class="btn-soft" onclick="validateInteractionEvidence()">اعتبارسنجی و به‌روزرسانی شواهد H1</button><button class="btn-soft" onclick="downloadInteractionEvidenceTemplate()">دریافت قالب JSON اندرکنش</button></div>
+   <div id="interactionEvidenceOutput"></div>
   <div class="divider"></div>
   <h4>دفتر ثبت مهار و طول مهارنشده اعضا</h4>
   <p class="muted">برای هر عضو قاب، شناسه را دقیقاً مطابق مدل وارد کنید. همه طول‌ها فقط بر حسب mm هستند. نقاط مهار، مهار جانبی/پیچشی، شرایط انتهایی، منبع و تاریخ باید از نقشه یا دستور مهندس ثبت شوند؛ این دفتر از پرلین یا مهاربند هندسی به‌تنهایی طول مهارنشده استنباط نمی‌کند.</p>
@@ -1417,6 +1423,9 @@ function validateMemberRestraintsInput(){
  if(typeof renderStructuralCheckRegister==="function")renderStructuralCheckRegister();
  return result;
 }
+function parseInteractionEvidence(){try{const v=JSON.parse($("interactionEvidenceJson")?.value||'{"records":[]}');return v&&Array.isArray(v.records)?v:{records:[],parseError:"ساختار records نامعتبر است"}}catch(e){return {records:[],parseError:e.message}}}
+function validateInteractionEvidence(){const out=parseInteractionEvidence(),host=$("interactionEvidenceOutput");if(host)host.innerHTML=out.parseError?'<p class="status error">'+esc(out.parseError)+'</p>':'<p class="status">تعداد رکوردهای شواهد: '+out.records.length+'؛ برای محاسبه نسبت، تحلیل ترکیب بار و مدارک ظرفیت هر عضو نیز لازم است.</p>';if(typeof renderStructuralCheckRegister==="function")renderStructuralCheckRegister();return out}
+function downloadInteractionEvidenceTemplate(){const template={records:[{memberId:"<شناسه دقیق عضو>",approval:false,designMethod:"LRFD",Pc_design_N:null,Mc_design_Nmm:null,bendingAxis:"x",sectionSymmetry:"doubly-symmetric",memberScope:"compression-plus-major-axis-flexure",capacitySource:"",capacitySourceUrl:"",capacitySourceDate:"",designStandard:"AISC 360",designEdition:"2022",designClause:"H1-1a/H1-1b",designApplicability:"",designSourceUrl:"",designSourceDate:"",axisMapping:{framePlane:"global_XY",frameMomentComponent:"local_Mz",sectionBendingAxis:"x",orientationDescription:"",source:"",sourceUrl:"",sourceDate:""}}]};download("SAHROUD_H1_Interaction_Evidence_Template.json",JSON.stringify(template,null,2),"application/json")}
 function parseLtbInputs(){try{const v=JSON.parse($("ltbInputsJson")?.value||'{"records":[]}');return v&&Array.isArray(v.records)?v:{records:[],parseError:"ساختار records نامعتبر است"}}catch(e){return {records:[],parseError:e.message}}}
 function validateLtbDesignInputs(){
  const host=$("ltbInputsOutput");if(!host)return;
@@ -1454,13 +1463,18 @@ function renderStructuralCheckRegister(){
  const memberIds=frameElements.map(e=>String(e.id));
  const memberProfiles=frameElements.map(e=>e.section?.profile).filter(Boolean);
  const plateGeometry=globalThis.SAHROUDSectionPlateGeometry?.auditReferencedProfiles({memberProfiles,sectionBank:sectionProfileBank})||null;
- const result=globalThis.SAHROUDStructuralCheckRegister?.assessStructuralChecks({analysis:frameAnalysisLast?.output||null,model:frameAnalysisLast?.model||null,sectionBank:sectionProfileBank,Kx:$("bucklingKx")?.value,Ky:$("bucklingKy")?.value,memberRestraints:restraintInput,memberIds,plateGeometry,ltbInputs:parseLtbInputs(),demandEnvelope:frameCombinationLast?.demandEnvelope||null});
+ const result=globalThis.SAHROUDStructuralCheckRegister?.assessStructuralChecks({analysis:frameAnalysisLast?.output||null,model:frameAnalysisLast?.model||null,sectionBank:sectionProfileBank,Kx:$("bucklingKx")?.value,Ky:$("bucklingKy")?.value,memberRestraints:restraintInput,memberIds,plateGeometry,ltbInputs:parseLtbInputs(),demandEnvelope:frameCombinationLast?.demandEnvelope||null,combinedAnalysis:frameCombinationLast,interactionEvidence:parseInteractionEvidence()});
  if(!result){host.textContent="ماژول دفتر وضعیت بارگذاری نشده است.";return}
  const labels=result.statusLabels,summary=result.summary,shear=result.shearDemandScreen||{members:[],detail:"داده غربالگری برش موجود نیست"};
  const memberAudit=result.memberDemandReadiness||{members:[],detail:"گزارش تطبیق داده مقاطع موجود نیست"};
  const memberAuditRows=(memberAudit.members||[]).map(x=>'<tr><td>'+esc(x.memberId)+'</td><td>'+esc(x.profile||"—")+'</td><td>'+esc(labels[x.status]||x.status)+'</td><td>'+esc((x.issues||[]).join("؛ ")||"خواص پایه و ردیابی منبع ثبت شده؛ ظرفیت محاسبه نشده")+'</td></tr>').join("");
  const shearRows=(shear.members||[]).map(x=>'<tr><td>'+esc(x.memberId)+'</td><td>'+(x.Av_mm2==null?"—":fmt(x.Av_mm2,2))+'</td><td>'+(x.maxV_N==null?"—":fmt(x.maxV_N/1000,3))+'</td><td>'+(x.maxAverageShearStress_MPa==null?"—":fmt(x.maxAverageShearStress_MPa,3))+'</td><td>'+esc(x.status==="review"?"غربالگری تقاضا":(x.issues||[]).join("؛ "))+'</td></tr>').join("");
  host.innerHTML='<div class="stats"><div class="stat"><small>کل کنترل‌ها</small><strong>'+summary.total+'</strong></div><div class="stat"><small>غربالگری محاسبه‌شده</small><strong>'+summary.calculated+'</strong></div><div class="stat"><small>نیازمند ورودی</small><strong>'+summary.missing+'</strong></div><div class="stat"><small>بازبینی / پیاده‌سازی</small><strong>'+(summary.review+summary.notImplemented)+'</strong></div></div><div class="tablewrap"><table><tr><th>کنترل</th><th>وضعیت</th><th>توضیح / داده لازم</th></tr>'+result.checks.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(labels[x.status])+'</td><td>'+esc(x.detail)+'</td></tr>').join('')+'</table></div><h4 style="margin-top:14px">تطبیق تقاضای ترکیبی با داده مقطع اعضا</h4><p class="muted">'+esc(memberAudit.detail||"")+'</p><div class="tablewrap"><table><tr><th>عضو</th><th>مقطع</th><th>وضعیت</th><th>کمبود داده / توضیح</th></tr>'+(memberAuditRows||'<tr><td colspan="4">پس از اجرای ترکیب بار، وضعیت اعضا نمایش داده می‌شود.</td></tr>')+'</table></div><h4 style="margin-top:14px">جزئیات غربالگری تقاضای برش اعضا</h4><p class="muted">'+esc(shear.detail||"")+'</p><div class="tablewrap"><table><tr><th>عضو</th><th>Av (mm²)</th><th>Vmax (kN)</th><th>V/Av (MPa)</th><th>وضعیت / نقص داده</th></tr>'+(shearRows||'<tr><td colspan="5">پس از اجرای تحلیل قاب، داده‌های برش و سطح مؤثر برش در این جدول نمایش داده می‌شوند.</td></tr>')+'</table></div><p class="notice">V/Av فقط تنش برشی متوسط و غربالگری تقاضاست؛ ظرفیت برشی، کمانش جان، توزیع واقعی تنش و نسبت بهره‌برداری آیین‌نامه‌ای محاسبه نمی‌شود. نتیجه: '+summary.calculated+' غربالگری محاسبه‌شده، '+summary.missing+' مورد نیازمند ورودی، '+summary.review+' مورد نیازمند بازبینی و '+summary.notImplemented+' کنترل پیاده‌سازی‌نشده. هیچ‌یک به معنی تأیید نهایی طراحی نیست.</p>';
+
+  const interaction=result.interactionScreen||{members:[],detail:"داده اندرکنش H1 موجود نیست"};
+  const interactionRows=(interaction.members||[]).map(x=>'<tr><td>'+esc(x.memberId)+'</td><td>'+esc(x.bendingAxis||"—")+'</td><td>'+(x.governing?fmt(x.governing.x_mm,1):"—")+'</td><td>'+(x.governing?fmt(x.governing.axialRatio,4):"—")+'</td><td>'+(x.governing?fmt(x.governing.flexuralRatio,4):"—")+'</td><td>'+(x.governing?fmt(x.governing.interactionRatio,4):"—")+'</td><td>'+esc((x.exceeded?"بیش از 1.0؛ بازبینی لازم":"نسبت محاسبه شد")+"؛ "+(x.issues||[]).join("؛ "))+'</td></tr>').join("");
+  host.innerHTML+='<h4 style="margin-top:14px">غربالگری اندرکنش فشار و خمش H1-1a/1b</h4><p class="muted">'+esc(interaction.detail||"")+'</p><div class="tablewrap"><table><tr><th>عضو</th><th>محور</th><th>ایستگاه حاکم (mm)</th><th>Pr/Pc</th><th>Mr/Mc</th><th>نسبت H1</th><th>وضعیت / دامنه</th></tr>'+(interactionRows||'<tr><td colspan="7">پس از اجرای ترکیب بار و ثبت شواهد Pc/Mc، اعضای فشاری اینجا نمایش داده می‌شوند.</td></tr>')+'</table></div>';
+
 }
 function runFrameAnalysis(){
  try{
@@ -3213,6 +3227,7 @@ window.SAHROUDGetFrameAnalysisSnapshot=function(){
 <script src="js/structural-load-cases.js"></script>
 <script src="js/structural-combination-basis.js"></script>
 <script src="js/member-demand-envelope.js"></script>
+<script src="js/aisc-h1-interaction-screen.js"></script>
 <script src="js/structural-check-register.js"></script>
 <script src="js/member-restraints.js"></script>
 <script src="js/ltb-input-register.js"></script>
