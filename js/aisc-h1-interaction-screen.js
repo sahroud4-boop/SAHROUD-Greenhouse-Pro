@@ -28,6 +28,7 @@
    if(!Number.isFinite(length)||length<=0)issues.push("طول هندسی عضو از گره‌های مدل قابل استخراج نیست");
    if(diagram.length<2||diagram.some((p,i)=>i>0&&num(p.x_mm)<=num(diagram[i-1].x_mm))||Math.abs(num(diagram[0]?.x_mm)||0)>1e-6||!Number.isFinite(length)||Math.abs(num(diagram.at(-1)?.x_mm)-length)>Math.max(1,1e-6*length))issues.push("نمودار ترکیبی باید مرتب و تمام طول عضو را از x=0 تا انتها پوشش دهد");
    const rows=Array.isArray(m.rows)?m.rows:[];
+   if(Number.isFinite(length)&&num(m.length_mm)!==null&&Math.abs(num(m.length_mm)-length)>Math.max(1,1e-6*length))issues.push("طول عضو در خروجی ترکیب با طول هندسی مدل تطابق ندارد");
    if(!rows.length||rows.some(row=>!Number.isFinite(num(row?.factor))||!Array.isArray(row?.member?.local_end_forces_N_Nmm)||row.member.local_end_forces_N_Nmm.length<3||![row.member.local_end_forces_N_Nmm[0],row.member.local_end_forces_N_Nmm[1],row.member.local_end_forces_N_Nmm[2],row.member.uniform_load_local_N_per_mm?.qx??0,row.member.uniform_load_local_N_per_mm?.qy??0].every(v=>num(v)!==null)))issues.push("ردیابی بارهای هر حالت برای بازسازی پیوسته N(x) و M(x) موجود نیست");
    const axis=element?.section?.bendingAxis;
    if(!["x","y"].includes(axis))issues.push("محور خمشی عضو در مدل صریحاً تعیین نشده است");
@@ -37,7 +38,7 @@
     if(r.designStandard!=="AISC 360"||String(r.designEdition)!=="2022"||r.designClause!=="H1-1a/H1-1b")issues.push("این غربالگر فقط شواهد AISC 360-22 بند H1-1a/H1-1b را می‌پذیرد");
     if(!positive(r.Pc_design_N)||!positive(r.Mc_design_Nmm))issues.push("Pc_design_N و Mc_design_Nmm باید مثبت و از قبل طبق مبنای معتبر تعیین شده باشند");
     if(r.bendingAxis!==axis)issues.push("محور مقاومت خمشی با محور عضو در مدل تطابق ندارد");
-    if(r.sectionSymmetry!=="doubly-symmetric"||r.memberScope!=="compression-plus-major-axis-flexure")issues.push("دامنه H1-1a/b فقط برای عضو دوبل‌متقارن تحت فشار و خمش حول محور اصلی در این غربالگر پذیرفته می‌شود");
+    if(r.sectionSymmetry!=="doubly-symmetric"||r.memberScope!=="compression-plus-single-axis-flexure")issues.push("دامنه H1-1a/b فقط برای عضو دوبل‌متقارن تحت فشار و خمش حول محور اصلی در این غربالگر پذیرفته می‌شود");
     for(const k of ["capacitySource","designStandard","designEdition","designClause","designApplicability"])if(!String(r[k]||"").trim())issues.push("مدرک "+k+" ثبت نشده است");
     for(const k of ["capacitySourceUrl","designSourceUrl"])if(!url(r[k]))issues.push("پیوند HTTP(S) برای "+k+" معتبر نیست");
     for(const k of ["capacitySourceDate","designSourceDate"])if(!iso(r[k]))issues.push("تاریخ "+k+" معتبر نیست و باید YYYY-MM-DD باشد");
@@ -45,7 +46,7 @@
     if(ax.framePlane!=="global_XY"||ax.frameMomentComponent!=="local_Mz"||ax.sectionBendingAxis!==axis||!String(ax.orientationDescription||"").trim()||!String(ax.source||"").trim()||!url(ax.sourceUrl)||!iso(ax.sourceDate))issues.push("نگاشت local_Mz به محور مقطع و سند جهت‌گذاری نصب کامل نیست");
    }
    if(issues.length){findings.push({memberId:id,status:"missing",issues,stations:[]});continue;}
-   const Pc=num(r.Pc_design_N),Mc=num(r.Mc_design_Nmm),stations=[];let tensionStations=0;
+   const Pc=num(r.Pc_design_N),Mc=num(r.Mc_design_Nmm),stations=[];let tensionSegments=0;
    let n0=0,n1c=0,m0=0,m1c=0,m2=0;
    for(const row of rows){
     const q=row.member.local_end_forces_N_Nmm,load=row.member.uniform_load_local_N_per_mm||{qx:0,qy:0},f=num(row.factor);
@@ -70,7 +71,7 @@
    const candidates=breakpoints.slice();
    for(let i=0;i<breakpoints.length-1;i++){
     const a=breakpoints[i],b=breakpoints[i+1],mid=(a+b)/2,Nmid=NAt(mid),Mmid=MAt(mid);
-    if(Nmid>1e-9){tensionStations++;continue;}
+    if(Nmid>1e-9){tensionSegments++;continue;}
     const high=(-Nmid)/Pc>=0.2,signM=Mmid<0?-1:1;
     const derivativeConstant=high?-n1c/Pc:-n1c/(2*Pc);
     const derivativeSlope=(high?8/9:1)*signM*2*m2/Mc;
@@ -86,9 +87,9 @@
    }
    if(issues.length){findings.push({memberId:id,status:"missing",issues,stations});continue;}
    const governing=stations.reduce((a,b)=>!a||b.interactionRatio>a.interactionRatio?b:a,null);
-   findings.push({memberId:id,status:"review",bendingAxis:axis,designMethod:r.designMethod,Pc_design_N:Pc,Mc_design_Nmm:Mc,governing,tensionStations,exceeded:!!governing&&governing.interactionRatio>1,scopeComplete:tensionStations===0,issues:tensionStations?["این غربالگر فقط فشار+خمش H1-1a/b را پوشش می‌دهد؛ نواحی کششی به کنترل H1-2 نیاز دارند و ارزیابی نشده‌اند"]:["نسبت با مقاومت‌های طراحی ورودی محاسبه شد؛ ظرفیت Pc/Mc در این ماژول محاسبه نشده است"],stations});
+   findings.push({memberId:id,status:"review",bendingAxis:axis,designMethod:r.designMethod,Pc_design_N:Pc,Mc_design_Nmm:Mc,governing,tensionSegments,exceeded:!!governing&&governing.interactionRatio>1,scopeComplete:tensionSegments===0,issues:tensionSegments?["این غربالگر فقط فشار+خمش H1-1a/b را پوشش می‌دهد؛ نواحی کششی به کنترل H1-2 نیاز دارند و ارزیابی نشده‌اند"]:["نسبت با مقاومت‌های طراحی ورودی محاسبه شد؛ ظرفیت Pc/Mc در این ماژول محاسبه نشده است"],stations});
   }
-  const missing=findings.filter(x=>x.status==="missing"),exceeded=findings.filter(x=>x.exceeded),tension=findings.reduce((n,x)=>n+(x.tensionStations||0),0);
+  const missing=findings.filter(x=>x.status==="missing"),exceeded=findings.filter(x=>x.exceeded),tension=findings.reduce((n,x)=>n+(x.tensionSegments||0),0);
   return {status:missing.length?"missing":findings.length?"review":"missing",members:findings,summary:{compressionMembers:findings.length,missing:missing.length,exceeded:exceeded.length,tensionUnassessed:tension},detail:!findings.length?"عضو دارای فشار محوری در پوش ترکیب بار پیدا نشد؛ این به معنی انجام کنترل اندرکنش همه اعضا نیست.":missing.length?missing.length+" عضو دارای فشار، شواهد یا داده کافی برای غربالگری ندارند.":exceeded.length?exceeded.length+" عضو با نسبت H1 بزرگ‌تر از 1.0 مشاهده شد؛ مقاومت‌ها و ترکیب بار را بازبینی کنید.":tension?"نسبت H1 فشار+خمش محاسبه شد، اما ایستگاه‌های کششی و کنترل H1-2 پوشش داده نشده‌اند.":"نسبت H1-1a/b در ایستگاه‌های فشار+خمش با Pc/Mc مستند ورودی محاسبه شد؛ ظرفیت‌ها محاسبه مستقل نشده‌اند و نتیجه فقط غربالگری است."};
  }
  root.SAHROUDAiscH1Interaction={assessAiscH1Interaction};
