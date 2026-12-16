@@ -112,6 +112,12 @@
   return {status:missing.length?"missing":"review",members:findings,detail:missing.length?missing.length+" عضو از "+findings.length+" عضو، داده یا مدرک پایه ناقص دارند؛ ظرفیت و نسبت بهره‌برداری محاسبه نشده است.":"برای همه اعضای پوش، خواص پایه و ردیابی دیتاشیت ثبت شده است؛ این فقط آمادگی داده است و تأیید ظرفیت یا انطباق نیست."};
  }
 
+ function assessAiscH1Interaction(input={}){
+  const combined=input.combinedAnalysis||{},raw=combined.combinationBasis||{};
+  const basis=combined.members?.length?{reference:raw.reference,edition:raw.edition,clause:raw.clause,method:raw.method,runAt:combined.runAt,caseNames:(combined.cases||[]).map(x=>x.name),approval:false}:null;
+  const api=root.SAHROUDAiscH1Interaction;
+  return api?.assessAiscH1Interaction({analysis:{members:Array.isArray(combined.members)?combined.members:[]},model:input.model||{},evidence:input.interactionEvidence||{records:[]},demandBasis:basis})||{status:"missing",members:[],summary:{compressionMembers:0,missing:0,exceeded:0,tensionUnassessed:0},detail:"ماژول غربالگری اندرکنش H1 بارگذاری نشده است"};
+ }
  function assessStructuralChecks(input={}){
   const analysis=input.analysis||null,model=input.model||null,bank=Array.isArray(input.sectionBank)?input.sectionBank:[];
   const members=analysis&&Array.isArray(analysis.members)?analysis.members:[];
@@ -144,6 +150,7 @@
   const profileTraceDetail=!referencedRecords.length?"در مدل تحلیل‌شده هنوز مقطع ثبت‌شده‌ای به اعضا متصل نیست":missingProfileRecords.length?"رکوردهای بانک مقاطع پیدا نشد: "+missingProfileRecords.map(x=>x.name).join("، "):incompleteProfileRecords.length?"خواص A، Fy، E، Ix، Iy، Wx و Wy برای این مقاطع کامل نیست: "+incompleteProfileRecords.map(x=>x.name).join("، "):untraceableProfileRecords.length?"برای این مقاطع عنوان منبع، استاندارد، گرید، پیوند HTTP(S) و تاریخ منبع کامل نیست: "+untraceableProfileRecords.map(x=>x.name).join("، "):"خواص اصلی، استاندارد، گرید، پیوند منبع و تاریخ ثبت شده‌اند؛ اصالت دیتاشیت و انطباق خواص همچنان نیازمند بررسی مهندس است";
   const eulerDemandScreen=assessEulerDemandScreen(input);
   const shearDemandScreen=assessShearDemandScreen(input);
+  const interactionScreen=assessAiscH1Interaction(input);
   const torsionMissing=referencedRecords.filter(x=>!x.profile||!validPositive(x.profile.J)||!validPositive(x.profile.Cw));
   const torsionStatus=!referencedRecords.length||torsionMissing.length||profileTraceStatus==="missing"?"missing":"review";
   const torsionDetail=!referencedRecords.length?"هیچ مقطع ارجاع‌شده‌ای برای ممیزی خواص پیچشی وجود ندارد":torsionMissing.length?"ثابت J (mm⁴) یا Cw (mm⁶) برای این مقاطع ثبت نشده است: "+torsionMissing.map(x=>x.name).join("، "):profileTraceStatus==="missing"?"ردیابی منبع، استاندارد، گرید، پیوند و تاریخ دیتاشیت برای همه مقاطع کامل نیست":"J و Cw همراه با مشخصات منبع ثبت شده‌اند؛ صحت دیتاشیت و تناسب خواص با شکل/محور مقطع باید مهندسی بازبینی شود؛ این وضعیت محاسبه ظرفیت یا کنترل LTB نیست";
@@ -192,14 +199,15 @@
    {id:"ltb-input-readiness",name:"آمادگی مستندات پایه برای کمانش جانبی‌ـ‌پیچشی رفتر",status:ltbInputReadiness.status,detail:ltbInputReadiness.detail},
    {id:"ltb-design-inputs",name:"کامل‌بودن شواهد تکمیلی طراحی LTB",status:ltbEvidence.status,detail:ltbEvidence.detail},
    {id:"ltb",name:"محاسبه مقاومت کمانش جانبی‌ـ‌پیچشی رفتر",status:"absent",detail:"معادلات مقاومت، ضریب گرادیان لنگر Cb، سختی/ظرفیت مهارها، اثر محل اعمال بار و ضابطه طراحی معتبر هنوز پیاده‌سازی نشده است؛ هیچ ظرفیت LTB محاسبه نمی‌شود"},
-   {id:"interaction",name:"اندرکنش آیین‌نامه‌ای N-M-V",status:"absent",detail:"معادلات مقاومت و ضرایب آیین‌نامه‌ای و ترکیبات بار تأییدشده اعمال نشده‌اند"},
+   {id:"interaction",name:"غربالگری محدود اندرکنش فشار و خمش AISC H1-1a/1b",status:interactionScreen.status,detail:interactionScreen.detail},
+   {id:"interaction-full",name:"اندرکنش کامل N-M-V و کنترل اعضای کششی",status:"absent",detail:"H1-2 اعضای کششی، خمش دومحوره، ظرفیت‌های محاسبه‌شده خودکار، برش و اندرکنش کامل هنوز پیاده‌سازی نشده‌اند"},
    {id:"second-order",name:"تحلیل مرتبه دوم و اثر P-Δ / P-δ",status:"absent",detail:"حل‌گر فعلی خطی الاستیک و با تغییرشکل کوچک است"},
    {id:"unbraced-length",name:"طول مهارنشده و شرایط انتهایی اعضا",status:(input.memberRestraints&&input.memberIds?.length&&input.memberIds.every(id=>input.memberRestraints.records?.some(r=>r.memberId===String(id)))&&root.SAHROUDMemberRestraints?.validateMemberRestraints(input.memberRestraints).ok)?"review":"missing",detail:(input.memberRestraints&&input.memberIds?.length&&input.memberIds.every(id=>input.memberRestraints.records?.some(r=>r.memberId===String(id)))&&root.SAHROUDMemberRestraints?.validateMemberRestraints(input.memberRestraints).ok)?"رکورد مهار برای همه اعضای مدل موجود است؛ کفایت مهار، طول‌های مؤثر و شرایط اتصال باید مستقل با نقشه و مهندس بازبینی شوند":"برای تمام اعضای مدل، طول مهارنشده، مهار جانبی/پیچشی، شرایط انتهایی، منبع و تاریخ معتبر ثبت نشده است"},
    {id:"connections",name:"طراحی اتصالات و انتقال نیرو",status:"absent",detail:"ظرفیت پیچ، جوش، ورق اتصال، گاست و جزئیات انتقال نیرو محاسبه نمی‌شود"},
    {id:"bracing",name:"طراحی ظرفیت مهاربندی و پایداری کلی سه‌بعدی",status:"absent",detail:"مدل خرپای طولی فعلی محوری و ساده‌شده است؛ پایداری کلی و ظرفیت کامل مهاربندها تأیید نمی‌شود"},
    {id:"code-scope",name:"انطباق و دامنه کاربرد آیین‌نامه",status:"review",detail:"گلخانه سازه‌ای با کاربری و رفتار خاص است؛ دامنه مبحث دهم مقررات ملی ساختمان (ویرایش ۱۴۰۱) برای ساختمان‌هاست و نباید بدون احراز دامنه کاربرد، به‌طور خودکار تنها مبنای طراحی گلخانه فرض شود. استاندارد ملی ایران ۱۵۵۶۵-۱ (سازه گلخانه) و نشریه ۴۷۴ (مبانی و ضوابط طراحی گلخانه، ۱۳۸۷) باید از نسخه‌های معتبر و کامل بررسی شوند. درباره دامنه، اعتبار و تفاوت احتمالی این دو مرجع، مرجع حاکم پروژه باید با استناد به اسناد رسمی و تأیید مرجع صدور مجوز/مهندس مسئول تعیین و در پرونده طراحی ثبت شود. تا ثبت شماره و ویرایش سند، بندهای دقیق، ترکیبات بار و روش طراحی مصوب پروژه، هیچ کنترل مقاومتی نباید تأیید آیین‌نامه‌ای تلقی شود."}
   ];
-  return {statusLabels:STATUS,checks,shearDemandScreen,memberDemandReadiness,summary:{total:checks.length,calculated:checks.filter(x=>x.status==="calculated").length,missing:checks.filter(x=>x.status==="missing").length,review:checks.filter(x=>x.status==="review").length,notImplemented:checks.filter(x=>x.status==="absent").length,designApproval:false}};
+  return {statusLabels:STATUS,checks,shearDemandScreen,memberDemandReadiness,interactionScreen,summary:{total:checks.length,calculated:checks.filter(x=>x.status==="calculated").length,missing:checks.filter(x=>x.status==="missing").length,review:checks.filter(x=>x.status==="review").length,notImplemented:checks.filter(x=>x.status==="absent").length,designApproval:false}};
  }
  root.SAHROUDStructuralCheckRegister={assessStructuralChecks,assessMemberDemandReadiness,assessLtbInputReadiness,assessEulerDemandScreen,assessShearDemandScreen,STATUS};
 })(typeof globalThis!=="undefined"?globalThis:window);
