@@ -163,7 +163,13 @@
   const torsionStatus=!referencedRecords.length||torsionMissing.length||profileTraceStatus==="missing"?"missing":"review";
   const torsionDetail=!referencedRecords.length?"هیچ مقطع ارجاع‌شده‌ای برای ممیزی خواص پیچشی وجود ندارد":torsionMissing.length?"ثابت J (mm⁴) یا Cw (mm⁶) برای این مقاطع ثبت نشده است: "+torsionMissing.map(x=>x.name).join("، "):profileTraceStatus==="missing"?"ردیابی منبع، استاندارد، گرید، پیوند و تاریخ دیتاشیت برای همه مقاطع کامل نیست":"J و Cw همراه با مشخصات منبع ثبت شده‌اند؛ صحت دیتاشیت و تناسب خواص با شکل/محور مقطع باید مهندسی بازبینی شود؛ این وضعیت محاسبه ظرفیت یا کنترل LTB نیست";
 
-  const ltbEvidence=root.SAHROUDLtbInputRegister?.assessLtbDesignInputs({model,ltbInputs:input.ltbInputs||{records:[]}})||{status:"missing",detail:"ماژول دفتر شواهد LTB بارگذاری نشده است"};
+  const ltbEvidence=root.SAHROUDLtbInputRegister?.assessLtbDesignInputs({model,ltbInputs:input.ltbInputs||{records:[]}})||{status:"missing",rafters:[],detail:"ماژول دفتر شواهد LTB بارگذاری نشده است"};
+  const ltbRafters=Array.isArray(ltbEvidence.rafters)?ltbEvidence.rafters:[];
+  const ltbCalculated=ltbRafters.filter(x=>["pass","fail"].includes(x.f2Design?.status));
+  const ltbUnassessed=ltbRafters.filter(x=>!["pass","fail"].includes(x.f2Design?.status));
+  const ltbDetail=ltbRafters.length
+   ? "رفترهای مدل: "+ltbRafters.length+"؛ محاسبه F2: "+ltbCalculated.length+" (قبول محدود: "+ltbCalculated.filter(x=>x.f2Design.status==="pass").length+"، بیش از ظرفیت: "+ltbCalculated.filter(x=>x.f2Design.status==="fail").length+")؛ ارزیابی‌نشده: "+ltbUnassessed.length+". "+(ltbEvidence.detail||"")+" این خروجی فقط برای خمش خالص، I دوبل‌متقارن فشرده و شواهد Lb/Cb/مهار معتبر است."
+   : (ltbEvidence.detail||"رفتر قابل شناسایی نیست؛ ظرفیت F2 محاسبه نشده است.");
   const plateGeometrySelfTest=root.SAHROUDSectionPlateGeometry?.selfTest?.()||null;
   const memberRestraintsSelfTest=root.SAHROUDMemberRestraints?.selfTest?.()||null;
   const ltbInputSelfTest=root.SAHROUDLtbInputRegister?.selfTest?.()||null;
@@ -206,7 +212,7 @@
    {id:"local-buckling",name:"کمانش موضعی و اعوجاجی مقاطع",status:(input.plateGeometry?.summary?.total>0&&input.plateGeometry.summary.missing===0)?"review":"missing",detail:(input.plateGeometry?.summary?.total>0&&input.plateGeometry.summary.missing===0)?"نسبت‌های هندسی اجزای ورقی محاسبه شده‌اند. "+plateGeometryDetail+"؛ این اعداد فقط نسبت هندسی‌اند؛ طبقه‌بندی آیین‌نامه‌ای، حد مجاز، کمانش اعوجاجی و مقاومت هنوز پیاده‌سازی نشده‌اند و به ضابطه معتبر نیاز دارند.":"هندسه معتبر اجزای مقطع برای همه پروفیل‌های ارجاع‌شده در مدل در دسترس نیست؛ برای محاسبه نسبت‌های هندسی، شکل پشتیبانی‌شده (I متقارن، RHS یا SHS) و ابعاد سازگار باید در بانک مقاطع ثبت شود. "+plateGeometryDetail},
    {id:"ltb-input-readiness",name:"آمادگی مستندات پایه برای کمانش جانبی‌ـ‌پیچشی رفتر",status:ltbInputReadiness.status,detail:ltbInputReadiness.detail},
    {id:"ltb-design-inputs",name:"کامل‌بودن شواهد تکمیلی طراحی LTB",status:ltbEvidence.status,detail:ltbEvidence.detail},
-   {id:"ltb",name:"محاسبه مقاومت کمانش جانبی‌ـ‌پیچشی رفتر",status:"absent",detail:"معادلات مقاومت، ضریب گرادیان لنگر Cb، سختی/ظرفیت مهارها، اثر محل اعمال بار و ضابطه طراحی معتبر هنوز پیاده‌سازی نشده است؛ هیچ ظرفیت LTB محاسبه نمی‌شود"},
+   {id:"ltb",name:"محاسبه محدود مقاومت خمشی و کمانش جانبی‌ـ‌پیچشی رفتر طبق AISC F2",status:ltbCalculated.length?"review":ltbEvidence.status==="missing"?"missing":"review",detail:ltbDetail},
    {id:"interaction",name:"غربالگری محدود اندرکنش فشار و خمش AISC H1-1a/1b",status:interactionScreen.status,detail:interactionScreen.detail},
    {id:"interaction-full",name:"اندرکنش کامل N-M-V و کنترل اعضای کششی",status:"absent",detail:"H1-2 اعضای کششی، خمش دومحوره، ظرفیت‌های محاسبه‌شده خودکار، برش و اندرکنش کامل هنوز پیاده‌سازی نشده‌اند"},
    {id:"second-order",name:"تحلیل مرتبه دوم و اثر P-Δ / P-δ",status:"absent",detail:"حل‌گر فعلی خطی الاستیک و با تغییرشکل کوچک است"},
@@ -215,7 +221,7 @@
    {id:"bracing",name:"طراحی ظرفیت مهاربندی و پایداری کلی سه‌بعدی",status:"absent",detail:"مدل خرپای طولی فعلی محوری و ساده‌شده است؛ پایداری کلی و ظرفیت کامل مهاربندها تأیید نمی‌شود"},
    {id:"code-scope",name:"انطباق و دامنه کاربرد آیین‌نامه",status:"review",detail:"گلخانه سازه‌ای با کاربری و رفتار خاص است؛ دامنه مبحث دهم مقررات ملی ساختمان (ویرایش ۱۴۰۱) برای ساختمان‌هاست و نباید بدون احراز دامنه کاربرد، به‌طور خودکار تنها مبنای طراحی گلخانه فرض شود. استاندارد ملی ایران ۱۵۵۶۵-۱ (سازه گلخانه) و نشریه ۴۷۴ (مبانی و ضوابط طراحی گلخانه، ۱۳۸۷) باید از نسخه‌های معتبر و کامل بررسی شوند. درباره دامنه، اعتبار و تفاوت احتمالی این دو مرجع، مرجع حاکم پروژه باید با استناد به اسناد رسمی و تأیید مرجع صدور مجوز/مهندس مسئول تعیین و در پرونده طراحی ثبت شود. تا ثبت شماره و ویرایش سند، بندهای دقیق، ترکیبات بار و روش طراحی مصوب پروژه، هیچ کنترل مقاومتی نباید تأیید آیین‌نامه‌ای تلقی شود."}
   ];
-  return {statusLabels:STATUS,checks,shearDemandScreen,memberDemandReadiness,compressionDesign,interactionScreen,summary:{total:checks.length,calculated:checks.filter(x=>x.status==="calculated").length,missing:checks.filter(x=>x.status==="missing").length,review:checks.filter(x=>x.status==="review").length,notImplemented:checks.filter(x=>x.status==="absent").length,designApproval:false}};
+  return {statusLabels:STATUS,checks,shearDemandScreen,memberDemandReadiness,ltbEvidence,compressionDesign,interactionScreen,summary:{total:checks.length,calculated:checks.filter(x=>x.status==="calculated").length,missing:checks.filter(x=>x.status==="missing").length,review:checks.filter(x=>x.status==="review").length,notImplemented:checks.filter(x=>x.status==="absent").length,designApproval:false}};
  }
  root.SAHROUDStructuralCheckRegister={assessStructuralChecks,assessMemberDemandReadiness,assessLtbInputReadiness,assessEulerDemandScreen,assessShearDemandScreen,STATUS};
 })(typeof globalThis!=="undefined"?globalThis:window);

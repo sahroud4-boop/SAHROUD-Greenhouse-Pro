@@ -3,7 +3,20 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("nod
 const context={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,"..","js","structural-check-register.js"),"utf8"),context);
 const api=context.SAHROUDStructuralCheckRegister;assert.ok(api&&typeof api.assessStructuralChecks==="function");
 let r=api.assessStructuralChecks({});
-assert.equal(r.summary.designApproval,false);assert.equal(r.checks.find(x=>x.id==="frame").status,"missing");assert.equal(r.checks.find(x=>x.id==="code-scope").status,"review");assert.equal(r.checks.find(x=>x.id==="ltb").status,"absent");
+assert.equal(r.summary.designApproval,false);assert.equal(r.checks.find(x=>x.id==="frame").status,"missing");assert.equal(r.checks.find(x=>x.id==="code-scope").status,"review");assert.equal(r.checks.find(x=>x.id==="ltb").status,"missing","missing LTB inputs are not reported as unimplemented");
+assert.match(r.checks.find(x=>x.id==="ltb").detail,/ماژول دفتر شواهد LTB بارگذاری نشده است/);
+context.SAHROUDLtbInputRegister={assessLtbDesignInputs:()=>({status:"review",detail:"F2 scope ready",rafters:[
+ {memberId:"رفتر A",f2Design:{status:"pass",strength:{designStrength_Nmm:100,utilization:0.8}}},
+ {memberId:"رفتر B",f2Design:{status:"fail",strength:{designStrength_Nmm:80,utilization:1.2}}},
+ {memberId:"رفتر C",f2Design:{status:"not_assessed",missing:["Cb"]}}
+]})};
+const f2Register=api.assessStructuralChecks({model:{elements:[{id:"رفتر A"},{id:"رفتر B"},{id:"رفتر C"}]}});
+const f2Check=f2Register.checks.find(x=>x.id==="ltb");
+assert.equal(f2Check.status,"review");
+assert.match(f2Check.detail,/محاسبه F2: 2/);
+assert.match(f2Check.detail,/بیش از ظرفیت: 1/);
+assert.equal(f2Register.ltbEvidence.rafters.length,3);
+context.SAHROUDLtbInputRegister=null;
 const shearAnalysis={members:[
  {id:"beam-1",section:{Av:500,AvSource:"Manufacturer datasheet",AvSourceUrl:"https://manufacturer.example/beam.pdf",AvSourceDate:"2025-03-15"},force_diagram_local:[{V_N:10000},{V_N:-20000}]},
  {id:"beam-2",section:{Av:400,AvSource:"Manufacturer datasheet",AvSourceUrl:"https://manufacturer.example/beam.pdf",AvSourceDate:"2025-03-15"},force_diagram_local:[{V_N:8000},{V_N:12000}]}
@@ -121,7 +134,7 @@ const missingDate={...traceable,sourceDate:"2025/03/15"};
 r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[missingDate],Kx:1,Ky:1});
 assert.equal(r.checks.find(x=>x.id==="section-data").status,"missing");
 const scopeCheck=r.checks.find(x=>x.id==="code-scope");assert.equal(scopeCheck.status,"review");assert.match(scopeCheck.detail,/۱۵۵۶۵-۱/);assert.match(scopeCheck.detail,/نباید بدون احراز دامنه کاربرد/);assert.match(scopeCheck.detail,/مرجع حاکم پروژه/);
-assert.equal(r.summary.notImplemented,9,"the current register contains nine explicitly absent design checks");
+assert.equal(r.summary.notImplemented,8,"the current register contains eight explicitly absent design checks after registering the implemented limited F2 path");
 r=api.assessStructuralChecks({analysis:{...a,equilibrium:{passed:false}},model:m,sectionBank:[p],Kx:1,Ky:1});assert.equal(r.checks.find(x=>x.id==="equilibrium").status,"review");
 r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[p],Kx:null,Ky:1});assert.equal(r.checks.find(x=>x.id==="euler").status,"missing");
 
