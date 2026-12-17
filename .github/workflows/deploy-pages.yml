@@ -77,6 +77,8 @@ jobs:
 
       - name: Validate structural check register syntax
         run: |
+          node --check js/aisc-e3-e4-compression-strength.js
+          node --check tests/aisc-e3-e4-compression-strength.test.cjs
           node --check js/aisc-h1-interaction-screen.js
           node --check js/structural-check-register.js
           node --check js/member-restraints.js
@@ -98,6 +100,7 @@ jobs:
       - name: Run structural check register regression tests
         run: |
           node tests/structural-check-register.test.cjs
+          node tests/aisc-e3-e4-compression-strength.test.cjs
           node tests/aisc-h1-interaction-screen.test.cjs
           node tests/member-restraints.test.cjs
           node tests/ltb-input-register.test.cjs
