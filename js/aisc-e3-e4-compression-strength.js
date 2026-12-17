@@ -94,7 +94,8 @@
   const asd=assessAiscE3E4Compression({model,combinedAnalysis:{...combinedAnalysis,combinationBasis:{method:"ASD"}},sectionBank:[profile],compressionInputs:{records:[record]}});
   const noMethod=assessAiscE3E4Compression({model,combinedAnalysis:{...combinedAnalysis,combinationBasis:{method:""}},sectionBank:[profile],compressionInputs:{records:[record]}});
   const orphan=run({...record,memberId:"C2"});
-  const builtUp=run({...record,sectionFabricationType:"built-up"});\n  const pass=good.summary.calculated===1&&g.Pc_design_N>0&&g.designApproval===false&&g.torsionApplicable&&g.governingMode&&slender.members[0].status==="not_assessed"&&offset.members[0].status==="missing"&&missing.members[0].status==="missing"&&shape.members[0].status==="not_assessed"&&builtUp.members[0].status==="not_assessed"&&asd.members[0].method==="ASD"&&Math.abs(asd.members[0].designFactor-1/1.67)<1e-12&&noMethod.status==="missing"&&orphan.summary.orphanRecords===1;
+  const builtUp=run({...record,sectionFabricationType:"built-up"});
+  const pass=good.summary.calculated===1&&g.Pc_design_N>0&&g.designApproval===false&&g.torsionApplicable&&g.governingMode&&slender.members[0].status==="not_assessed"&&offset.members[0].status==="missing"&&missing.members[0].status==="missing"&&shape.members[0].status==="not_assessed"&&builtUp.members[0].status==="not_assessed"&&asd.members[0].method==="ASD"&&Math.abs(asd.members[0].designFactor-1/1.67)<1e-12&&noMethod.status==="missing"&&orphan.summary.orphanRecords===1;
   return {passed:pass,checks:11,detail:pass?"E3/E4-2, LRFD/ASD, local slenderness gate, offset-bracing gate, evidence gates and orphan records passed.":"One or more E3/E4 regression checks failed."};
  }
  const api={assessAiscE3E4Compression,selfTest,columnCurve};root.SAHROUDAiscCompressionStrength=api;
