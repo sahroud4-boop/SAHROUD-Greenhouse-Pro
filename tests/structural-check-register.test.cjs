@@ -4,7 +4,7 @@ const context={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,"..","js
 const api=context.SAHROUDStructuralCheckRegister;assert.ok(api&&typeof api.assessStructuralChecks==="function");
 let r=api.assessStructuralChecks({});
 assert.equal(r.summary.designApproval,false);assert.equal(r.checks.find(x=>x.id==="frame").status,"missing");assert.equal(r.checks.find(x=>x.id==="code-scope").status,"review");assert.equal(r.checks.find(x=>x.id==="ltb").status,"missing","missing LTB inputs are not reported as unimplemented");
-assert.match(r.checks.find(x=>x.id==="ltb").detail,/ظرفیت F2 محاسبه نشده/);
+assert.match(r.checks.find(x=>x.id==="ltb").detail,/ماژول دفتر شواهد LTB بارگذاری نشده است/);
 context.SAHROUDLtbInputRegister={assessLtbDesignInputs:()=>({status:"review",detail:"F2 scope ready",rafters:[
  {memberId:"رفتر A",f2Design:{status:"pass",strength:{designStrength_Nmm:100,utilization:0.8}}},
  {memberId:"رفتر B",f2Design:{status:"fail",strength:{designStrength_Nmm:80,utilization:1.2}}},
