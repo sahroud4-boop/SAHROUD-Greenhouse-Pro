@@ -60,7 +60,7 @@
    const curveX=columnCurve(FeX,Fy),curveY=columnCurve(FeY,Fy);
    if(!curveX||!curveY){findings.push({memberId:id,status:"missing",profile:profile.name,issues:["تنش کمانش خمشی E3 از نظر عددی نامعتبر است"],designApproval:false});continue;}
    const PnX=curveX.Fn_MPa*A,PnY=curveY.Fn_MPa*A;
-   const torsionApplicable=Lcz>Math.min(Lcx,Lcy)+1e-9;
+   const torsionApplicable=Lcz>Lcy+1e-9;
    let torsion=null;
    if(torsionApplicable){
     const G=77200; // AISC 360-22 steel shear modulus, MPa (11,200 ksi)
