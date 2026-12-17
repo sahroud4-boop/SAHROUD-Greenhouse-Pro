@@ -8,8 +8,8 @@
  "use strict";
  const num=v=>{if(typeof v==="number")return Number.isFinite(v)?v:null;if(typeof v==="string"&&v.trim()!==""){const n=Number(v);return Number.isFinite(n)?n:null;}return null;};
  const positive=v=>{const n=num(v);return n!==null&&n>0;};
- const validDate=v=>{const m=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(v??""));if(!m)return false;const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));return d.getUTCFullYear()===+m[1]&&d.getUTCMonth()+1===+m[2]&&d.getUTCDate()===+m[3];};
- const validUrl=v=>/^https?:\\/\\//i.test(String(v??"").trim());
+ const validDate=v=>{const m=/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(String(v??""));if(!m)return false;const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));return d.getUTCFullYear()===+m[1]&&d.getUTCMonth()+1===+m[2]&&d.getUTCDate()===+m[3];};
+ const validUrl=v=>{const s=String(v??"").trim().toLowerCase();return s.startsWith("https://")||s.startsWith("http://");};
  const AISC_URL="https://www.aisc.org/aisc/publications/current-standards";
  function columnCurve(Fe,Fy){
   if(!(positive(Fe)&&positive(Fy)))return null;
@@ -49,6 +49,7 @@
    }
    if(!profile||issues.length){findings.push({memberId:id,status:"missing",issues,designApproval:false});continue;}
    if(profile.shape!=="i"){findings.push({memberId:id,status:"not_assessed",profile:profile.name,issues:["فقط مقاطع I دوبل‌متقارن در این مرحله پشتیبانی می‌شوند؛ سایر اشکال به E4/E5/E6/E7 یا تحلیل اختصاصی نیاز دارند"],designApproval:false});continue;}
+   if(record.sectionFabricationType!=="rolled"){findings.push({memberId:id,status:"not_assessed",profile:profile.name,issues:["در این نسخه فقط I نوردشده با حد Case 1 جدول B4.1a پشتیبانی می‌شود؛ مقطع ساخته‌شده/جوشی باید با Case 2 و k_c بررسی شود"],designApproval:false});continue;}
    const A=num(profile.area),E=num(profile.E),Fy=num(profile.Fy),Ix=num(profile.Ix),Iy=num(profile.Iy),J=num(profile.J),Cw=num(profile.Cw),d=num(profile.depth),bf=num(profile.flangeWidth),tw=num(profile.webThickness),tf=num(profile.flangeThickness);
    const props=[A,E,Fy,Ix,Iy,J,Cw,d,bf,tw,tf];
    if(!props.every(v=>v!==null&&v>0)||!(Ix>Iy)||2*tf>=d||tw>=bf){findings.push({memberId:id,status:"missing",profile:profile.name,issues:["خواص هندسی/مقاومتی A,E,Fy,Ix,Iy,J,Cw و ابعاد I معتبر و سازگار نیستند"],designApproval:false});continue;}
@@ -83,7 +84,7 @@
   const profile={name:"I-test",shape:"i",area:6912,E:200000,Fy:345,Ix:1.6e8,Iy:1.6e7,J:3e5,Cw:1e10,depth:400,flangeWidth:200,webThickness:12,flangeThickness:12,source:"test section",standard:"AISC",grade:"A992",sourceUrl:"https://example.com/section",sourceDate:"2026-12-01"};
   const model={nodes:[{x:0,y:0},{x:0,y:3000}],elements:[{id:"C1",i:0,j:1,section:{profile:"I-test"}}]};
   const combinedAnalysis={combinationBasis:{method:"LRFD"},members:[{id:"C1",force_diagram_local:[{N_N:-100000},{N_N:-120000}]}]};
-  const record={memberId:"C1",approval:false,Lcx_mm:3000,Lcy_mm:4000,Lcz_mm:5000,effectiveLengthSource:"test calc",effectiveLengthSourceUrl:"https://example.com/effective",effectiveLengthSourceDate:"2026-12-01",torsionalRestraintSource:"test drawing",torsionalRestraintSourceUrl:"https://example.com/brace",torsionalRestraintSourceDate:"2026-12-01",torsionAboutShearCenter:true,lateralBraceOffset_mm:0};
+  const record={memberId:"C1",approval:false,sectionFabricationType:"rolled",Lcx_mm:3000,Lcy_mm:4000,Lcz_mm:5000,effectiveLengthSource:"test calc",effectiveLengthSourceUrl:"https://example.com/effective",effectiveLengthSourceDate:"2026-12-01",torsionalRestraintSource:"test drawing",torsionalRestraintSourceUrl:"https://example.com/brace",torsionalRestraintSourceDate:"2026-12-01",torsionAboutShearCenter:true,lateralBraceOffset_mm:0};
   const run=(r=record,p=profile,m=combinedAnalysis)=>assessAiscE3E4Compression({model,combinedAnalysis:m,sectionBank:[p],compressionInputs:{records:[r]}});
   const good=run(),g=good.members[0];
   const slender=run(record,{...profile,webThickness:2});
@@ -93,8 +94,8 @@
   const asd=assessAiscE3E4Compression({model,combinedAnalysis:{...combinedAnalysis,combinationBasis:{method:"ASD"}},sectionBank:[profile],compressionInputs:{records:[record]}});
   const noMethod=assessAiscE3E4Compression({model,combinedAnalysis:{...combinedAnalysis,combinationBasis:{method:""}},sectionBank:[profile],compressionInputs:{records:[record]}});
   const orphan=run({...record,memberId:"C2"});
-  const pass=good.summary.calculated===1&&g.Pc_design_N>0&&g.designApproval===false&&g.torsionApplicable&&g.governingMode&&slender.members[0].status==="not_assessed"&&offset.members[0].status==="missing"&&missing.members[0].status==="missing"&&shape.members[0].status==="not_assessed"&&asd.members[0].method==="ASD"&&Math.abs(asd.members[0].designFactor-1/1.67)<1e-12&&noMethod.status==="missing"&&orphan.summary.orphanRecords===1;
-  return {passed:pass,checks:10,detail:pass?"E3/E4-2, LRFD/ASD, local slenderness gate, offset-bracing gate, evidence gates and orphan records passed.":"One or more E3/E4 regression checks failed."};
+  const builtUp=run({...record,sectionFabricationType:"built-up"});\n  const pass=good.summary.calculated===1&&g.Pc_design_N>0&&g.designApproval===false&&g.torsionApplicable&&g.governingMode&&slender.members[0].status==="not_assessed"&&offset.members[0].status==="missing"&&missing.members[0].status==="missing"&&shape.members[0].status==="not_assessed"&&builtUp.members[0].status==="not_assessed"&&asd.members[0].method==="ASD"&&Math.abs(asd.members[0].designFactor-1/1.67)<1e-12&&noMethod.status==="missing"&&orphan.summary.orphanRecords===1;
+  return {passed:pass,checks:11,detail:pass?"E3/E4-2, LRFD/ASD, local slenderness gate, offset-bracing gate, evidence gates and orphan records passed.":"One or more E3/E4 regression checks failed."};
  }
  const api={assessAiscE3E4Compression,selfTest,columnCurve};root.SAHROUDAiscCompressionStrength=api;
  if(typeof module!=="undefined"&&module.exports)module.exports=api;
