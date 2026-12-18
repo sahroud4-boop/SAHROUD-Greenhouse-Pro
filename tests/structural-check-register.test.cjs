@@ -185,6 +185,7 @@ context.SAHROUDAiscCompressionStrength={assessAiscE3E4Compression:()=>({status:"
 context.SAHROUDAiscH1Interaction={assessAiscH1Interaction:input=>{capturedH1Input=input;return {status:"review",members:[],summary:{compressionMembers:0,missing:0,exceeded:0,tensionUnassessed:0}};}};
 api.assessStructuralChecks({analysis:{members:[]},model:{elements:[]},evidence:{records:[{memberId:"column-H1",Pc_design_N:100000,Mc_design_Nmm:9000000,designMethod:"LRFD"}]}});
 assert.equal(capturedH1Input.evidence.records[0].Pc_design_N,420000,"calculated E3 capacity overrides stale/manual Pc in H1 evidence");
+console.log("H1_E3_DIAGNOSTIC",JSON.stringify({record:capturedH1Input.evidence.records[0],compressionMembers:capturedH1Input.compressionDesign?.members}));
 assert.equal(capturedH1Input.evidence.records[0].compressionGoverningMode,"flexural-Y");
 assert.equal(capturedH1Input.evidence.records[0].Mc_design_Nmm,9000000,"manual, separately sourced bending capacity remains intact");
 assert.equal(capturedH1Input.compressionDesign.summary.calculated,1);
