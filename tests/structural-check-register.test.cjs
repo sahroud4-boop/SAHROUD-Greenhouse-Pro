@@ -197,7 +197,7 @@ const g21Self=g21.selfTest();
 assert.equal(g21Self.passed,g21Self.total,"AISC G2.1 shear module self-tests: "+JSON.stringify(g21Self.tests));
 const g21Profile={name:"W-shear-test",shape:"i",depth:300,clearWebHeight_mm:260,webThickness:6,E:200000,Fy:345,source:"test datasheet",standard:"ASTM A6",grade:"A992",sourceUrl:"https://example.com/section.pdf",sourceDate:"2025-01-15"};
 const g21Member={id:"beam-shear",section:{profile:"W-shear-test"},force_diagram_local:[{V_N:90000},{V_N:-110000}]};
-const g21Evidence={records:[{memberId:"beam-shear",approval:false,shearInWebPlane:true,shearOrientationSource:"verified local axes",shearOrientationSourceUrl:"https://example.com/orientation.pdf",shearOrientationSourceDate:"2025-01-15",transverseStiffeners:false,sectionFabricationType:"rolled"}]};
+const g21Evidence={records:[{memberId:"beam-shear",approval:false,shearInWebPlane:true,shearOrientationSource:"verified local axes",shearOrientationSourceUrl:"https://example.com/orientation.pdf",shearOrientationSourceDate:"2025-01-15",transverseStiffeners:false,stiffenerArrangementSource:"verified drawings",stiffenerArrangementSourceUrl:"https://example.com/stiffeners.pdf",stiffenerArrangementSourceDate:"2025-01-15",sectionFabricationType:"rolled"}]};
 const g21Input={analysis:{members:[g21Member]},model:{elements:[{id:"beam-shear",section:{profile:"W-shear-test"}}]},sectionBank:[g21Profile],combinedAnalysis:{combinationBasis:{method:"LRFD"},members:[g21Member]},shearInputs:g21Evidence};
 const g21Integrated=api.assessStructuralChecks(g21Input);
 assert.equal(g21Integrated.shearCapacityDesign.members[0].status,"calculated_limited_scope");

@@ -531,6 +531,12 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
  <p class="muted">این دفتر وضعیت واقعی هر کنترل را از مدل و داده‌های فعلی استخراج می‌کند. «محاسبه‌شده» فقط به معنی اجرای غربالگری عددی است و تأیید مقاومت یا ایمنی آیین‌نامه‌ای نیست.</p>
  <div class="toolbar"><button class="btn-soft" onclick="renderStructuralCheckRegister()">به‌روزرسانی وضعیت کنترل‌ها</button></div>
  <div id="structuralCheckRegisterOutput"></div>
+  <div class="divider"></div>
+  <h4>شواهد طراحی برشی اعضا — AISC 360-22 G2.1</h4>
+  <p class="muted">برای هر عضو دارای برش، شناسه دقیق عضو، تأیید مستند قرارگیری برش در صفحه جان، وضعیت سخت‌کننده‌های عرضی و نوع ساخت مقطع را وارد کنید. برای محاسبه محدود این نسخه فقط I نوردشده با خواص مستند و clearWebHeight_mm (ارتفاع آزاد جان با لحاظ فیله، از دیتاشیت) پذیرفته می‌شود. هیچ جهت یا سخت‌کننده‌ای از مدل حدس زده نمی‌شود. approval باید false بماند.</p>
+  <textarea id="shearInputsJson" rows="8" spellcheck="false" placeholder='{"records":[]}'></textarea>
+  <div class="toolbar"><button class="btn-soft" onclick="validateAiscShearDesignInputs()">اعتبارسنجی و محاسبه ظرفیت برشی G2.1</button><button class="btn-soft" onclick="downloadShearDesignTemplate()">دریافت قالب JSON شواهد برش</button></div>
+  <div id="shearInputsOutput"></div>
    <div class="divider"></div>
    <div class="divider"></div>
   <h4>محاسبه ظرفیت فشاری ستون‌ها و اعضای فشاری — AISC 360-22 فصل E</h4>
@@ -1435,6 +1441,20 @@ function downloadInteractionEvidenceTemplate(){const template={records:[{memberI
 function parseCompressionDesignInputs(){try{const v=JSON.parse($("compressionDesignInputsJson")?.value||'{"records":[]}');return v&&Array.isArray(v.records)?v:{records:[],parseError:"ساختار records نامعتبر است"}}catch(e){return {records:[],parseError:e.message}}}
 function validateAiscCompressionDesignInputs(){const raw=parseCompressionDesignInputs(),host=$("compressionDesignInputsOutput");if(raw.parseError){if(host)host.innerHTML='<p class="status error">JSON نامعتبر: '+esc(raw.parseError)+'</p>';return}if(host)host.innerHTML='<p class="status">رکوردهای طول مؤثر و مهار پیچشی: '+raw.records.length+'؛ پس از اجرای ترکیب بار، ظرفیت محوری فقط برای اعضای واجد شرایط محاسبه می‌شود.</p>';if(typeof renderStructuralCheckRegister==="function")renderStructuralCheckRegister();return raw}
 function downloadCompressionDesignTemplate(){const template={records:[{memberId:"<شناسه دقیق عضو مدل>",approval:false,sectionFabricationType:"rolled",Lcx_mm:null,Lcy_mm:null,Lcz_mm:null,effectiveLengthSource:"شماره محاسبه/نقشه و شرایط انتهایی",effectiveLengthSourceUrl:"https://...",effectiveLengthSourceDate:"2026-12-01",torsionAboutShearCenter:true,lateralBraceOffset_mm:0,torsionalRestraintSource:"شماره جزئیات مهار و نقشه",torsionalRestraintSourceUrl:"https://...",torsionalRestraintSourceDate:"2026-12-01"}]};download("SAHROUD_AISC_E3_E4_Compression_Inputs.json",JSON.stringify(template,null,2),"application/json")}
+function parseShearInputs(){try{const v=JSON.parse($("shearInputsJson")?.value||'{"records":[]}');return v&&Array.isArray(v.records)?v:{records:[],parseError:"ساختار records نامعتبر است"}}catch(e){return {records:[],parseError:e.message}}}
+function downloadShearDesignTemplate(){
+ const template={records:[{memberId:"<شناسه دقیق عضو از مدل>",approval:false,sectionFabricationType:"rolled",shearInWebPlane:true,shearOrientationSource:"شماره نقشه/مدرک تعیین محور محلی عضو و صفحه جان",shearOrientationSourceUrl:"https://...",shearOrientationSourceDate:"YYYY-MM-DD",transverseStiffeners:false,stiffenerArrangementSource:"شماره نقشه/مدرک وضعیت سخت‌کننده‌های عرضی",stiffenerArrangementSourceUrl:"https://...",stiffenerArrangementSourceDate:"YYYY-MM-DD"}]};
+ download("SAHROUD_AISC_G2_1_Shear_Inputs_Template.json",JSON.stringify(template,null,2),"application/json");
+}
+function validateAiscShearDesignInputs(){
+ const host=$("shearInputsOutput");if(!host)return;
+ const raw=parseShearInputs();if(raw.parseError){host.innerHTML='<p class="status error">JSON نامعتبر: '+esc(raw.parseError)+'</p>';return}
+ const result=globalThis.SAHROUDAiscG21Shear?.assessAiscG21Shear({analysis:frameCombinationLast||frameAnalysisLast?.output||null,model:frameAnalysisLast?.model||null,sectionBank:sectionProfileBank,combinedAnalysis:frameCombinationLast||{},shearInputs:raw});
+ if(!result){host.textContent="ماژول محاسبه محدود G2.1 بارگذاری نشده است.";return}
+ host.innerHTML='<p class="status">'+esc(result.detail)+'</p><p class="muted">محاسبه‌شده: '+result.summary.calculated+' | نیازمند ورودی: '+result.summary.missing+' | خارج از دامنه: '+result.summary.notAssessed+' | تأیید طراحی: خیر</p>';
+ renderStructuralCheckRegister();
+ return result;
+}
 function parseLtbInputs(){try{const v=JSON.parse($("ltbInputsJson")?.value||'{"records":[]}');return v&&Array.isArray(v.records)?v:{records:[],parseError:"ساختار records نامعتبر است"}}catch(e){return {records:[],parseError:e.message}}}
 function validateLtbDesignInputs(){
  const host=$("ltbInputsOutput");if(!host)return;
@@ -1472,7 +1492,7 @@ function renderStructuralCheckRegister(){
  const memberIds=frameElements.map(e=>String(e.id));
  const memberProfiles=frameElements.map(e=>e.section?.profile).filter(Boolean);
  const plateGeometry=globalThis.SAHROUDSectionPlateGeometry?.auditReferencedProfiles({memberProfiles,sectionBank:sectionProfileBank})||null;
- const result=globalThis.SAHROUDStructuralCheckRegister?.assessStructuralChecks({analysis:frameAnalysisLast?.output||null,model:frameAnalysisLast?.model||null,sectionBank:sectionProfileBank,Kx:$("bucklingKx")?.value,Ky:$("bucklingKy")?.value,memberRestraints:restraintInput,memberIds,plateGeometry,ltbInputs:parseLtbInputs(),demandEnvelope:frameCombinationLast?.demandEnvelope||null,combinedAnalysis:frameCombinationLast,interactionEvidence:parseInteractionEvidence(),compressionInputs:parseCompressionDesignInputs()});
+ const result=globalThis.SAHROUDStructuralCheckRegister?.assessStructuralChecks({analysis:frameAnalysisLast?.output||null,model:frameAnalysisLast?.model||null,sectionBank:sectionProfileBank,Kx:$("bucklingKx")?.value,Ky:$("bucklingKy")?.value,memberRestraints:restraintInput,memberIds,plateGeometry,ltbInputs:parseLtbInputs(),demandEnvelope:frameCombinationLast?.demandEnvelope||null,combinedAnalysis:frameCombinationLast,shearInputs:parseShearInputs(),interactionEvidence:parseInteractionEvidence(),compressionInputs:parseCompressionDesignInputs()});
  if(!result){host.textContent="ماژول دفتر وضعیت بارگذاری نشده است.";return}
  const labels=result.statusLabels,summary=result.summary,shear=result.shearDemandScreen||{members:[],detail:"داده غربالگری برش موجود نیست"};
  const memberAudit=result.memberDemandReadiness||{members:[],detail:"گزارش تطبیق داده مقاطع موجود نیست"};
@@ -1480,6 +1500,9 @@ function renderStructuralCheckRegister(){
  const shearRows=(shear.members||[]).map(x=>'<tr><td>'+esc(x.memberId)+'</td><td>'+(x.Av_mm2==null?"—":fmt(x.Av_mm2,2))+'</td><td>'+(x.maxV_N==null?"—":fmt(x.maxV_N/1000,3))+'</td><td>'+(x.maxAverageShearStress_MPa==null?"—":fmt(x.maxAverageShearStress_MPa,3))+'</td><td>'+esc(x.status==="review"?"غربالگری تقاضا":(x.issues||[]).join("؛ "))+'</td></tr>').join("");
  host.innerHTML='<div class="stats"><div class="stat"><small>کل کنترل‌ها</small><strong>'+summary.total+'</strong></div><div class="stat"><small>غربالگری محاسبه‌شده</small><strong>'+summary.calculated+'</strong></div><div class="stat"><small>نیازمند ورودی</small><strong>'+summary.missing+'</strong></div><div class="stat"><small>بازبینی / پیاده‌سازی</small><strong>'+(summary.review+summary.notImplemented)+'</strong></div></div><div class="tablewrap"><table><tr><th>کنترل</th><th>وضعیت</th><th>توضیح / داده لازم</th></tr>'+result.checks.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(labels[x.status])+'</td><td>'+esc(x.detail)+'</td></tr>').join('')+'</table></div><h4 style="margin-top:14px">تطبیق تقاضای ترکیبی با داده مقطع اعضا</h4><p class="muted">'+esc(memberAudit.detail||"")+'</p><div class="tablewrap"><table><tr><th>عضو</th><th>مقطع</th><th>وضعیت</th><th>کمبود داده / توضیح</th></tr>'+(memberAuditRows||'<tr><td colspan="4">پس از اجرای ترکیب بار، وضعیت اعضا نمایش داده می‌شود.</td></tr>')+'</table></div><h4 style="margin-top:14px">جزئیات غربالگری تقاضای برش اعضا</h4><p class="muted">'+esc(shear.detail||"")+'</p><div class="tablewrap"><table><tr><th>عضو</th><th>Av (mm²)</th><th>Vmax (kN)</th><th>V/Av (MPa)</th><th>وضعیت / نقص داده</th></tr>'+(shearRows||'<tr><td colspan="5">پس از اجرای تحلیل قاب، داده‌های برش و سطح مؤثر برش در این جدول نمایش داده می‌شوند.</td></tr>')+'</table></div><p class="notice">V/Av فقط تنش برشی متوسط و غربالگری تقاضاست؛ ظرفیت برشی، کمانش جان، توزیع واقعی تنش و نسبت بهره‌برداری آیین‌نامه‌ای محاسبه نمی‌شود. نتیجه: '+summary.calculated+' غربالگری محاسبه‌شده، '+summary.missing+' مورد نیازمند ورودی، '+summary.review+' مورد نیازمند بازبینی و '+summary.notImplemented+' کنترل پیاده‌سازی‌نشده. هیچ‌یک به معنی تأیید نهایی طراحی نیست.</p>';
 
+  const shearCapacity=result.shearCapacityDesign||{members:[],detail:"محاسبه ظرفیت برشی موجود نیست",summary:{}};
+  const shearCapacityRows=(shearCapacity.members||[]).map(x=>'<tr><td>'+esc(x.memberId)+'</td><td>'+esc(x.profile||"—")+'</td><td>'+esc(x.branch||x.status)+'</td><td>'+(x.maxShearDemand_N==null?"—":fmt(x.maxShearDemand_N/1000,2))+'</td><td>'+(x.designShearStrength_N==null?"—":fmt(x.designShearStrength_N/1000,2))+'</td><td>'+(x.utilization==null?"—":fmt(x.utilization,3))+'</td><td>'+esc((x.issues||[]).join("؛ "))+'</td></tr>').join("");
+  host.innerHTML+='<h4 style="margin-top:14px">ظرفیت برشی محدود — AISC 360-22 G2.1</h4><p class="muted">'+esc(shearCapacity.detail||"")+'</p><div class="tablewrap"><table><tr><th>عضو</th><th>مقطع</th><th>مسیر</th><th>Vmax (kN)</th><th>ظرفیت طراحی (kN)</th><th>نسبت</th><th>محدودیت / شواهد</th></tr>'+(shearCapacityRows||'<tr><td colspan="7">پس از اجرای ترکیب بار و تکمیل شواهد برش، نتایج G2.1 اینجا نمایش داده می‌شود.</td></tr>')+'</table></div>';
   const ltb=result.ltbEvidence||{rafters:[],detail:"محاسبه LTB موجود نیست"};
   const ltbRows=(ltb.rafters||[]).map(x=>{
    const f=x.f2Design||{},st=f.status==="pass"?"قبول محدود":f.status==="fail"?"بیش از ظرفیت": "ارزیابی‌نشده";

@@ -34,6 +34,7 @@
     for(const k of ["shearOrientationSourceUrl"])if(!urlOK(record[k]))issues.push("پیوند منبع جهت برش معتبر نیست");
     for(const k of ["shearOrientationSourceDate"])if(!dateOK(record[k]))issues.push("تاریخ منبع جهت برش معتبر نیست");
     if(typeof record.transverseStiffeners!=="boolean")issues.push("وجود یا نبود سخت‌کننده‌های عرضی باید مشخص شود");
+    if(!String(record.stiffenerArrangementSource||"").trim()||!urlOK(record.stiffenerArrangementSourceUrl)||!dateOK(record.stiffenerArrangementSourceDate))issues.push("منبع، پیوند و تاریخ وضعیت/آرایش سخت‌کننده‌های عرضی کامل نیست");
     if(record.transverseStiffeners===true){
      if(!pos(record.stiffenerSpacing_mm))issues.push("فاصله آزاد سخت‌کننده‌ها a باید مثبت و بر حسب mm باشد");
      if(!String(record.stiffenerSpacingSource||"").trim()||!urlOK(record.stiffenerSpacingSourceUrl)||!dateOK(record.stiffenerSpacingSourceDate))issues.push("منبع، پیوند و تاریخ فاصله سخت‌کننده‌ها کامل نیست");
@@ -63,7 +64,7 @@
  }
  function selfTest(){
   const profile={name:"W-test",shape:"i",depth:500,clearWebHeight_mm:460,webThickness:6,E:200000,Fy:345,source:"test datasheet",standard:"ASTM A6",grade:"A992",sourceUrl:"https://example.com/section.pdf",sourceDate:"2025-01-15"};
-  const base={analysis:{members:[{id:"beam-1",force_diagram_local:[{V_N:100000},{V_N:-120000}]}]},model:{elements:[{id:"beam-1",section:{profile:"W-test"}}]},sectionBank:[profile],combinedAnalysis:{combinationBasis:{method:"LRFD"}},shearInputs:{records:[{memberId:"beam-1",approval:false,shearInWebPlane:true,shearOrientationSource:"verified member local axes",shearOrientationSourceUrl:"https://example.com/orientation.pdf",shearOrientationSourceDate:"2025-01-15",transverseStiffeners:false,sectionFabricationType:"rolled"}]}};
+  const base={analysis:{members:[{id:"beam-1",force_diagram_local:[{V_N:100000},{V_N:-120000}]}]},model:{elements:[{id:"beam-1",section:{profile:"W-test"}}]},sectionBank:[profile],combinedAnalysis:{combinationBasis:{method:"LRFD"}},shearInputs:{records:[{memberId:"beam-1",approval:false,shearInWebPlane:true,shearOrientationSource:"verified member local axes",shearOrientationSourceUrl:"https://example.com/orientation.pdf",shearOrientationSourceDate:"2025-01-15",transverseStiffeners:false,stiffenerArrangementSource:"verified drawings",stiffenerArrangementSourceUrl:"https://example.com/stiffeners.pdf",stiffenerArrangementSourceDate:"2025-01-15",sectionFabricationType:"rolled"}]}};
   const result=assessAiscG21Shear(base),m=result.members[0];
   const tests=[
    ["rolled I G2.1 calculation",m.status==="calculated_limited_scope"&&m.branch==="G2.1(b)"&&m.Vn_N>0],
@@ -72,6 +73,7 @@
    ["special rolled-I clause and phi=1",(()=>{const x=assessAiscG21Shear({...base,sectionBank:[{...profile,clearWebHeight_mm:80}]});return x.members[0].branch==="G2.1(a)"&&x.members[0].phi_v===1;})()],
    ["ASD factor",(()=>{const x=assessAiscG21Shear({...base,combinedAnalysis:{combinationBasis:{method:"ASD"}}});return x.members[0].Omega_v===1.67&&x.members[0].designShearStrength_N===x.members[0].Vn_N/1.67;})()],
    ["missing orientation evidence rejected",(()=>{const x=assessAiscG21Shear({...base,shearInputs:{records:[{...base.shearInputs.records[0],shearInWebPlane:false}]}});return x.members[0].status==="missing";})()],
+   ["missing stiffener arrangement evidence rejected",(()=>{const x=assessAiscG21Shear({...base,shearInputs:{records:[{...base.shearInputs.records[0],stiffenerArrangementSourceUrl:""}]}});return x.members[0].status==="missing";})()],
    ["built-up section not assessed",(()=>{const x=assessAiscG21Shear({...base,shearInputs:{records:[{...base.shearInputs.records[0],sectionFabricationType:"built-up"}]}});return x.members[0].status==="not_assessed";})()],
    ["unsupported shape not assessed",(()=>{const x=assessAiscG21Shear({...base,sectionBank:[{...profile,shape:"rhs"}]});return x.members[0].status==="not_assessed";})()],
    ["approval remains false",result.designApproval===false&&m.designApproval===false]
