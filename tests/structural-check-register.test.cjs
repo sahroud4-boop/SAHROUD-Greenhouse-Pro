@@ -134,7 +134,7 @@ const missingDate={...traceable,sourceDate:"2025/03/15"};
 r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[missingDate],Kx:1,Ky:1});
 assert.equal(r.checks.find(x=>x.id==="section-data").status,"missing");
 const scopeCheck=r.checks.find(x=>x.id==="code-scope");assert.equal(scopeCheck.status,"review");assert.match(scopeCheck.detail,/۱۵۵۶۵-۱/);assert.match(scopeCheck.detail,/نباید بدون احراز دامنه کاربرد/);assert.match(scopeCheck.detail,/مرجع حاکم پروژه/);
-assert.equal(r.summary.notImplemented,8,"the current register contains eight explicitly absent design checks after registering the implemented limited F2 path");
+assert.equal(r.summary.notImplemented,7,"the G2.1 shear path is now implemented in limited scope, reducing absent checks by one");
 r=api.assessStructuralChecks({analysis:{...a,equilibrium:{passed:false}},model:m,sectionBank:[p],Kx:1,Ky:1});assert.equal(r.checks.find(x=>x.id==="equilibrium").status,"review");
 r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[p],Kx:null,Ky:1});assert.equal(r.checks.find(x=>x.id==="euler").status,"missing");
 
