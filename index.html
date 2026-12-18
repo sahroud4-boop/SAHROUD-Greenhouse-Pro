@@ -1441,6 +1441,20 @@ function downloadInteractionEvidenceTemplate(){const template={records:[{memberI
 function parseCompressionDesignInputs(){try{const v=JSON.parse($("compressionDesignInputsJson")?.value||'{"records":[]}');return v&&Array.isArray(v.records)?v:{records:[],parseError:"ساختار records نامعتبر است"}}catch(e){return {records:[],parseError:e.message}}}
 function validateAiscCompressionDesignInputs(){const raw=parseCompressionDesignInputs(),host=$("compressionDesignInputsOutput");if(raw.parseError){if(host)host.innerHTML='<p class="status error">JSON نامعتبر: '+esc(raw.parseError)+'</p>';return}if(host)host.innerHTML='<p class="status">رکوردهای طول مؤثر و مهار پیچشی: '+raw.records.length+'؛ پس از اجرای ترکیب بار، ظرفیت محوری فقط برای اعضای واجد شرایط محاسبه می‌شود.</p>';if(typeof renderStructuralCheckRegister==="function")renderStructuralCheckRegister();return raw}
 function downloadCompressionDesignTemplate(){const template={records:[{memberId:"<شناسه دقیق عضو مدل>",approval:false,sectionFabricationType:"rolled",Lcx_mm:null,Lcy_mm:null,Lcz_mm:null,effectiveLengthSource:"شماره محاسبه/نقشه و شرایط انتهایی",effectiveLengthSourceUrl:"https://...",effectiveLengthSourceDate:"2026-12-01",torsionAboutShearCenter:true,lateralBraceOffset_mm:0,torsionalRestraintSource:"شماره جزئیات مهار و نقشه",torsionalRestraintSourceUrl:"https://...",torsionalRestraintSourceDate:"2026-12-01"}]};download("SAHROUD_AISC_E3_E4_Compression_Inputs.json",JSON.stringify(template,null,2),"application/json")}
+function parseShearInputs(){try{const v=JSON.parse($("shearInputsJson")?.value||'{"records":[]}');return v&&Array.isArray(v.records)?v:{records:[],parseError:"ساختار records نامعتبر است"}}catch(e){return {records:[],parseError:e.message}}}
+function downloadShearDesignTemplate(){
+ const template={records:[{memberId:"<شناسه دقیق عضو از مدل>",approval:false,sectionFabricationType:"rolled",shearInWebPlane:true,shearOrientationSource:"شماره نقشه/مدرک تعیین محور محلی عضو و صفحه جان",shearOrientationSourceUrl:"https://...",shearOrientationSourceDate:"YYYY-MM-DD",transverseStiffeners:false,stiffenerArrangementSource:"شماره نقشه/مدرک وضعیت سخت‌کننده‌های عرضی",stiffenerArrangementSourceUrl:"https://...",stiffenerArrangementSourceDate:"YYYY-MM-DD"}]};
+ download("SAHROUD_AISC_G2_1_Shear_Inputs_Template.json",JSON.stringify(template,null,2),"application/json");
+}
+function validateAiscShearDesignInputs(){
+ const host=$("shearInputsOutput");if(!host)return;
+ const raw=parseShearInputs();if(raw.parseError){host.innerHTML='<p class="status error">JSON نامعتبر: '+esc(raw.parseError)+'</p>';return}
+ const result=globalThis.SAHROUDAiscG21Shear?.assessAiscG21Shear({analysis:frameCombinationLast||frameAnalysisLast?.output||null,model:frameAnalysisLast?.model||null,sectionBank:sectionProfileBank,combinedAnalysis:frameCombinationLast||{},shearInputs:raw});
+ if(!result){host.textContent="ماژول محاسبه محدود G2.1 بارگذاری نشده است.";return}
+ host.innerHTML='<p class="status">'+esc(result.detail)+'</p><p class="muted">محاسبه‌شده: '+result.summary.calculated+' | نیازمند ورودی: '+result.summary.missing+' | خارج از دامنه: '+result.summary.notAssessed+' | تأیید طراحی: خیر</p>';
+ renderStructuralCheckRegister();
+ return result;
+}
 function parseLtbInputs(){try{const v=JSON.parse($("ltbInputsJson")?.value||'{"records":[]}');return v&&Array.isArray(v.records)?v:{records:[],parseError:"ساختار records نامعتبر است"}}catch(e){return {records:[],parseError:e.message}}}
 function validateLtbDesignInputs(){
  const host=$("ltbInputsOutput");if(!host)return;
