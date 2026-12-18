@@ -538,6 +538,11 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
   <div class="toolbar"><button class="btn-soft" onclick="validateAiscShearDesignInputs()">اعتبارسنجی و محاسبه ظرفیت برشی G2.1</button><button class="btn-soft" onclick="downloadShearDesignTemplate()">دریافت قالب JSON شواهد برش</button></div>
   <div id="shearInputsOutput"></div>
    <div class="divider"></div>
+  <h4>شواهد طراحی کششی اعضای خرپا — AISC 360-22 فصل D</h4>
+  <p class="muted">برای هر عضو با نیروی محوری کششی، سطح خالص An در مسیر بحرانی و ضریب shear lag یعنی U را از نقشه اتصال و محاسبات مستند وارد کنید. بانک مقاطع باید Ag، Fy و Fu معتبر داشته باشد. بدون An و U فقط تسلیم سطح ناخالص محاسبه می‌شود و ظرفیت کامل عضو اعلام نمی‌شود. پیچ، جوش، گاست و گسیختگی بلوکی J4.3 هنوز کنترل نمی‌شوند.</p>
+  <textarea id="tensionInputsJson" rows="8" spellcheck="false" placeholder='{"records":[]}'></textarea>
+  <div class="toolbar"><button class="btn-soft" onclick="validateAiscTensionDesignInputs()">اعتبارسنجی و محاسبه مقاومت کششی D2/D3</button><button class="btn-soft" onclick="downloadTensionDesignTemplate()">دریافت قالب JSON شواهد کشش</button></div>
+  <div id="tensionInputsOutput"></div>
    <div class="divider"></div>
   <h4>محاسبه ظرفیت فشاری ستون‌ها و اعضای فشاری — AISC 360-22 فصل E</h4>
   <p class="muted">مقطع و خواص A/E/Fy/Ix/Iy/J/Cw و ابعاد I از بانک مقاطع خوانده می‌شود. برای هر عضو فشاری، طول‌های مؤثر Lcx/Lcy/Lcz (شامل K)، منبع و تاریخ آن‌ها و مدرک مهار پیچشی حول مرکز برش را وارد کنید. این نسخه فقط مقاطع I دوبل‌متقارن با عناصر غیرفشرده‌لاغر را با E3 و در صورت Lcz بزرگ‌تر از Lcy با E4-2 محاسبه می‌کند؛ مقاطع لاغر (E7)، مهار خارج از مرکز، مقاطع دیگر و اعضای ساخته‌شده/مرکب ارزیابی نمی‌شوند.</p>
