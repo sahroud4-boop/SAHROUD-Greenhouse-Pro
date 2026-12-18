@@ -40,7 +40,7 @@ assert.equal(api.assessShearDemandScreen({analysis:{members:[{id:"bad",section:{
 assert.equal(api.assessShearDemandScreen({analysis:{members:[{id:"bad",section:{Av:100},force_diagram_local:[{V_N:null}]}]}}).status,"missing");
 r=api.assessStructuralChecks({analysis:shearAnalysis});
 assert.equal(r.checks.find(x=>x.id==="shear-demand").status,"review");
-assert.equal(r.checks.find(x=>x.id==="shear-capacity").status,"absent");
+assert.equal(r.checks.find(x=>x.id==="shear-capacity").status,"missing","missing shear evidence is distinguished from an unimplemented check");
 
 const validDemandEnvelope={status:"demand_only",approval:false,members:[{memberId:"column-1"}],leaders:{
  N:[{memberId:"column-1",value:-25000,x_mm:1200}],
