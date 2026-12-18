@@ -531,6 +531,12 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
  <p class="muted">این دفتر وضعیت واقعی هر کنترل را از مدل و داده‌های فعلی استخراج می‌کند. «محاسبه‌شده» فقط به معنی اجرای غربالگری عددی است و تأیید مقاومت یا ایمنی آیین‌نامه‌ای نیست.</p>
  <div class="toolbar"><button class="btn-soft" onclick="renderStructuralCheckRegister()">به‌روزرسانی وضعیت کنترل‌ها</button></div>
  <div id="structuralCheckRegisterOutput"></div>
+  <div class="divider"></div>
+  <h4>شواهد طراحی برشی اعضا — AISC 360-22 G2.1</h4>
+  <p class="muted">برای هر عضو دارای برش، شناسه دقیق عضو، تأیید مستند قرارگیری برش در صفحه جان، وضعیت سخت‌کننده‌های عرضی و نوع ساخت مقطع را وارد کنید. برای محاسبه محدود این نسخه فقط I نوردشده با خواص مستند و clearWebHeight_mm (ارتفاع آزاد جان با لحاظ فیله، از دیتاشیت) پذیرفته می‌شود. هیچ جهت یا سخت‌کننده‌ای از مدل حدس زده نمی‌شود. approval باید false بماند.</p>
+  <textarea id="shearInputsJson" rows="8" spellcheck="false" placeholder='{"records":[]}'></textarea>
+  <div class="toolbar"><button class="btn-soft" onclick="validateAiscShearDesignInputs()">اعتبارسنجی و محاسبه ظرفیت برشی G2.1</button><button class="btn-soft" onclick="downloadShearDesignTemplate()">دریافت قالب JSON شواهد برش</button></div>
+  <div id="shearInputsOutput"></div>
    <div class="divider"></div>
    <div class="divider"></div>
   <h4>محاسبه ظرفیت فشاری ستون‌ها و اعضای فشاری — AISC 360-22 فصل E</h4>
