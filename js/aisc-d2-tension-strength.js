@@ -10,7 +10,7 @@
  const urlOK=v=>/^https?:\/\//i.test(String(v??"").trim());
  const AISC_URL="https://www.aisc.org/aisc/publications/current-standards";
  function assessAiscD2Tension(input={}){
-  const analysis=input.analysis||{},members=Array.isArray(analysis.members)?analysis.members:[],elements=Array.isArray(input.model?.elements)?input.model.elements:[],bank=Array.isArray(input.sectionBank)?input.sectionBank:[],records=Array.isArray(input.tensionInputs?.records)?input.tensionInputs.records:[],method=String(input.combinedAnalysis?.combinationBasis?.method||"");
+  const analysis=input.combinedAnalysis&&Array.isArray(input.combinedAnalysis.members)?input.combinedAnalysis:(input.analysis||{}),members=Array.isArray(analysis.members)?analysis.members:[],elements=Array.isArray(input.model?.elements)?input.model.elements:[],bank=Array.isArray(input.sectionBank)?input.sectionBank:[],records=Array.isArray(input.tensionInputs?.records)?input.tensionInputs.records:[],method=String(input.combinedAnalysis?.combinationBasis?.method||"");
   if(!members.length)return {status:"missing",members:[],summary:{tensionMembers:0,calculated:0,partial:0,missing:0,designApproval:false},detail:"ابتدا پوش نیروی محوری اعضا از تحلیل ترکیبات بار معتبر لازم است.",designApproval:false};
   if(!["LRFD","ASD"].includes(method))return {status:"missing",members:[],summary:{tensionMembers:0,calculated:0,partial:0,missing:members.length,designApproval:false},detail:"روش ترکیب بار باید صریحاً LRFD یا ASD باشد.",designApproval:false};
   const findings=[];
