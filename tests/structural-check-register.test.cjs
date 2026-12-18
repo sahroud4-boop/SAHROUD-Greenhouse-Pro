@@ -1,6 +1,6 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
-const context={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,"..","js","aisc-g2-1-shear-capacity.js"),"utf8"),context);vm.runInNewContext(fs.readFileSync(path.join(__dirname,"..","js","structural-check-register.js"),"utf8"),context);
+const context={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,"..","js","aisc-g2-1-shear-capacity.js"),"utf8"),context);vm.runInNewContext(fs.readFileSync(path.join(__dirname,"..","js","aisc-d2-tension-strength.js"),"utf8"),context);vm.runInNewContext(fs.readFileSync(path.join(__dirname,"..","js","structural-check-register.js"),"utf8"),context);
 const api=context.SAHROUDStructuralCheckRegister;assert.ok(api&&typeof api.assessStructuralChecks==="function");
 let r=api.assessStructuralChecks({});
 assert.equal(r.summary.designApproval,false);assert.equal(r.checks.find(x=>x.id==="frame").status,"missing");assert.equal(r.checks.find(x=>x.id==="code-scope").status,"review");assert.equal(r.checks.find(x=>x.id==="ltb").status,"missing","missing LTB inputs are not reported as unimplemented");
@@ -204,3 +204,19 @@ assert.equal(g21Integrated.shearCapacityDesign.members[0].status,"calculated_lim
 assert.equal(g21Integrated.checks.find(x=>x.id==="shear-capacity").status,"calculated_limited_scope");
 assert.equal(g21Integrated.summary.designApproval,false);
 assert.equal(g21Integrated.shearCapacityDesign.members[0].maxShearDemand_N,110000);
+
+
+// AISC 360-22 D2/D3 axial-tension capacity and structural-register integration.
+const d2=context.SAHROUDAiscD2Tension;
+assert.ok(d2&&typeof d2.assessAiscD2Tension==="function");
+const d2Self=d2.selfTest();
+assert.equal(d2Self.passed,d2Self.total,"AISC D2/D3 tension self-tests: "+JSON.stringify(d2Self.tests));
+const d2Profile={name:"Tension-test",area:2000,Fy:345,Fu:450,source:"datasheet",standard:"ASTM A36",grade:"A36",sourceUrl:"https://example.com/steel.pdf",sourceDate:"2025-01-15"};
+const d2Member={id:"truss-tension",force_diagram_local:[{N_N:-1000},{N_N:150000},{N_N:180000}]};
+const d2Evidence={records:[{memberId:"truss-tension",approval:false,netArea_An_mm2:1800,shearLag_U:0.9,connectionType:"welded gusset",netAreaSource:"detail drawing",netAreaSourceUrl:"https://example.com/net.pdf",netAreaSourceDate:"2025-01-15",shearLagSource:"AISC D3 engineering check",shearLagSourceUrl:"https://example.com/shearlag.pdf",shearLagSourceDate:"2025-01-15"}]};
+const d2Input={analysis:{members:[d2Member]},model:{elements:[{id:"truss-tension",section:{profile:"Tension-test"}}]},sectionBank:[d2Profile],combinedAnalysis:{combinationBasis:{method:"LRFD"},members:[d2Member]},tensionInputs:d2Evidence};
+const d2Integrated=api.assessStructuralChecks(d2Input);
+assert.equal(d2Integrated.tensionDesign.members[0].status,"calculated_limited_scope");
+assert.equal(d2Integrated.checks.find(x=>x.id==="tension-capacity").status,"calculated_limited_scope");
+assert.equal(d2Integrated.summary.designApproval,false);
+assert.equal(d2Integrated.tensionDesign.members[0].maxTensionDemand_N,180000);
