@@ -183,8 +183,8 @@ assert.equal(r.checks.find(x=>x.id==="member-demand-readiness").status,"review")
 let capturedH1Input=null;
 context.SAHROUDAiscCompressionStrength={assessAiscE3E4Compression:()=>({status:"calculated_limited_scope",members:[{memberId:"column-H1",status:"calculated_limited_scope",Pc_design_N:420000,method:"LRFD",capacitySource:"Calculated AISC E3",capacitySourceUrl:"https://www.aisc.org/aisc/publications/current-standards",capacitySourceDate:"2022-08-01",governingMode:"flexural-Y"}],summary:{compressionMembers:1,calculated:1,missing:0,notAssessed:0,designApproval:false},designApproval:false})};
 context.SAHROUDAiscH1Interaction={assessAiscH1Interaction:input=>{capturedH1Input=input;return {status:"review",members:[],summary:{compressionMembers:0,missing:0,exceeded:0,tensionUnassessed:0}};}};
-api.assessStructuralChecks({analysis:{members:[]},model:{elements:[]},evidence:{records:[{memberId:"column-H1",Pc_design_N:100000,Mc_design_Nmm:9000000,designMethod:"LRFD"}]}});
+const e3H1Result=api.assessStructuralChecks({analysis:{members:[]},model:{elements:[]},evidence:{records:[{memberId:"column-H1",Pc_design_N:100000,Mc_design_Nmm:9000000,designMethod:"LRFD"}]}});
 assert.equal(capturedH1Input.evidence.records[0].Pc_design_N,420000,"calculated E3 capacity overrides stale/manual Pc in H1 evidence");
 assert.equal(capturedH1Input.evidence.records[0].compressionGoverningMode,"flexural-Y");
 assert.equal(capturedH1Input.evidence.records[0].Mc_design_Nmm,9000000,"manual, separately sourced bending capacity remains intact");
-assert.equal(capturedH1Input.compressionDesign.summary.calculated,1);
+assert.equal(e3H1Result.compressionDesign.summary.calculated,1,"E3 capacity calculation remains available in the structural register output");
