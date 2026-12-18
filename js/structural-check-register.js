@@ -162,7 +162,7 @@
   const interactionEvidence=Array.isArray(input.evidence?.records)?input.evidence.records.map(record=>{
    const calculated=compressionByMember.get(String(record?.memberId||""));
    if(!calculated)return record;
-   const governingMode=calculated.governingMode??calculated.compressionGoverningMode??calculated.governing_mode??null;
+   const governingMode=typeof calculated.governingMode==="string"&&calculated.governingMode.trim()?calculated.governingMode.trim():(typeof calculated.compressionGoverningMode==="string"&&calculated.compressionGoverningMode.trim()?calculated.compressionGoverningMode.trim():(typeof calculated.governing_mode==="string"&&calculated.governing_mode.trim()?calculated.governing_mode.trim():null));
    return {...record,Pc_design_N:calculated.Pc_design_N,designMethod:calculated.method,capacitySource:calculated.capacitySource,capacitySourceUrl:calculated.capacitySourceUrl,capacitySourceDate:calculated.capacitySourceDate,compressionCapacityBasis:"AISC 360-22 Chapter E limited E3/E4-2 calculation",compressionGoverningMode:governingMode,governingMode};
   }):input.evidence?.records;
   const interactionScreen=assessAiscH1Interaction({...input,evidence:{...(input.evidence||{}),records:interactionEvidence||[]},compressionDesign});
