@@ -1,6 +1,6 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
-const context={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,"..","js","structural-check-register.js"),"utf8"),context);
+const context={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,"..","js","aisc-g2-1-shear-capacity.js"),"utf8"),context);vm.runInNewContext(fs.readFileSync(path.join(__dirname,"..","js","structural-check-register.js"),"utf8"),context);
 const api=context.SAHROUDStructuralCheckRegister;assert.ok(api&&typeof api.assessStructuralChecks==="function");
 let r=api.assessStructuralChecks({});
 assert.equal(r.summary.designApproval,false);assert.equal(r.checks.find(x=>x.id==="frame").status,"missing");assert.equal(r.checks.find(x=>x.id==="code-scope").status,"review");assert.equal(r.checks.find(x=>x.id==="ltb").status,"missing","missing LTB inputs are not reported as unimplemented");
@@ -40,7 +40,7 @@ assert.equal(api.assessShearDemandScreen({analysis:{members:[{id:"bad",section:{
 assert.equal(api.assessShearDemandScreen({analysis:{members:[{id:"bad",section:{Av:100},force_diagram_local:[{V_N:null}]}]}}).status,"missing");
 r=api.assessStructuralChecks({analysis:shearAnalysis});
 assert.equal(r.checks.find(x=>x.id==="shear-demand").status,"review");
-assert.equal(r.checks.find(x=>x.id==="shear-capacity").status,"absent");
+assert.equal(r.checks.find(x=>x.id==="shear-capacity").status,"missing","missing shear evidence is distinguished from an unimplemented check");
 
 const validDemandEnvelope={status:"demand_only",approval:false,members:[{memberId:"column-1"}],leaders:{
  N:[{memberId:"column-1",value:-25000,x_mm:1200}],
@@ -134,7 +134,7 @@ const missingDate={...traceable,sourceDate:"2025/03/15"};
 r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[missingDate],Kx:1,Ky:1});
 assert.equal(r.checks.find(x=>x.id==="section-data").status,"missing");
 const scopeCheck=r.checks.find(x=>x.id==="code-scope");assert.equal(scopeCheck.status,"review");assert.match(scopeCheck.detail,/۱۵۵۶۵-۱/);assert.match(scopeCheck.detail,/نباید بدون احراز دامنه کاربرد/);assert.match(scopeCheck.detail,/مرجع حاکم پروژه/);
-assert.equal(r.summary.notImplemented,8,"the current register contains eight explicitly absent design checks after registering the implemented limited F2 path");
+assert.equal(r.summary.notImplemented,7,"the G2.1 shear path is now implemented in limited scope, reducing absent checks by one");
 r=api.assessStructuralChecks({analysis:{...a,equilibrium:{passed:false}},model:m,sectionBank:[p],Kx:1,Ky:1});assert.equal(r.checks.find(x=>x.id==="equilibrium").status,"review");
 r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[p],Kx:null,Ky:1});assert.equal(r.checks.find(x=>x.id==="euler").status,"missing");
 
@@ -188,3 +188,19 @@ assert.equal(capturedH1Input.evidence.records[0].Pc_design_N,420000,"calculated 
 assert.equal(capturedH1Input.evidence.records[0].compressionGoverningMode,"flexural-Y");
 assert.equal(capturedH1Input.evidence.records[0].Mc_design_Nmm,9000000,"manual, separately sourced bending capacity remains intact");
 assert.equal(e3H1Result.compressionDesign.summary.calculated,1,"E3 capacity calculation remains available in the structural register output");
+
+
+// AISC 360-22 G2.1 limited shear-capacity calculation and register integration.
+const g21=context.SAHROUDAiscG21Shear;
+assert.ok(g21&&typeof g21.assessAiscG21Shear==="function");
+const g21Self=g21.selfTest();
+assert.equal(g21Self.passed,g21Self.total,"AISC G2.1 shear module self-tests: "+JSON.stringify(g21Self.tests));
+const g21Profile={name:"W-shear-test",shape:"i",depth:300,clearWebHeight_mm:260,webThickness:6,E:200000,Fy:345,source:"test datasheet",standard:"ASTM A6",grade:"A992",sourceUrl:"https://example.com/section.pdf",sourceDate:"2025-01-15"};
+const g21Member={id:"beam-shear",section:{profile:"W-shear-test"},force_diagram_local:[{V_N:90000},{V_N:-110000}]};
+const g21Evidence={records:[{memberId:"beam-shear",approval:false,shearInWebPlane:true,shearOrientationSource:"verified local axes",shearOrientationSourceUrl:"https://example.com/orientation.pdf",shearOrientationSourceDate:"2025-01-15",transverseStiffeners:false,sectionFabricationType:"rolled"}]};
+const g21Input={analysis:{members:[g21Member]},model:{elements:[{id:"beam-shear",section:{profile:"W-shear-test"}}]},sectionBank:[g21Profile],combinedAnalysis:{combinationBasis:{method:"LRFD"},members:[g21Member]},shearInputs:g21Evidence};
+const g21Integrated=api.assessStructuralChecks(g21Input);
+assert.equal(g21Integrated.shearCapacityDesign.members[0].status,"calculated_limited_scope");
+assert.equal(g21Integrated.checks.find(x=>x.id==="shear-capacity").status,"calculated_limited_scope");
+assert.equal(g21Integrated.summary.designApproval,false);
+assert.equal(g21Integrated.shearCapacityDesign.members[0].maxShearDemand_N,110000);
