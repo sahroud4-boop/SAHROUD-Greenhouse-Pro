@@ -62,7 +62,7 @@
   return {status:missing.length?"missing":calculated.length?"calculated_limited_scope":"not_assessed",members:findings,governingMember:governing?.memberId??null,maxUtilization:governing?.utilization??null,summary:{calculated:calculated.length,missing:missing.length,notAssessed:notAssessed.length,designApproval:false},detail:findings.length?"محاسبه محدود G2.1 برای "+calculated.length+" عضو انجام شد؛ "+missing.length+" عضو داده ناقص و "+notAssessed.length+" عضو خارج از دامنه دارد. "+(governing?"بیشترین نسبت تقاضا/ظرفیت: "+governing.utilization.toFixed(3)+" در "+governing.memberId+".":""):"عضو دارای برش غیرصفر در پوش تحلیل یافت نشد.",designApproval:false};
  }
  function selfTest(){
-  const profile={name:"W-test",shape:"i",depth:300,clearWebHeight_mm:260,webThickness:6,E:200000,Fy:345,source:"test datasheet",standard:"ASTM A6",grade:"A992",sourceUrl:"https://example.com/section.pdf",sourceDate:"2025-01-15"};
+  const profile={name:"W-test",shape:"i",depth:500,clearWebHeight_mm:460,webThickness:6,E:200000,Fy:345,source:"test datasheet",standard:"ASTM A6",grade:"A992",sourceUrl:"https://example.com/section.pdf",sourceDate:"2025-01-15"};
   const base={analysis:{members:[{id:"beam-1",force_diagram_local:[{V_N:100000},{V_N:-120000}]}]},model:{elements:[{id:"beam-1",section:{profile:"W-test"}}]},sectionBank:[profile],combinedAnalysis:{combinationBasis:{method:"LRFD"}},shearInputs:{records:[{memberId:"beam-1",approval:false,shearInWebPlane:true,shearOrientationSource:"verified member local axes",shearOrientationSourceUrl:"https://example.com/orientation.pdf",shearOrientationSourceDate:"2025-01-15",transverseStiffeners:false,sectionFabricationType:"rolled"}]}};
   const result=assessAiscG21Shear(base),m=result.members[0];
   const tests=[
