@@ -158,7 +158,13 @@
   const eulerDemandScreen=assessEulerDemandScreen(input);
   const shearDemandScreen=assessShearDemandScreen(input);
   const compressionDesign=root.SAHROUDAiscCompressionStrength?.assessAiscE3E4Compression({model,combinedAnalysis:input.combinedAnalysis||{},sectionBank:bank,compressionInputs:input.compressionInputs||{records:[]}})||{status:"missing",members:[],summary:{compressionMembers:0,calculated:0,missing:0,notAssessed:0,designApproval:false},detail:"ماژول محاسبه ظرفیت فشاری AISC E3/E4 بارگذاری نشده است",designApproval:false};
-  const interactionScreen=assessAiscH1Interaction({...input,compressionDesign});
+  const compressionByMember=new Map((compressionDesign.members||[]).filter(x=>x.status==="calculated_limited_scope"&&validPositive(x.Pc_design_N)).map(x=>[String(x.memberId),x]));
+  const interactionEvidence=Array.isArray(input.evidence?.records)?input.evidence.records.map(record=>{
+   const calculated=compressionByMember.get(String(record?.memberId||""));
+   if(!calculated)return record;
+   return {...record,Pc_design_N:calculated.Pc_design_N,designMethod:calculated.method,capacitySource:calculated.capacitySource,capacitySourceUrl:calculated.capacitySourceUrl,capacitySourceDate:calculated.capacitySourceDate,compressionCapacityBasis:"AISC 360-22 Chapter E limited E3/E4-2 calculation",compressionGoverningMode:calculated.governingMode};
+  }):input.evidence?.records;
+  const interactionScreen=assessAiscH1Interaction({...input,evidence:{...(input.evidence||{}),records:interactionEvidence||[]},compressionDesign});
   const torsionMissing=referencedRecords.filter(x=>!x.profile||!validPositive(x.profile.J)||!validPositive(x.profile.Cw));
   const torsionStatus=!referencedRecords.length||torsionMissing.length||profileTraceStatus==="missing"?"missing":"review";
   const torsionDetail=!referencedRecords.length?"هیچ مقطع ارجاع‌شده‌ای برای ممیزی خواص پیچشی وجود ندارد":torsionMissing.length?"ثابت J (mm⁴) یا Cw (mm⁶) برای این مقاطع ثبت نشده است: "+torsionMissing.map(x=>x.name).join("، "):profileTraceStatus==="missing"?"ردیابی منبع، استاندارد، گرید، پیوند و تاریخ دیتاشیت برای همه مقاطع کامل نیست":"J و Cw همراه با مشخصات منبع ثبت شده‌اند؛ صحت دیتاشیت و تناسب خواص با شکل/محور مقطع باید مهندسی بازبینی شود؛ این وضعیت محاسبه ظرفیت یا کنترل LTB نیست";
