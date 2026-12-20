@@ -7,8 +7,8 @@
  "use strict";
  const num=v=>{if(typeof v==="number")return Number.isFinite(v)?v:null;if(typeof v==="string"&&v.trim()!==""){const n=Number(v);return Number.isFinite(n)?n:null;}return null;};
  const pos=v=>{const n=num(v);return n!==null&&n>0;};
- const url=v=>/^https?:\\/\\//i.test(String(v??"").trim());
- const date=v=>{const m=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(v??""));if(!m)return false;const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));return d.getUTCFullYear()===+m[1]&&d.getUTCMonth()+1===+m[2]&&d.getUTCDate()===+m[3];};
+ const url=v=>{const s=String(v??"").trim();return s.startsWith("https://")||s.startsWith("http://");};
+ const date=v=>{const s=String(v??"");if(s.length!==10||s[4]!=="-"||s[7]!=="-")return false;const d=new Date(s+"T00:00:00Z");return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===s;};
  function assessAiscH1TensionFlexure(input={}){
   const tension=input.tensionDesign||{}, members=Array.isArray(tension.members)?tension.members:[], records=Array.isArray(input.evidence?.records)?input.evidence.records:[], basis=input.demandBasis||{};
   const basisOK=basis.approval===false&&["LRFD","ASD"].includes(String(basis.method||""))&&String(basis.reference||"").trim()&&String(basis.edition||"").trim()&&String(basis.clause||"").trim();
