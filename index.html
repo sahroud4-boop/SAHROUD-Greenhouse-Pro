@@ -544,6 +544,12 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
   <div class="toolbar"><button class="btn-soft" onclick="validateAiscTensionDesignInputs()">اعتبارسنجی و محاسبه مقاومت کششی D2/D3</button><button class="btn-soft" onclick="downloadTensionDesignTemplate()">دریافت قالب JSON شواهد کشش</button></div>
   <div id="tensionInputsOutput"></div>
    <div class="divider"></div>
+  <h4>اندرکنش اعضای کششی و خمشی — AISC 360-22 H1.2</h4>
+  <p class="muted">ظرفیت کششی از D2/D3 خوانده می‌شود. مقاومت خمشی Mc و تقاضای همزمان کشش و لنگر در هر ترکیب بار و ایستگاه باید مستند باشد. H1-1a/b نسبت اندرکنش را محاسبه می‌کند. H1-2 فقط ضریب مجاز افزایش Cb را می‌دهد و تا زمان بازاجرای محاسبه F2، به Mc اعمال نمی‌شود. این کنترل محدود و بدون تأیید طراحی است.</p>
+  <textarea id="tensionFlexureInputsJson" rows="9" spellcheck="false" placeholder='{"demandBasis":{"approval":false,"reference":"AISC 360","edition":"2022","clause":"H1.2","method":"LRFD"},"records":[]}'></textarea>
+  <div class="toolbar"><button class="btn-soft" onclick="validateAiscH1TensionFlexure()">اعتبارسنجی و محاسبه اندرکنش کشش–خمش</button></div>
+  <div id="tensionFlexureInputsOutput"></div>
+   <div class="divider"></div>
   <h4>محاسبه ظرفیت فشاری ستون‌ها و اعضای فشاری — AISC 360-22 فصل E</h4>
   <p class="muted">مقطع و خواص A/E/Fy/Ix/Iy/J/Cw و ابعاد I از بانک مقاطع خوانده می‌شود. برای هر عضو فشاری، طول‌های مؤثر Lcx/Lcy/Lcz (شامل K)، منبع و تاریخ آن‌ها و مدرک مهار پیچشی حول مرکز برش را وارد کنید. این نسخه فقط مقاطع I دوبل‌متقارن با عناصر غیرفشرده‌لاغر را با E3 و در صورت Lcz بزرگ‌تر از Lcy با E4-2 محاسبه می‌کند؛ مقاطع لاغر (E7)، مهار خارج از مرکز، مقاطع دیگر و اعضای ساخته‌شده/مرکب ارزیابی نمی‌شوند.</p>
   <textarea id="compressionDesignInputsJson" rows="9" spellcheck="false" placeholder='{"records":[{"memberId":"<شناسه عضو>","approval":false,"sectionFabricationType":"rolled","Lcx_mm":null,"Lcy_mm":null,"Lcz_mm":null,"effectiveLengthSource":"","effectiveLengthSourceUrl":"","effectiveLengthSourceDate":"YYYY-MM-DD","torsionAboutShearCenter":true,"lateralBraceOffset_mm":0,"torsionalRestraintSource":"","torsionalRestraintSourceUrl":"","torsionalRestraintSourceDate":"YYYY-MM-DD"}]}'></textarea>
@@ -1459,6 +1465,16 @@ function validateAiscTensionDesignInputs(){
  host.innerHTML='<p class="status">'+esc(result.detail)+'</p><p class="muted">اعضای کششی: '+result.summary.tensionMembers+' | کنترل کامل محدود: '+result.summary.calculated+' | فقط تسلیم ناخالص: '+result.summary.partial+' | داده ناقص: '+result.summary.missing+' | تأیید طراحی: خیر</p>';
  renderStructuralCheckRegister();
  return result;
+}
+function parseTensionFlexureInputs(){try{const v=JSON.parse($("tensionFlexureInputsJson")?.value||'{"demandBasis":{},"records":[]}');return v&&Array.isArray(v.records)?v:{demandBasis:v.demandBasis||{},records:[],parseError:"ساختار records نامعتبر است"}}catch(e){return {demandBasis:{},records:[],parseError:e.message}}}
+function validateAiscH1TensionFlexure(){
+ const host=$("tensionFlexureInputsOutput");if(!host)return;
+ const raw=parseTensionFlexureInputs();if(raw.parseError){host.innerHTML='<p class="status error">JSON نامعتبر: '+esc(raw.parseError)+'</p>';return}
+ const tensionDesign=globalThis.SAHROUDAiscD2Tension?.assessAiscD2Tension({analysis:frameCombinationLast||frameAnalysisLast?.output||null,model:frameAnalysisLast?.model||null,sectionBank:sectionProfileBank,combinedAnalysis:frameCombinationLast||{},tensionInputs:parseTensionInputs()});
+ const result=globalThis.SAHROUDAiscH1TensionFlexure?.assessAiscH1TensionFlexure({tensionDesign,demandBasis:raw.demandBasis||{},evidence:raw});
+ if(!result){host.textContent="ماژول اندرکنش H1.2 بارگذاری نشده است.";return}
+ host.innerHTML='<p class="status">'+esc(result.detail)+'</p><p class="muted">اعضای دارای ظرفیت کششی D2/D3: '+result.summary.tensionMembers+' | نیازمند بازبینی: '+result.summary.review+' | داده ناقص: '+result.summary.missing+' | تأیید طراحی: خیر</p>';
+ renderStructuralCheckRegister();return result;
 }
 function parseShearInputs(){try{const v=JSON.parse($("shearInputsJson")?.value||'{"records":[]}');return v&&Array.isArray(v.records)?v:{records:[],parseError:"ساختار records نامعتبر است"}}catch(e){return {records:[],parseError:e.message}}}
 function downloadShearDesignTemplate(){
@@ -3295,6 +3311,7 @@ window.SAHROUDGetFrameAnalysisSnapshot=function(){
 <script src="js/aisc-g2-1-shear-capacity.js"></script>
 <script src="js/aisc-d2-tension-strength.js"></script>
 <script src="js/aisc-h1-interaction-screen.js"></script>
+<script src="js/aisc-h1-tension-flexure.js"></script>
 <script src="js/structural-check-register.js"></script>
 <script src="js/member-restraints.js"></script>
 <script src="js/ltb-input-register.js"></script>
