@@ -1,0 +1,15 @@
+"use strict";
+const assert=require("node:assert/strict");
+const api=require("../js/aisc-j3-bolt-evidence.js");
+const record={connectionId:"C1",approval:false,designMethod:"LRFD",boltSpecification:"ASTM F3125",boltGrade:"A325",holeType:"standard",connectionType:"bearing-type",connectedElements:"gusset and chord",threadCondition:"threads included",loadPathDescription:"bolt group",boltDiameter_mm:20,boltCount:4,holeDiameter_mm:22,gripLength_mm:30,edgeDistance_mm:40,pitch_mm:60,plateThickness_mm:10,geometrySource:"drawing",geometrySourceUrl:"https://example.com/g",geometrySourceDate:"2026-01-01",boltMaterialSource:"certificate",boltMaterialSourceUrl:"https://example.com/b",boltMaterialSourceDate:"2026-01-01",plateMaterialSource:"certificate",plateMaterialSourceUrl:"https://example.com/p",plateMaterialSourceDate:"2026-01-01",demandSource:"load combination",demandSourceUrl:"https://example.com/d",demandSourceDate:"2026-01-01",boltFu_MPa:825,plateFy_MPa:250,plateFu_MPa:400,requiredShear_N:100000,requiredTension_N:0,governingCombinationId:"U1",threadsInShearPlane:true};
+const basis={approval:false,reference:"AISC 360",edition:"2022",clause:"J3",method:"LRFD"};
+const run=r=>api.assessAiscJ3BoltEvidence({designBasis:basis,boltInputs:{records:[r]}});
+assert.equal(run(record).status,"review");
+assert.equal(run(record).summary.capacityCalculated,false);
+assert.equal(run({...record,boltCount:2.5}).connections[0].status,"missing");
+assert.equal(run({...record,requiredTension_N:-1}).connections[0].status,"missing");
+assert.equal(run({...record,approval:true}).connections[0].status,"missing");
+assert.equal(run({...record,threadsInShearPlane:null}).connections[0].status,"missing");
+assert.equal(api.assessAiscJ3BoltEvidence({designBasis:basis,boltInputs:{records:[]}}).status,"not_assessed");
+assert.equal(api.selfTest().passed,true);
+console.log("AISC J3 bolt evidence readiness tests passed");
