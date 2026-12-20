@@ -550,6 +550,12 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
   <div class="toolbar"><button class="btn-soft" onclick="validateAiscH1TensionFlexure()">اعتبارسنجی و محاسبه اندرکنش کشش–خمش</button></div>
   <div id="tensionFlexureInputsOutput"></div>
    <div class="divider"></div>
+  <h4>کنترل گسیختگی بلوکی اتصالات — AISC 360-22 J4.3</h4>
+  <p class="muted">برای هر اتصال، مسیر واقعی شکست از نقشه اتصال وارد شود: Agv، Anv و Ant، خواص Fy/Fu، ضریب Ubs (فقط 1 یا 0.5 با توجیه توزیع تنش)، نیروی موردنیاز اتصال Ru و منابع مستند. نرم‌افزار هندسه مسیر شکست یا نیروی اتصال را حدس نمی‌زند. این کنترل فقط J4.3 است و جایگزین طراحی کامل پیچ، جوش، لهیدگی، پارگی لبه و ورق اتصال نیست.</p>
+  <textarea id="blockShearInputsJson" rows="10" spellcheck="false" placeholder='{"designBasis":{"approval":false,"reference":"AISC 360","edition":"2022","clause":"J4.3","method":"LRFD"},"records":[]}'></textarea>
+  <div class="toolbar"><button class="btn-soft" onclick="validateAiscJ43BlockShear()">اعتبارسنجی و محاسبه ظرفیت گسیختگی بلوکی</button></div>
+  <div id="blockShearInputsOutput"></div>
+   <div class="divider"></div>
   <h4>محاسبه ظرفیت فشاری ستون‌ها و اعضای فشاری — AISC 360-22 فصل E</h4>
   <p class="muted">مقطع و خواص A/E/Fy/Ix/Iy/J/Cw و ابعاد I از بانک مقاطع خوانده می‌شود. برای هر عضو فشاری، طول‌های مؤثر Lcx/Lcy/Lcz (شامل K)، منبع و تاریخ آن‌ها و مدرک مهار پیچشی حول مرکز برش را وارد کنید. این نسخه فقط مقاطع I دوبل‌متقارن با عناصر غیرفشرده‌لاغر را با E3 و در صورت Lcz بزرگ‌تر از Lcy با E4-2 محاسبه می‌کند؛ مقاطع لاغر (E7)، مهار خارج از مرکز، مقاطع دیگر و اعضای ساخته‌شده/مرکب ارزیابی نمی‌شوند.</p>
   <textarea id="compressionDesignInputsJson" rows="9" spellcheck="false" placeholder='{"records":[{"memberId":"<شناسه عضو>","approval":false,"sectionFabricationType":"rolled","Lcx_mm":null,"Lcy_mm":null,"Lcz_mm":null,"effectiveLengthSource":"","effectiveLengthSourceUrl":"","effectiveLengthSourceDate":"YYYY-MM-DD","torsionAboutShearCenter":true,"lateralBraceOffset_mm":0,"torsionalRestraintSource":"","torsionalRestraintSourceUrl":"","torsionalRestraintSourceDate":"YYYY-MM-DD"}]}'></textarea>
@@ -1474,6 +1480,15 @@ function validateAiscH1TensionFlexure(){
  const result=globalThis.SAHROUDAiscH1TensionFlexure?.assessAiscH1TensionFlexure({tensionDesign,demandBasis:raw.demandBasis||{},evidence:raw});
  if(!result){host.textContent="ماژول اندرکنش H1.2 بارگذاری نشده است.";return}
  host.innerHTML='<p class="status">'+esc(result.detail)+'</p><p class="muted">اعضای دارای ظرفیت کششی D2/D3: '+result.summary.tensionMembers+' | نیازمند بازبینی: '+result.summary.review+' | داده ناقص: '+result.summary.missing+' | تأیید طراحی: خیر</p>';
+ renderStructuralCheckRegister();return result;
+}
+function parseBlockShearInputs(){try{const v=JSON.parse($("blockShearInputsJson")?.value||'{"designBasis":{},"records":[]}');return v&&Array.isArray(v.records)?v:{designBasis:v.designBasis||{},records:[],parseError:"ساختار records نامعتبر است"}}catch(e){return {designBasis:{},records:[],parseError:e.message}}}
+function validateAiscJ43BlockShear(){
+ const host=$("blockShearInputsOutput");if(!host)return;
+ const raw=parseBlockShearInputs();if(raw.parseError){host.innerHTML='<p class="status error">JSON نامعتبر: '+esc(raw.parseError)+'</p>';return}
+ const result=globalThis.SAHROUDAiscJ43BlockShear?.assessAiscJ43BlockShear({designBasis:raw.designBasis||{},blockShearInputs:raw});
+ if(!result){host.textContent="ماژول J4.3 بارگذاری نشده است.";return}
+ host.innerHTML='<p class="status">'+esc(result.detail)+'</p><p class="muted">اتصالات ثبت‌شده: '+result.summary.total+' | قابل بازبینی: '+result.summary.review+' | داده ناقص: '+result.summary.missing+' | تأیید طراحی: خیر</p>';
  renderStructuralCheckRegister();return result;
 }
 function parseShearInputs(){try{const v=JSON.parse($("shearInputsJson")?.value||'{"records":[]}');return v&&Array.isArray(v.records)?v:{records:[],parseError:"ساختار records نامعتبر است"}}catch(e){return {records:[],parseError:e.message}}}
@@ -3312,6 +3327,7 @@ window.SAHROUDGetFrameAnalysisSnapshot=function(){
 <script src="js/aisc-d2-tension-strength.js"></script>
 <script src="js/aisc-h1-interaction-screen.js"></script>
 <script src="js/aisc-h1-tension-flexure.js"></script>
+<script src="js/aisc-j4-3-block-shear.js"></script>
 <script src="js/structural-check-register.js"></script>
 <script src="js/member-restraints.js"></script>
 <script src="js/ltb-input-register.js"></script>

@@ -81,6 +81,8 @@ jobs:
           node --check tests/aisc-e3-e4-compression-strength.test.cjs
           node --check js/aisc-h1-interaction-screen.js
           node --check js/aisc-h1-tension-flexure.js
+          node --check js/aisc-j4-3-block-shear.js
+          node --check tests/aisc-j4-3-block-shear.test.cjs
           node --check tests/aisc-h1-tension-flexure.test.cjs
           node --check js/structural-check-register.js
           node --check js/member-restraints.js
@@ -105,6 +107,7 @@ jobs:
           node tests/aisc-e3-e4-compression-strength.test.cjs
           node tests/aisc-h1-interaction-screen.test.cjs
           node tests/aisc-h1-tension-flexure.test.cjs
+          node tests/aisc-j4-3-block-shear.test.cjs
           node tests/member-restraints.test.cjs
           node tests/ltb-input-register.test.cjs
           node tests/ltb-flexural-strength.test.cjs
