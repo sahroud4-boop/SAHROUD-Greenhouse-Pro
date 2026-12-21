@@ -51,6 +51,8 @@ jobs:
           node --check js/greenhouse-longitudinal-truss-audit.js
           node --check js/greenhouse-truss-schematic.js
           node --check js/greenhouse-transverse-truss.js
+          node --check js/mixed-frame-truss-2d-solver.js
+          node --check js/greenhouse-mixed-frame-truss-model.js
           node --check js/greenhouse-transverse-truss-takeoff.js
           node --check tests/greenhouse-transverse-truss-takeoff.test.cjs
           node --check tests/greenhouse-transverse-truss-quantity-schedule.test.cjs
@@ -136,6 +138,10 @@ jobs:
 
       - name: Run frame solver numerical regression tests
         run: node tests/frame-solver.test.cjs
+      - name: Run mixed 2D frame-truss solver regression tests
+        run: node tests/mixed-frame-truss-2d-solver.test.cjs
+      - name: Run greenhouse mixed frame-truss model regression tests
+        run: node tests/greenhouse-mixed-frame-truss-model.test.cjs
 
       - name: Run frame section demand regression tests
         run: node tests/frame-section-demand.test.cjs
