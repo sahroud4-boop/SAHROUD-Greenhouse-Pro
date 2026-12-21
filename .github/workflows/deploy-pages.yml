@@ -40,6 +40,8 @@ jobs:
           print(f"Extracted {len(scripts[0])} characters of inline JavaScript")
           PY
           node --check /tmp/sahroud-inline.js
+          node --check js/greenhouse-connection-assumptions.js
+          node --check tests/greenhouse-connection-assumptions.test.cjs
           node --check js/greenhouse-3d.js
           node --check js/greenhouse-3d-roof-layout.js
           node --check tests/greenhouse-3d-roof-layout.test.cjs
@@ -128,6 +130,9 @@ jobs:
 
       - name: Run structural combination basis tests
         run: node tests/structural-combination-basis.test.cjs
+
+      - name: Run greenhouse connection assumptions regression tests
+        run: node tests/greenhouse-connection-assumptions.test.cjs
 
       - name: Run frame solver numerical regression tests
         run: node tests/frame-solver.test.cjs
