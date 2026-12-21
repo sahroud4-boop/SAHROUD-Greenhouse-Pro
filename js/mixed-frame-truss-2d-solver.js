@@ -36,7 +36,7 @@ function analyzeMixedFrameTruss2D(model){
   const A=Number(el.A),E=Number(el.E);if(!(A>0&&E>0&&Number.isFinite(A)&&Number.isFinite(E)))throw new RangeError("A و E عضو باید مثبت و متناهی باشند.");
   const id=String(el.id||"M"+(index+1)),type=el.type||"frame2d";
   if(type==="truss2d"){
-   const c=dx/L,s=dy/L,k=A*E/L,g=k*[[c*c,c*s,-c*c,-c*s],[c*s,s*s,-c*s,-s*s],[-c*c,-c*s,c*c,c*s],[-c*s,-s*s,c*s,s*s]];
+   const c=dx/L,s=dy/L,k=A*E/L,g=[[c*c,c*s,-c*c,-c*s],[c*s,s*s,-c*s,-s*s],[-c*c,-c*s,c*c,c*s],[-c*s,-s*s,c*s,s*s]].map(row=>row.map(v=>k*v));
    const dofs=[3*el.i,3*el.i+1,3*el.j,3*el.j+1];
    for(let i=0;i<4;i++)for(let j=0;j<4;j++)K[dofs[i]][dofs[j]]+=g[i][j];
    data.push({id,type,L,A,E,c,s,dofs,section:el.section||null});continue;
