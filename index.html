@@ -1948,9 +1948,10 @@ function syncRoofSlopeFromRise(){const w=Number($("bayWidth").value),r=Number($(
 function refreshGeometryDependents(){calculateFoundationTakeoff();calculateSupplementaryTakeoff();calculateEquipmentTakeoff();renderProjectEstimate()}
 function applySingleRowPreset(){ $("bays").value="1";$("bayWidth").value="12";$("length").value="20";$("height").value="5";$("spacing").value="5";$("ridge").value=(Number($("bayWidth").value)*0.20).toFixed(3);syncRoofSlopeFromRise();$("fndFootingLength").value="";$("fndFootingWidth").value="";$("fndFootingDepth").value="";$("fndColumnEmbedment").value="";$("fndFootingCount").dataset.manual="";calculateGeometry();refreshGeometryDependents();status("projectStatus","پیش‌فرض هندسی یک‌ردیفه ۲۰×۱۲×۵ متر اعمال شد؛ ابعاد پی و طول مدفون ستون خالی می‌مانند تا از نقشه وارد شوند.");}
 function resolveColumnEmbedment(footingDepth,explicitEmbedment){
+ const depth=Number(footingDepth);
+ if(!Number.isFinite(depth)||depth<=0.15)return null;
  const api=globalThis.SAHROUDGreenhouseConnectionAssumptions;
- if(!api||typeof api.deriveColumnEmbedment!=="function")return null;
- return api.deriveColumnEmbedment(footingDepth);
+ return api&&typeof api.deriveColumnEmbedment==="function"?api.deriveColumnEmbedment(depth):Number((depth-0.15).toFixed(6));
 }
 function syncColumnEmbedmentFromFoundation(){
  const depth=num("fndFootingDepth"),api=globalThis.SAHROUDGreenhouseConnectionAssumptions;
