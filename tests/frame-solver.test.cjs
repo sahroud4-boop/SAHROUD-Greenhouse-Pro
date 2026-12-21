@@ -121,7 +121,7 @@ assert.equal(buildFabItemsFromGeometry(null).length, 0, "missing geometry data s
 assert.equal(resolveColumnEmbedment(0.8, ""), 0.65, "embedment is derived as footing depth minus 150 mm");
 assert.equal(resolveColumnEmbedment(0.8, null), 0.65, "missing manual override still follows the project embedment rule");
 assert.equal(resolveColumnEmbedment(0.8, "0.35"), 0.65, "project rule derives embedment from footing depth rather than accepting a conflicting manual override");
-assert.equal(resolveColumnEmbedment(0.8, "0.9"), 0.65, "manual override cannot replace the derived project rule");
+assert.equal(resolveColumnEmbedment(0.8, "0.9"), null, "embedment cannot exceed a supplied footing depth");
 assert.equal(resolveColumnEmbedment(0.8, "-0.1"), null, "negative embedment is rejected");
 assert.equal(resolveColumnEmbedment(0.8, "not-a-number"), null, "non-numeric embedment is rejected");
 assert.equal(resolveColumnEmbedment(0, "0.35"), null, "foundation depth is required to derive embedment");
