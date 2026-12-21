@@ -267,7 +267,7 @@ assert.equal(pinnedBeam.equilibrium.passed, true, "pin-ended beam with distribut
 near(pinnedBeam.equilibrium.support.fy, 3000, 1e-7, "pin-ended beam support reactions sum to distributed load");
 near(pinnedBeam.members[0].local_end_forces_N_Nmm[2], 0, 1e-6, "released i-end moment is zero");
 near(pinnedBeam.members[0].local_end_forces_N_Nmm[5], 0, 1e-6, "released j-end moment is zero");
-assert.deepEqual(pinnedBeam.members[0].releasedEndRotations, ["i", "j"], "released end rotations are reported");
+assert.equal(Array.from(pinnedBeam.members[0].releasedEndRotations).join(","), "i,j", "released end rotations are reported");
 assert.ok(Math.abs(pinnedBeam.members[0].local_end_displacements_mm_rad[2]) > 0, "released i-end rotation is recovered by static condensation");
 assert.ok(Math.abs(pinnedBeam.members[0].local_end_displacements_mm_rad[5]) > 0, "released j-end rotation is recovered by static condensation");
 const oneEndRelease = analyze({
