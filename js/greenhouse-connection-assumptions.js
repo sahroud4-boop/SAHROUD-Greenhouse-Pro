@@ -14,7 +14,7 @@ function greenhouseConnectionDefaults(){
   transverseTrussJoints:{idealization:"pinned",momentTransfer:false},
   longitudinalAndRoofBracing:{idealization:"pinned-axial",momentTransfer:false},
   semiRigid:{enabled:false,requiredEvidence:["rotational-stiffness","moment-rotation-curve"]},
-  solverEnforcement:{status:"partial",fixedBaseAppliedInGenerated2DModel:true,pinnedJointReleasesImplemented:false},
+  solverEnforcement:{status:"available-not-integrated",fixedBaseAppliedInGenerated2DModel:true,rotationalEndReleaseSolverAvailable:true,pinnedJointReleasesAppliedToGeneratedPortalFrame:false},
   approval:false
  };
 }
