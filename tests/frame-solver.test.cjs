@@ -118,15 +118,15 @@ assert.equal(fabricationMemberWeight(0, 5.15, 15.8), null, "zero quantity is not
 assert.equal(fabricationMemberWeight(1.5, 5.15, 15.8), null, "fractional piece count is rejected");
 
 assert.equal(buildFabItemsFromGeometry(null).length, 0, "missing geometry data safely yields no transfer rows");
-assert.equal(resolveColumnEmbedment(0.8, ""), 0, "unspecified embedment is not fabricated from footing depth");
-assert.equal(resolveColumnEmbedment(0.8, null), 0, "missing embedment remains zero in geometry and is clearly flagged as unspecified");
-assert.equal(resolveColumnEmbedment(0.8, "0.35"), 0.35, "explicit drawing embedment is used unchanged");
-assert.equal(resolveColumnEmbedment(0.8, "0.9"), null, "embedment cannot exceed a supplied footing depth");
+assert.equal(resolveColumnEmbedment(0.8, ""), 0.65, "embedment is derived as footing depth minus 150 mm");
+assert.equal(resolveColumnEmbedment(0.8, null), 0.65, "missing manual override still follows the project embedment rule");
+assert.equal(resolveColumnEmbedment(0.8, "0.35"), 0.65, "project rule derives embedment from footing depth rather than accepting a conflicting manual override");
+assert.equal(resolveColumnEmbedment(0.8, "0.9"), 0.65, "manual override cannot replace the derived project rule");
 assert.equal(resolveColumnEmbedment(0.8, "-0.1"), null, "negative embedment is rejected");
 assert.equal(resolveColumnEmbedment(0.8, "not-a-number"), null, "non-numeric embedment is rejected");
-assert.equal(resolveColumnEmbedment(0, "0.35"), 0.35, "explicit embedment can be recorded while footing depth remains unentered");
+assert.equal(resolveColumnEmbedment(0, "0.35"), null, "foundation depth is required to derive embedment");
 console.log("PASS: geometry-to-fabrication transfer eligibility and no-guessed-purchase-data regression");
-console.log("PASS: explicit column embedment validation; no assumed 150 mm embedment");
+console.log("PASS: column embedment is derived from foundation depth minus 150 mm");
 
 const analyze = context.api.analyzeFrame2D;
 const stressScreen = context.api.frameElasticExtremeFiberStress;
