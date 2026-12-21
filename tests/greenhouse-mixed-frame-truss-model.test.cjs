@@ -1,0 +1,34 @@
+"use strict";
+const assert=require("node:assert/strict");
+const {buildGreenhouseMixedFrameTrussModel}=require("../js/greenhouse-mixed-frame-truss-model.js");
+const {analyzeMixedFrameTruss2D}=require("../js/mixed-frame-truss-2d-solver.js");
+const input={
+ geometry:{bays:1,bayWidth:12,height:5,ridge:2.4,columnEmbedment:.65,transverseTrussPanels:4,roofProfileType:"gable"},
+ sections:{column:{A:6000,E:200000,I:8e8,section:"COLUMN-TEST"},chord:{A:1200,E:200000,section:"CHORD-TEST"},web:{A:800,E:200000,section:"WEB-TEST"}}
+};
+const built=buildGreenhouseMixedFrameTrussModel(input);
+assert.equal(built.model.modelType,"greenhouse-generated-mixed-frame-truss-2d");
+assert.equal(built.topology.columns,2);
+assert.equal(built.topology.topChord,4);
+assert.equal(built.topology.bottomChord,4);
+assert.equal(built.topology.verticals,3);
+assert.equal(built.topology.diagonals,4);
+assert.equal(built.topology.trussMembers,15);
+assert.equal(built.topology.elements,17);
+assert.equal(built.model.nodes[0].y,-650);
+assert.equal(built.checks.columnTopRotationsReleased,true);
+assert.equal(built.checks.allTrussMembersAxialOnly,true);
+const apex=built.model.nodes.findIndex(n=>Math.abs(n.x-6000)<1e-8&&Math.abs(n.y-7400)<1e-8);
+assert.ok(apex>=0);
+const analyzed=analyzeMixedFrameTruss2D({...built.model,loads:[{node:apex,fy:-10000}]});
+assert.equal(analyzed.equilibrium.passed,true);
+assert.equal(analyzed.members.length,built.model.elements.length);
+assert.ok(analyzed.members.filter(m=>m.memberType==="truss2d").every(m=>m.V_N===0&&m.M_Nmm===0));
+assert.ok(analyzed.members.filter(m=>m.memberType==="truss2d").some(m=>Math.abs(m.axial_N)>1));
+const two=buildGreenhouseMixedFrameTrussModel({...input,geometry:{...input.geometry,bays:2}});
+assert.equal(two.topology.columns,3);
+assert.equal(two.topology.topChord,8);
+assert.equal(two.topology.trussMembers,30);
+assert.equal(two.model.nodes.filter(n=>Math.abs(n.x-12000)<1e-8&&Math.abs(n.y-5000)<1e-8).length,1,"adjacent trusses must share the middle eave node");
+assert.throws(()=>buildGreenhouseMixedFrameTrussModel({...input,sections:{...input.sections,web:null}}),/مقطع جان خرپا/);
+console.log("Greenhouse mixed frame-truss topology and analysis tests passed.");
