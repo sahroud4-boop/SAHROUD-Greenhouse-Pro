@@ -216,10 +216,10 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
      <div><label>تعداد پی (عدد؛ مقدار آغازین از هندسه)</label><input id="fndFootingCount" type="number" min="0" step="1" placeholder="از نقشه" onchange="this.dataset.manual='1'"></div>
      <div><label>طول هر پی (m)</label><input id="fndFootingLength" type="number" min="0.01" step="0.01" value="0.5" placeholder="پیش‌فرض قابل ویرایش؛ نقشه اجرایی ملاک است"></div>
      <div><label>عرض هر پی (m)</label><input id="fndFootingWidth" type="number" min="0.01" step="0.01" value="0.5" placeholder="پیش‌فرض قابل ویرایش؛ نقشه اجرایی ملاک است"></div>
-     <div><label>عمق فونداسیون از روی پی تا کف (m)</label><input id="fndFootingDepth" type="number" min="0.01" step="0.01" value="0.8" placeholder="پیش‌فرض قابل ویرایش؛ نقشه اجرایی ملاک است"></div>
-     <div><label>طول مدفون ستون در بتن (m)</label><input id="fndColumnEmbedment" type="number" min="0" step="0.01" value="0.15" placeholder="پیش‌فرض پروژه؛ جزئیات اجرایی ملاک است"></div>
+     <div><label>عمق فونداسیون از روی پی تا کف (m)</label><input id="fndFootingDepth" type="number" min="0.01" step="0.01" value="0.8" placeholder="پیش‌فرض قابل ویرایش؛ نقشه اجرایی ملاک است" onchange="syncColumnEmbedmentFromFoundation()"></div>
+     <div><label>طول مدفون ستون در بتن (m)</label><input id="fndColumnEmbedment" type="number" min="0" step="0.01" value="0.65" readonly aria-readonly="true" placeholder="پیش‌فرض پروژه؛ جزئیات اجرایی ملاک است"></div>
     </div>
-    <p class="notice">طول مدفون ستون فقط از کادر مستقل «طول مدفون ستون در بتن» خوانده می‌شود. مقدار ۰٫۱۵ متر پیش‌فرض قابل ویرایش پروژه است، نه مقدار تأییدشده طراحی. اگر جزئیات نقشه مقدار دیگری دارد آن را جایگزین کنید؛ خالی‌گذاشتن ورودی طول مدفون، مقدار صفر را در محاسبات هندسی منظور می‌کند. کنترل گیرایی و انتقال نیرو در بتن انجام نمی‌شود. طول فولاد هر ستون در متره هندسی = ارتفاع روی پی + طول مدفون ورودی. این هندسه به‌تنهایی کنترل مهار، خوردگی، انتقال نیرو، بیس‌پلیت، بولت یا طول گیرایی را انجام نمی‌دهد.</p>
+    <p class="notice">طول مدفون ستون به‌صورت خودکار = عمق فونداسیون منهای ۰٫۱۵ متر تعیین می‌شود؛ برای عمق ۰٫۸۰ متر، طول مدفون ۰٫۶۵ متر است. ورودی طول مدفون فقط‌خواندنی است و با تغییر عمق پی به‌روز می‌شود. طول فولاد هر ستون در متره = ارتفاع روی پی + طول مدفون محاسبه‌شده. این رابطه، کنترل مهار، خوردگی، انتقال نیرو، ظرفیت بتن، شکست مخروطی، ترک‌خوردگی یا کفایت گیرداری را انجام نمی‌دهد.</p>
     <h4>بتن مگر و خاک‌برداری</h4><div class="g3">
      <div><label>طول مگر زیر هر پی (m)</label><input id="fndBlindingLength" type="number" min="0.01" step="0.01" placeholder="ابعاد اجرایی"></div>
      <div><label>عرض مگر زیر هر پی (m)</label><input id="fndBlindingWidth" type="number" min="0.01" step="0.01" placeholder="ابعاد اجرایی"></div>
@@ -704,6 +704,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
 <footer>SAHROUD Greenhouse Pro v3.67.0 · فایل HTML یکپارچه · ابزار مقدماتی، نیازمند کنترل و تأیید مهندس ذی‌صلاح</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="js/greenhouse-connection-assumptions.js"></script>
 <script src="js/greenhouse-member-layout.js"></script>
 <script src="js/greenhouse-transverse-truss.js"></script>
 <script src="js/greenhouse-truss-bearing-audit.js"></script>
@@ -1230,6 +1231,7 @@ function runTruss3DSelfTests(){
 function greenhouseFrameGenerationInputs(){
  const p=geometryParams();
  return {
+  connectionDefaults:globalThis.SAHROUDGreenhouseConnectionAssumptions?.greenhouseConnectionDefaults?.()||null,
   geometry:{bays:p.bays,bayWidth:p.bayWidth,length:p.length,spacing:p.spacing,height:p.height,slope:p.slope,ridge:p.ridge,footingDepth:p.footingDepth,columnEmbedment:p.columnEmbedment},
   loads:{roofVerticalCase:$("autoRoofVerticalCase")?.value||"",roofLeft:num("autoRoofLeft"),roofRight:num("autoRoofRight"),roofWindLeft:num("autoRoofWindLeft"),roofWindRight:num("autoRoofWindRight"),sideWindLeft:num("autoSideWindLeft"),sideWindRight:num("autoSideWindRight")},
   sections:{
@@ -1288,7 +1290,7 @@ function generateGreenhouseFrame(){
     if(qx!==0||qy!==0)elementLoads.push({element:elIndex,qx,qy,loadAudit:{tributaryWidthM:tributary,vertical:{pressureKPa:verticalPressure,global:vertical.global,resultantN:vertical.resultantN},roofNormal:{pressureKPa:normalWindPressure,global:wind.global,resultantN:wind.resultantN},components:[{caseKey:roofVerticalCase,qx:vertical.local.qx,qy:vertical.local.qy,pressureKPa:verticalPressure,mode:vertical.mode},{caseKey:"W",qx:wind.local.qx,qy:wind.local.qy,pressureKPa:normalWindPressure,mode:wind.mode}]}});
    }
   }
-  const model={units:"N, mm, MPa, mm2, mm4",modelType:"greenhouse-generated-2D-frame",generationInputs:greenhouseFrameGenerationInputs(),assumptions:"قاب عرضی دوبعدی داخلی، اتصالات صلب، پای ستون گیردار، مقاطع ثابت؛ بارهای سطحی واردشده صرفاً بارهای سناریویی و نه بارهای طراحی آیین‌نامه‌ای",nodes,elements,restraints,loads:[],elementLoads};
+  const model={units:"N, mm, MPa, mm2, mm4",modelType:"greenhouse-generated-2D-frame",generationInputs:greenhouseFrameGenerationInputs(),connectionAssumptions:globalThis.SAHROUDGreenhouseConnectionAssumptions?.greenhouseConnectionDefaults?.()||null,assumptions:"مدل قاب دوبعدی فعلی پای ستون را گیردار می‌کند. سیستم هدف پروژه قاب ساده مهاربندی‌شده با اتصال تیر-ستون مفصلی است؛ اما حل‌گر فعلی release انتهایی مفصلی را اعمال نمی‌کند و این مدل هنوز معادل تحلیل قاب ساده مهاربندی‌شده نیست. بارهای سطحی واردشده صرفاً سناریویی‌اند، نه بارهای طراحی آیین‌نامه‌ای.",nodes,elements,restraints,loads:[],elementLoads};
   const geometryAudit=globalThis.SAHROUDGreenhouseFrameGeometryAudit?.auditGeneratedFrameGeometry(model,{bays:p.bays,bayWidth:p.bayWidth,height:p.height,ridge:p.ridge,columnEmbedment:p.columnEmbedment});
   if(!geometryAudit)throw new Error("ماژول ممیزی تطابق هندسه و قاب بارگذاری نشده است.");
   if(!geometryAudit.ok)throw new Error("ممیزی تطابق هندسه و قاب ناموفق است: "+geometryAudit.errors.join(" | "));
@@ -1946,12 +1948,17 @@ function syncRoofSlopeFromRise(){const w=Number($("bayWidth").value),r=Number($(
 function refreshGeometryDependents(){calculateFoundationTakeoff();calculateSupplementaryTakeoff();calculateEquipmentTakeoff();renderProjectEstimate()}
 function applySingleRowPreset(){ $("bays").value="1";$("bayWidth").value="12";$("length").value="20";$("height").value="5";$("spacing").value="5";$("ridge").value=(Number($("bayWidth").value)*0.20).toFixed(3);syncRoofSlopeFromRise();$("fndFootingLength").value="";$("fndFootingWidth").value="";$("fndFootingDepth").value="";$("fndColumnEmbedment").value="";$("fndFootingCount").dataset.manual="";calculateGeometry();refreshGeometryDependents();status("projectStatus","پیش‌فرض هندسی یک‌ردیفه ۲۰×۱۲×۵ متر اعمال شد؛ ابعاد پی و طول مدفون ستون خالی می‌مانند تا از نقشه وارد شوند.");}
 function resolveColumnEmbedment(footingDepth,explicitEmbedment){
- const raw=explicitEmbedment===null||explicitEmbedment===undefined?"":String(explicitEmbedment).trim();
- if(raw==="")return 0;
- const embed=Number(raw),depth=Number(footingDepth);
- if(!Number.isFinite(embed)||embed<0)return null;
- if(Number.isFinite(depth)&&depth>0&&embed>depth)return null;
- return embed;
+ const depth=Number(footingDepth),raw=explicitEmbedment===null||explicitEmbedment===undefined?"":String(explicitEmbedment).trim();
+ if(!Number.isFinite(depth)||depth<=0.15)return null;
+ if(raw!==""&&(!Number.isFinite(Number(raw))||Number(raw)<0||Number(raw)>depth))return null;
+ const api=globalThis.SAHROUDGreenhouseConnectionAssumptions;
+ return api&&typeof api.deriveColumnEmbedment==="function"?api.deriveColumnEmbedment(depth):Number((depth-0.15).toFixed(6));
+}
+function syncColumnEmbedmentFromFoundation(){
+ const depth=num("fndFootingDepth"),api=globalThis.SAHROUDGreenhouseConnectionAssumptions;
+ const embed=api?.deriveColumnEmbedment?.(depth),field=$("fndColumnEmbedment");
+ if(field)field.value=embed===null?"":embed.toFixed(2);
+ if(geomResult.width)calculateGeometry();
 }
 function openingScheduleFromInputs(){return greenhouseOpeningSchedule(...["openingDoorCount","openingDoorWidth","openingDoorHeight","openingSideCount","openingSideLength","openingSideHeight","openingRoofCount","openingRoofLength","openingRoofWidth"].map(id=>$(id)?.value?.trim()??""))}
 function geometryParams(){const footingDepth=num("fndFootingDepth")||0,openingSchedule=openingScheduleFromInputs()||{doors:0,sideVents:0,roofVents:0,total:0};return {memberSpecs:memberSpecs(),project:$("project").value,bays:Math.max(1,Math.floor(num("bays")||1)),bayWidth:num("bayWidth")||0,length:num("length")||0,spacing:Math.max(.1,num("spacing")||.1),height:num("height")||0,slope:num("slope")||0,ridge:num("ridge")||0,transverseTrussPanels:Number(num("transverseTrussPanels")||4),roofProfileType:$("roofProfileType")?.value||"gable",footingDepth,columnEmbedment:resolveColumnEmbedment(footingDepth,$("fndColumnEmbedment")?.value),footingLength:num("fndFootingLength")||0,footingWidth:num("fndFootingWidth")||0,footingCount:num("fndFootingCount")||0,bracingMass:num("bracingMass")||0,mass:num("mass")||0,steelPrice:num("steelPrice")||0,coverPrice:num("coverPrice")||0,coverType:$("coverType").value,steelWaste:num("steelWaste")||0,coverWaste:num("coverWaste")||0,gutterPrice:num("gutterPrice")||0,fastenersRate:num("fastenersRate")||0,fastenerPrice:num("fastenerPrice")||0,coverOpeningDoor:(num("coverOpeningDoor")||0)+openingSchedule.doors,coverOpeningVent:(num("coverOpeningVent")||0)+openingSchedule.sideVents+openingSchedule.roofVents,coverOpeningOther:num("coverOpeningOther")||0,openingSchedule}}
