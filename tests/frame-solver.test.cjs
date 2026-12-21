@@ -41,7 +41,7 @@ function extractFunction(source, name) {
   throw new Error("unterminated function: " + name);
 }
 
-const names = ["frame2DStiffness", "frame2DTransform", "matVec", "transpose", "matMul", "solveLinearSystem", "analyzeFrame2D", "frameElasticExtremeFiberStress", "frameAxialForceScreen", "frameSectionDemandScreen", "frameCandidateMemberScreen", "frameSectionAxisForRoll", "frameSectionPropertiesForAxis", "frameEulerBucklingForAxis", "frameEulerBucklingMinimum", "validateSectionProfileData", "calculateIdealizedISection", "buildFabItemsFromGeometry", "fabricationMemberWeight", "resolveColumnEmbedment", "greenhouseCoverSurfaceBreakdown", "greenhouseOpeningSchedule", "greenhouseAirVolume", "calculateVentilationDemand", "sizeMechanicalVentilation", "requiredPipeInnerDiameterMm", "sizeWaterDistribution", "sizeWaterTank", "hydroponicDrainageBalance", "sizeFilterBank", "calculateIrrigationZoneFlow", "calculateFertigationInjection", "sizeBranchedWaterPath", "solveIrrigationTreeNetwork", "calculateIrrigationTreeTakeoff"];
+const names = ["frame2DStiffness", "frame2DTransform", "matVec", "transpose", "matMul", "solveLinearSystem", "condenseFrame2DEndReleases", "analyzeFrame2D", "frameElasticExtremeFiberStress", "frameAxialForceScreen", "frameSectionDemandScreen", "frameCandidateMemberScreen", "frameSectionAxisForRoll", "frameSectionPropertiesForAxis", "frameEulerBucklingForAxis", "frameEulerBucklingMinimum", "validateSectionProfileData", "calculateIdealizedISection", "buildFabItemsFromGeometry", "fabricationMemberWeight", "resolveColumnEmbedment", "greenhouseCoverSurfaceBreakdown", "greenhouseOpeningSchedule", "greenhouseAirVolume", "calculateVentilationDemand", "sizeMechanicalVentilation", "requiredPipeInnerDiameterMm", "sizeWaterDistribution", "sizeWaterTank", "hydroponicDrainageBalance", "sizeFilterBank", "calculateIrrigationZoneFlow", "calculateFertigationInjection", "sizeBranchedWaterPath", "solveIrrigationTreeNetwork", "calculateIrrigationTreeTakeoff"];
 const code = names.map(name => extractFunction(scriptMatch[1], name)).join("\n") +
   "\nglobalThis.api = { analyzeFrame2D, frameElasticExtremeFiberStress, frameAxialForceScreen, frameSectionDemandScreen, frameCandidateMemberScreen, frameSectionAxisForRoll, frameSectionPropertiesForAxis, frameEulerBucklingForAxis, frameEulerBucklingMinimum, validateSectionProfileData, calculateIdealizedISection, buildFabItemsFromGeometry, fabricationMemberWeight, resolveColumnEmbedment, greenhouseCoverSurfaceBreakdown, greenhouseOpeningSchedule, greenhouseAirVolume, calculateVentilationDemand, sizeMechanicalVentilation, requiredPipeInnerDiameterMm, sizeWaterDistribution, sizeWaterTank, hydroponicDrainageBalance, sizeFilterBank, calculateIrrigationZoneFlow, calculateFertigationInjection, sizeBranchedWaterPath, solveIrrigationTreeNetwork, calculateIrrigationTreeTakeoff };";
 const context = vm.createContext({});
@@ -255,6 +255,30 @@ assert.ok(Math.abs(uy2 - 2 * uy) < 1e-9, "linear scaling: doubled load doubles d
 const reversed = analyze({ ...base, loads: [{ node: 1, fy: 1000 }] });
 const uyReverse = reversed.displacements.find(x => x.node === 1 && x.dof === "uy_mm").value;
 assert.ok(Math.abs(uyReverse + uy) < 1e-9, "load reversal reverses signed displacement");
+
+const pinnedBeam = analyze({
+  nodes: [{ x: 0, y: 0 }, { x: 3000, y: 0 }],
+  elements: [{ id: "PIN-PIN", i: 0, j: 1, A: 2000, E: 200000, I: 80000000,
+    releases: { i: { rz: true }, j: { rz: true } } }],
+  restraints: [{ node: 0, dofs: [true, true, false] }, { node: 1, dofs: [true, true, false] }],
+  loads: [], elementLoads: [{ element: 0, qx: 0, qy: -1 }]
+});
+assert.equal(pinnedBeam.equilibrium.passed, true, "pin-ended beam with distributed load satisfies global equilibrium");
+near(pinnedBeam.equilibrium.support.fy, 3000, 1e-7, "pin-ended beam support reactions sum to distributed load");
+near(pinnedBeam.members[0].local_end_forces_N_Nmm[2], 0, 1e-6, "released i-end moment is zero");
+near(pinnedBeam.members[0].local_end_forces_N_Nmm[5], 0, 1e-6, "released j-end moment is zero");
+assert.deepEqual(pinnedBeam.members[0].releasedEndRotations, ["i", "j"], "released end rotations are reported");
+assert.ok(Math.abs(pinnedBeam.members[0].local_end_displacements_mm_rad[2]) > 0, "released i-end rotation is recovered by static condensation");
+assert.ok(Math.abs(pinnedBeam.members[0].local_end_displacements_mm_rad[5]) > 0, "released j-end rotation is recovered by static condensation");
+const oneEndRelease = analyze({
+  nodes: [{ x: 0, y: 0 }, { x: 3000, y: 0 }],
+  elements: [{ id: "CANT-PIN", i: 0, j: 1, A: 2000, E: 200000, I: 80000000,
+    releases: { j: { rz: true } } }],
+  restraints: [{ node: 0, dofs: [true, true, true] }],
+  loads: [{ node: 1, fy: -1000 }]
+});
+near(oneEndRelease.members[0].local_end_forces_N_Nmm[5], 0, 1e-6, "single released end has zero end moment");
+near(oneEndRelease.equilibrium.support.fy, 1000, 1e-7, "one-end release preserves vertical equilibrium");
 
 const distributed = analyze({
   nodes: base.nodes, elements: base.elements, restraints: base.restraints,
