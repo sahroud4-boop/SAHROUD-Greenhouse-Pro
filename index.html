@@ -931,11 +931,11 @@ function analyzeFrame2D(model){
   const elIndex=elementData.length,load=memberLoads.find(x=>x.element===elIndex)||{},qx=Number(load.qx||0),qy=Number(load.qy||0);
   if(!Number.isFinite(qx)||!Number.isFinite(qy))throw new Error("بار گسترده عضو باید عددی باشد.");
   const fe=[qx*L/2,qy*L/2,qy*L*L/12,qx*L/2,qy*L/2,-qy*L*L/12],condensed=condenseFrame2DEndReleases(kl,fe,el.releases||null);
-  const Ta=Array.from({length:6},(_,r)=>condensed.active.map(k=>T[r][k]));
-  const kg=matMul(transpose(Ta),matMul(condensed.K,Ta)),feg=matVec(transpose(Ta),condensed.f),activeDofs=condensed.active.map(k=>dofs[k]);
+  const Ta=condensed.active.map(k=>T[k]);
+  const kg=matMul(transpose(Ta),matMul(condensed.K,Ta)),feg=matVec(transpose(Ta),condensed.f);
   if(kg.some(row=>row.some(v=>!Number.isFinite(v)))||!feg.every(Number.isFinite))throw new Error("ماتریس سختی یا بار معادل عضو دارای مقدار غیرمتناهی است؛ مشخصات عضو و هندسه را بررسی کنید.");
-  for(let a=0;a<activeDofs.length;a++)for(let b=0;b<activeDofs.length;b++)K[activeDofs[a]][activeDofs[b]]+=kg[a][b];
-  for(let a=0;a<activeDofs.length;a++)F[activeDofs[a]]+=feg[a];
+  for(let a=0;a<6;a++)for(let b=0;b<6;b++)K[dofs[a]][dofs[b]]+=kg[a][b];
+  for(let a=0;a<6;a++)F[dofs[a]]+=feg[a];
   elementData.push({id:el.id||("E"+(elementData.length+1)),section:el.section||null,dofs,kl,T,L,fe,qx,qy,active:condensed.active,released:condensed.released,Krr:condensed.Krr||null,Kra:condensed.Kra||null,Fr:condensed.Fr||null,E,I});
  }
  const restrained=new Set();for(const item of model.restraints){if(!Number.isInteger(item.node)||!model.nodes[item.node]||!Array.isArray(item.dofs)||item.dofs.length!==3||item.dofs.some(v=>typeof v!=="boolean"))throw new Error("تعریف تکیه‌گاه نامعتبر است؛ سه مقدار true/false لازم است.");item.dofs.forEach((v,j)=>{if(v)restrained.add(3*item.node+j)})}
