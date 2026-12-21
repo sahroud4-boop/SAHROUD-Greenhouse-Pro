@@ -902,6 +902,22 @@ function solveLinearSystem(A,b){
  if(!x.every(Number.isFinite))throw new Error("حل دستگاه پس از بازگردانی مقیاس، پاسخ غیرمتناهی تولید کرد.");
  return x;
 }
+function condenseFrame2DEndReleases(kl,fe,releases){
+ const releaseI=!!(releases&&releases.i&&releases.i.rz),releaseJ=!!(releases&&releases.j&&releases.j.rz);
+ const released=[...(releaseI?[2]:[]),...(releaseJ?[5]:[])],active=[0,1,2,3,4,5].filter(i=>!released.includes(i));
+ if(!released.length)return {active,released,K:kl.map(row=>row.slice()),f:fe.slice()};
+ const Kaa=active.map(i=>active.map(j=>kl[i][j]));
+ const Kar=active.map(i=>released.map(j=>kl[i][j]));
+ const Kra=released.map(i=>active.map(j=>kl[i][j]));
+ const Krr=released.map(i=>released.map(j=>kl[i][j]));
+ const Fr= released.map(i=>fe[i]),Fa=active.map(i=>fe[i]);
+ const solveColumn=column=>solveLinearSystem(Krr,column);
+ const invKra=active.map((_,j)=>solveColumn(Kra.map(row=>row[j])));
+ const invFr=solveColumn(Fr);
+ const K=Kaa.map((row,i)=>row.map((v,j)=>v-Kar[i].reduce((sum,x,k)=>sum+x*invKra[j][k],0)));
+ const f=Fa.map((v,i)=>v-Kar[i].reduce((sum,x,k)=>sum+x*invFr[k],0));
+ return {active,released,K,f,Krr,Kra,Fr};
+}
 function analyzeFrame2D(model){
  if(!model||!Array.isArray(model.nodes)||!Array.isArray(model.elements)||!Array.isArray(model.restraints)||!Array.isArray(model.loads))throw new Error("ساختار مدل ناقص است.");
  const n=model.nodes.length,nd=3*n;if(n<2||!model.elements.length)throw new Error("حداقل دو گره و یک عضو لازم است.");if(n>150)throw new Error("برای جلوگیری از کندی مرورگر، مدل آزمایشی به ۱۵۰ گره محدود شده است.");if(model.nodes.some(p=>!p||!Number.isFinite(Number(p.x))||!Number.isFinite(Number(p.y))))throw new Error("مختصات تمام گره‌ها باید عددی و متناهی باشند.");
@@ -910,18 +926,22 @@ function analyzeFrame2D(model){
  for(const el of model.elements){
   if(!Number.isInteger(el.i)||!Number.isInteger(el.j)||el.i<0||el.j<0||el.i>=n||el.j>=n||el.i===el.j)throw new Error("شماره گره‌های عضو نامعتبر است.");const ni=model.nodes[el.i],nj=model.nodes[el.j];
   const dx=Number(nj.x)-Number(ni.x),dy=Number(nj.y)-Number(ni.y),L=Math.hypot(dx,dy);if(!(L>1e-9))throw new Error("طول عضو صفر یا نامعتبر است.");const c=dx/L,ss=dy/L;
-  const A=Number(el.A),E=Number(el.E),I=Number(el.I);if(!Number.isFinite(A)||A<=0)throw new Error("سطح مقطع عضو باید عددی، متناهی و بزرگ‌تر از صفر باشد.");if(!Number.isFinite(E)||E<=0)throw new Error("مدول الاستیسیته عضو باید عددی، متناهی و بزرگ‌تر از صفر باشد.");if(!Number.isFinite(I)||I<=0)throw new Error("ممان اینرسی عضو باید عددی، متناهی و بزرگ‌تر از صفر باشد.");const kl=frame2DStiffness(L,A,E,I);if(kl.some(row=>row.some(v=>!Number.isFinite(v))))throw new Error("ترکیب خواص عضو و طول آن باعث تولید سختی غیرمتناهی شده است؛ واحدها و مقادیر A، E، I و طول را بررسی کنید.");const T=frame2DTransform(c,ss),kg=matMul(transpose(T),matMul(kl,T));if(kg.some(row=>row.some(v=>!Number.isFinite(v))))throw new Error("ماتریس سختی سراسری عضو دارای مقدار غیرمتناهی است؛ مشخصات عضو و هندسه را بررسی کنید.");
+  const A=Number(el.A),E=Number(el.E),I=Number(el.I);if(!Number.isFinite(A)||A<=0)throw new Error("سطح مقطع عضو باید عددی، متناهی و بزرگ‌تر از صفر باشد.");if(!Number.isFinite(E)||E<=0)throw new Error("مدول الاستیسیته عضو باید عددی، متناهی و بزرگ‌تر از صفر باشد.");if(!Number.isFinite(I)||I<=0)throw new Error("ممان اینرسی عضو باید عددی، متناهی و بزرگ‌تر از صفر باشد.");const kl=frame2DStiffness(L,A,E,I);if(kl.some(row=>row.some(v=>!Number.isFinite(v))))throw new Error("ترکیب خواص عضو و طول آن باعث تولید سختی غیرمتناهی شده است؛ واحدها و مقادیر A، E، I و طول را بررسی کنید.");const T=frame2DTransform(c,ss);
   const dofs=[3*el.i,3*el.i+1,3*el.i+2,3*el.j,3*el.j+1,3*el.j+2];
-  for(let a=0;a<6;a++)for(let b=0;b<6;b++)K[dofs[a]][dofs[b]]+=kg[a][b];
   const elIndex=elementData.length,load=memberLoads.find(x=>x.element===elIndex)||{},qx=Number(load.qx||0),qy=Number(load.qy||0);
   if(!Number.isFinite(qx)||!Number.isFinite(qy))throw new Error("بار گسترده عضو باید عددی باشد.");
-  const fe=[qx*L/2,qy*L/2,qy*L*L/12,qx*L/2,qy*L/2,-qy*L*L/12],feg=matVec(transpose(T),fe);
+  const fe=[qx*L/2,qy*L/2,qy*L*L/12,qx*L/2,qy*L/2,-qy*L*L/12],condensed=condenseFrame2DEndReleases(kl,fe,el.releases||null);
+  const Ta=condensed.active.map(k=>T[k]);
+  const kg=matMul(transpose(Ta),matMul(condensed.K,Ta)),feg=matVec(transpose(Ta),condensed.f);
+  if(kg.some(row=>row.some(v=>!Number.isFinite(v)))||!feg.every(Number.isFinite))throw new Error("ماتریس سختی یا بار معادل عضو دارای مقدار غیرمتناهی است؛ مشخصات عضو و هندسه را بررسی کنید.");
+  for(let a=0;a<6;a++)for(let b=0;b<6;b++)K[dofs[a]][dofs[b]]+=kg[a][b];
   for(let a=0;a<6;a++)F[dofs[a]]+=feg[a];
-  elementData.push({id:el.id||("E"+(elementData.length+1)),section:el.section||null,dofs,kl,T,L,fe,qx,qy});
+  elementData.push({id:el.id||("E"+(elementData.length+1)),section:el.section||null,dofs,kl,T,L,fe,qx,qy,active:condensed.active,released:condensed.released,Krr:condensed.Krr||null,Kra:condensed.Kra||null,Fr:condensed.Fr||null,E,I});
  }
  const restrained=new Set();for(const item of model.restraints){if(!Number.isInteger(item.node)||!model.nodes[item.node]||!Array.isArray(item.dofs)||item.dofs.length!==3||item.dofs.some(v=>typeof v!=="boolean"))throw new Error("تعریف تکیه‌گاه نامعتبر است؛ سه مقدار true/false لازم است.");item.dofs.forEach((v,j)=>{if(v)restrained.add(3*item.node+j)})}
- const free=Array.from({length:nd},(_,i)=>i).filter(i=>!restrained.has(i));if(!free.length)throw new Error("تمام درجات آزادی مقید شده‌اند.");
- const uf=solveLinearSystem(free.map(i=>free.map(j=>K[i][j])),free.map(i=>F[i])),u=Array(nd).fill(0);free.forEach((d,i)=>u[d]=uf[i]);
+ const activeRotations=new Set();for(const ed of elementData){if(ed.active.includes(2))activeRotations.add(ed.dofs[2]);if(ed.active.includes(5))activeRotations.add(ed.dofs[5])}
+ const free=Array.from({length:nd},(_,i)=>i).filter(i=>!restrained.has(i)&&(i%3!==2||activeRotations.has(i)));
+ const uf=free.length?solveLinearSystem(free.map(i=>free.map(j=>K[i][j])),free.map(i=>F[i])):[],u=Array(nd).fill(0);free.forEach((d,i)=>u[d]=uf[i]);
  const reactions=matVec(K,u).map((v,i)=>v-F[i]);
  const resultant=vector=>{let fx=0,fy=0,mz=0;for(let i=0;i<n;i++){const x=Number(model.nodes[i].x),y=Number(model.nodes[i].y),px=vector[3*i],py=vector[3*i+1],pm=vector[3*i+2];fx+=px;fy+=py;mz+=x*py-y*px+pm}return {fx,fy,mz}};
  const applied=resultant(F),supportVector=Array(nd).fill(0);restrained.forEach(i=>supportVector[i]=reactions[i]);const support=resultant(supportVector);
@@ -929,12 +949,14 @@ function analyzeFrame2D(model){
  const relative={fx:Math.abs(residual.fx)/Math.max(1,Math.abs(applied.fx),Math.abs(support.fx)),fy:Math.abs(residual.fy)/Math.max(1,Math.abs(applied.fy),Math.abs(support.fy)),mz:Math.abs(residual.mz)/Math.max(1,Math.abs(applied.mz),Math.abs(support.mz))};
  const equilibrium={applied,support,residual,relative,maxRelativeError:Math.max(relative.fx,relative.fy,relative.mz),tolerance:1e-6,passed:Math.max(relative.fx,relative.fy,relative.mz)<=1e-6};
  const members=elementData.map(ed=>{
-  const ug=ed.dofs.map(i=>u[i]),ul=matVec(ed.T,ug),q=matVec(ed.kl,ul).map((v,i)=>v-ed.fe[i]);
+  const ug=ed.dofs.map(i=>u[i]),ul=matVec(ed.T,ug);
+  if(ed.released.length){const releasedValues=solveLinearSystem(ed.Krr,ed.Fr.map((v,r)=>v-ed.Kra[r].reduce((sum,x,k)=>sum+x*ul[ed.active[k]],0)));ed.released.forEach((d,i)=>ul[d]=releasedValues[i])}
+  const q=matVec(ed.kl,ul).map((v,i)=>v-ed.fe[i]);
   const L=ed.L,qx=ed.qx,qy=ed.qy,stations=[0,L];
   if(Math.abs(qy)>1e-12){const x=-q[1]/qy;if(x>1e-9&&x<L-1e-9)stations.push(x)}
   const forceDiagram=stations.sort((a,b)=>a-b).map(x=>({x_mm:x,N_N:-q[0]-qx*x,V_N:q[1]+qy*x,M_Nmm:-q[2]+q[1]*x+qy*x*x/2}));
   const maxAbs=key=>Math.max(...forceDiagram.map(p=>Math.abs(p[key])));
-  const EI=Number(model.elements[elementData.indexOf(ed)].E)*Number(model.elements[elementData.indexOf(ed)].I);
+  const EI=ed.E*ed.I;
   const deflectionCurve=Array.from({length:41},(_,i)=>{
    const x=L*i/40,t=x/L,t2=t*t,t3=t2*t,t4=t2*t2;
    const axial=(1-t)*ul[0]+t*ul[3];
@@ -943,7 +965,7 @@ function analyzeFrame2D(model){
    return {x_mm:x,axial_mm:axial,transverse_mm:hermite+loadCorrection};
   });
   const criticalDeflection=deflectionCurve.reduce((best,p)=>Math.abs(p.transverse_mm)>Math.abs(best.transverse_mm)?p:best,deflectionCurve[0]);
-  return {id:ed.id,section:ed.section||null,length_mm:L,local_end_forces_N_Nmm:q,local_end_displacements_mm_rad:ul,uniform_load_local_N_per_mm:{qx,qy},force_diagram_local:forceDiagram,max_internal:{N_N:maxAbs("N_N"),V_N:maxAbs("V_N"),M_Nmm:maxAbs("M_Nmm")},deflection_curve_local:deflectionCurve,max_transverse_deflection:{value_mm:criticalDeflection.transverse_mm,x_mm:criticalDeflection.x_mm}};
+  return {id:ed.id,section:ed.section||null,length_mm:L,releasedEndRotations:ed.released.map(d=>d===2?"i":"j"),local_end_forces_N_Nmm:q,local_end_displacements_mm_rad:ul,uniform_load_local_N_per_mm:{qx,qy},force_diagram_local:forceDiagram,max_internal:{N_N:maxAbs("N_N"),V_N:maxAbs("V_N"),M_Nmm:maxAbs("M_Nmm")},deflection_curve_local:deflectionCurve,max_transverse_deflection:{value_mm:criticalDeflection.transverse_mm,x_mm:criticalDeflection.x_mm}};
  });
  return {displacements:u.map((v,i)=>({node:Math.floor(i/3),dof:["ux_mm","uy_mm","rz_rad"][i%3],value:v})),reactions:reactions.map((v,i)=>({node:Math.floor(i/3),dof:["Fx_N","Fy_N","Mz_Nmm"][i%3],value:v})).filter(x=>restrained.has(3*x.node+["Fx_N","Fy_N","Mz_Nmm"].indexOf(x.dof))),members,equilibrium};
 }
