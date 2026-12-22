@@ -26,6 +26,7 @@ function condense(K,releases){
 }
 function analyzeMixedFrameTruss2D(model){
  if(!model||!Array.isArray(model.nodes)||!Array.isArray(model.elements)||!Array.isArray(model.restraints)||!Array.isArray(model.loads))throw new TypeError("مدل تحلیل ترکیبی ناقص است.");
+ if(Array.isArray(model.elementLoads)&&model.elementLoads.length)throw new Error("حل‌گر فعلی بارهای گسترده/عضوی را پشتیبانی نمی‌کند؛ بارها نباید نادیده گرفته شوند. ابتدا آن‌ها را با بردار بار سازگار به مدل تبدیل کنید.");
  const n=model.nodes.length,nd=3*n;if(n<2||n>150||!model.elements.length)throw new RangeError("تعداد گره یا عضو مدل ترکیبی نامعتبر است.");
  const nodes=model.nodes.map(p=>({x:Number(p.x),y:Number(p.y)}));if(nodes.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y)))throw new TypeError("مختصات گره‌ها باید متناهی باشند.");
  const K=Array.from({length:nd},()=>Array(nd).fill(0)),F=Array(nd).fill(0),data=[];
