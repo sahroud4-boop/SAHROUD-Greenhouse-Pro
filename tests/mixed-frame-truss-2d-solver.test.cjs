@@ -27,4 +27,5 @@ assert.equal(columns.length,2);
 assert.ok(columns.every(m=>Math.abs(m.local_end_forces_N_Nmm[5])<1e-5));
 assert.ok(out.displacements.every(d=>Number.isFinite(d.value)));
 assert.throws(()=>analyzeMixedFrameTruss2D({...model,elements:[{...model.elements[0],type:"unknown"}]}),/نوع عضو/);
+assert.throws(()=>analyzeMixedFrameTruss2D({...model,elementLoads:[{element:0,qx:0,qy:-1}]}),/بارهای گسترده\/عضوی را پشتیبانی نمی‌کند/,"distributed member loads must never be silently ignored");
 console.log("Mixed 2D frame-truss solver regression tests passed.");
