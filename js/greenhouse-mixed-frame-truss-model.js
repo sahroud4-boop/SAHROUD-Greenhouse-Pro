@@ -18,9 +18,10 @@ function buildGreenhouseMixedFrameTrussModel(input){
   elements.push({id:"COLUMN-"+(j+1),type:"frame2d",i:base,j:eave,A:col.A,E:col.E,I:col.I,section:col.section,releases:{j:{rz:true}},role:"column"});
  }
  const trussGroups={topChord:0,bottomChord:0,verticals:0,diagonals:0};
+ const trussEdges=new Set();
  for(let bay=0;bay<bays;bay++){
   const truss=trussApi.buildTransversePrattTruss({width:bayWidth,eaveHeight:height,rise,panels,profile}),offset=bay*bayWidth*1000;
-  const add=(members,role,props)=>members.forEach(m=>{const i=node(offset+m.start[0]*1000,m.start[1]*1000),j=node(offset+m.end[0]*1000,m.end[1]*1000);elements.push({id:"B"+(bay+1)+"-"+m.id.toUpperCase(),type:"truss2d",i,j,A:props.A,E:props.E,section:props.section,role});trussGroups[role]++});
+  const add=(members,role,props)=>members.forEach(m=>{const i=node(offset+m.start[0]*1000,m.start[1]*1000),j=node(offset+m.end[0]*1000,m.end[1]*1000);if(i===j)throw new RangeError("عضو خرپا دارای طول صفر است: "+m.id);const edge=[Math.min(i,j),Math.max(i,j)].join(":");if(trussEdges.has(edge))throw new RangeError("عضو خرپا تکراری است: "+m.id);trussEdges.add(edge);elements.push({id:"B"+(bay+1)+"-"+m.id.toUpperCase(),type:"truss2d",i,j,A:props.A,E:props.E,section:props.section,role});trussGroups[role]++});
   add(truss.members.topChord,"topChord",ch);add(truss.members.bottomChord,"bottomChord",ch);add(truss.members.verticals,"verticals",wv);add(truss.members.diagonals,"diagonals",wv);
  }
  const loads=Array.isArray(input.loads)?input.loads.map(l=>({...l})):[],model={units:"N, mm, MPa, mm2, mm4",modelType:"greenhouse-generated-mixed-frame-truss-2d",geometry:{bays,bayWidth,height,ridge:rise,columnEmbedment:embed,panels,profile},sections:{column:col,chord:ch,web:wv},nodes,elements,restraints,loads,elementLoads:[],generationStatus:"topology-and-section-assignment-only",loadStatus:loads.length?"explicit-nodal-loads-only":"missing",designApproval:false};
