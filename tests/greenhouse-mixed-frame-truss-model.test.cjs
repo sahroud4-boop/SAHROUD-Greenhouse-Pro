@@ -18,6 +18,30 @@ assert.equal(built.topology.elements,15);
 assert.equal(built.model.nodes[0].y,-650);
 assert.equal(built.checks.columnTopRotationsReleased,true);
 assert.equal(built.checks.allTrussMembersAxialOnly,true);
+for(const roofProfileType of ["gable","arched"]){
+ for(const transverseTrussPanels of [4,6,8,10,12]){
+  const candidate=buildGreenhouseMixedFrameTrussModel({
+   ...input,
+   geometry:{...input.geometry,roofProfileType,transverseTrussPanels}
+  });
+  const p=transverseTrussPanels;
+  assert.equal(candidate.topology.topChord,p);
+  assert.equal(candidate.topology.bottomChord,p);
+  assert.equal(candidate.topology.verticals,p-1);
+  assert.equal(candidate.topology.diagonals,p-2);
+  assert.equal(candidate.topology.trussMembers,4*p-3);
+  assert.equal(candidate.topology.elements,4*p-1);
+  const edges=new Set();
+  for(const el of candidate.model.elements.filter(e=>e.type==="truss2d")){
+   const edge=[Math.min(el.i,el.j),Math.max(el.i,el.j)].join(":");
+   assert.ok(!edges.has(edge),`duplicate analytical edge: ${roofProfileType}/${p}/${el.id}`);
+   edges.add(edge);
+   const a=candidate.model.nodes[el.i],b=candidate.model.nodes[el.j];
+   assert.ok(Math.hypot(b.x-a.x,b.y-a.y)>1e-9);
+  }
+ }
+}
+
 const apex=built.model.nodes.findIndex(n=>Math.abs(n.x-6000)<1e-8&&Math.abs(n.y-7400)<1e-8);
 assert.ok(apex>=0);
 const analyzed=analyzeMixedFrameTruss2D({...built.model,loads:[{node:apex,fy:-10000}]});
