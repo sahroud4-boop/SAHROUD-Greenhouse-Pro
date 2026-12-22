@@ -28,4 +28,36 @@ assert.ok(columns.every(m=>Math.abs(m.local_end_forces_N_Nmm[5])<1e-5));
 assert.ok(out.displacements.every(d=>Number.isFinite(d.value)));
 assert.throws(()=>analyzeMixedFrameTruss2D({...model,elements:[{...model.elements[0],type:"unknown"}]}),/نوع عضو/);
 assert.throws(()=>analyzeMixedFrameTruss2D({...model,elementLoads:[{element:0,qx:0,qy:-1}]}),/بارهای گسترده\/عضوی را پشتیبانی نمی‌کند/,"distributed member loads must never be silently ignored");
+const beamBase={
+ nodes:[{x:0,y:0},{x:6000,y:0}],
+ loads:[],
+ elements:[{id:"B",type:"frame2d",i:0,j:1,A:5000,E:200000,I:8e8}],
+};
+const releasedBeam=analyzeMixedFrameTruss2D({
+ ...beamBase,
+ restraints:[{node:0,dofs:[true,true,false]},{node:1,dofs:[false,true,false]}],
+ elements:[{...beamBase.elements[0],releases:{i:{rz:true},j:{rz:true}}}],
+ elementLoads:[{element:0,qx:0,qy:-1}],
+});
+assert.equal(releasedBeam.equilibrium.passed,true);
+assert.ok(Math.abs(releasedBeam.equilibrium.applied.fy+6000)<1e-8);
+assert.ok(Math.abs(releasedBeam.equilibrium.support.fy-6000)<1e-5);
+assert.ok(Math.abs(releasedBeam.equilibrium.residual.mz)<1e-5);
+assert.ok(Math.abs(releasedBeam.members[0].local_end_forces_N_Nmm[2])<1e-5);
+assert.ok(Math.abs(releasedBeam.members[0].local_end_forces_N_Nmm[5])<1e-5);
+const fixedBeam=analyzeMixedFrameTruss2D({
+ ...beamBase,
+ restraints:[{node:0,dofs:[true,true,true]},{node:1,dofs:[true,true,true]}],
+ elementLoads:[{element:0,qx:0,qy:-1}],
+});
+assert.ok(Math.abs(Math.abs(fixedBeam.members[0].local_end_forces_N_Nmm[2])-3000000)<1e-4);
+assert.ok(Math.abs(Math.abs(fixedBeam.members[0].local_end_forces_N_Nmm[5])-3000000)<1e-4);
+assert.equal(fixedBeam.equilibrium.passed,true);
+assert.throws(()=>analyzeMixedFrameTruss2D({
+ ...beamBase,
+ elements:[{...beamBase.elements[0],type:"truss2d"}],
+ restraints:[{node:0,dofs:[true,true,true]},{node:1,dofs:[true,true,true]}],
+ elementLoads:[{element:0,qx:0,qy:-1}],
+}),/بار گسترده مستقیم روی عضو truss2d/);
+assert.throws(()=>analyzeMixedFrameTruss2D({...beamBase,restraints:[],elementLoads:[{element:3,qy:-1}]}),/شماره عضو بار گسترده نامعتبر/);
 console.log("Mixed 2D frame-truss solver regression tests passed.");
