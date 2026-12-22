@@ -56,4 +56,20 @@ assert.equal(two.topology.trussMembers,26);
 assert.equal(two.model.nodes.filter(n=>Math.abs(n.x-12000)<1e-8&&Math.abs(n.y-5000)<1e-8).length,1,"adjacent trusses must share the middle eave node");
 assert.equal(two.topology.elements,29);
 assert.throws(()=>buildGreenhouseMixedFrameTrussModel({...input,sections:{...input.sections,web:null}}),/مقطع جان خرپا/);
+
+const unstableBarModel={
+ nodes:[{x:0,y:0},{x:1000,y:0}],
+ elements:[{id:"BAR-ONLY",type:"truss2d",i:0,j:1,A:1000,E:200000}],
+ restraints:[{node:0,dofs:[true,true,true]}],
+ loads:[{node:1,fy:-1000}]
+};
+assert.throws(()=>analyzeMixedFrameTruss2D(unstableBarModel),/ناپایدار|تکین|سختی/,"a pin-ended single bar must not be accepted as a stable 2D structure");
+const zeroLengthModel={
+ nodes:[{x:0,y:0},{x:0,y:0}],
+ elements:[{id:"ZERO",type:"truss2d",i:0,j:1,A:1000,E:200000}],
+ restraints:[{node:0,dofs:[true,true,true]},{node:1,dofs:[true,true,true]}],
+ loads:[]
+};
+assert.throws(()=>analyzeMixedFrameTruss2D(zeroLengthModel),/اتصال عضو نامعتبر|طول عضو/,"zero-length analytical members must be rejected");
+
 console.log("Greenhouse mixed frame-truss topology and analysis tests passed.");
