@@ -49,6 +49,22 @@ assert.equal(analyzed.equilibrium.passed,true);
 assert.equal(analyzed.members.length,built.model.elements.length);
 assert.ok(analyzed.members.filter(m=>m.memberType==="truss2d").every(m=>m.V_N===0&&m.M_Nmm===0));
 assert.ok(analyzed.members.filter(m=>m.memberType==="truss2d").some(m=>Math.abs(m.axial_N)>1));
+
+const stiffenedModel={
+ ...built.model,
+ elements:built.model.elements.map(el=>({...el,E:el.E*1e6})),
+ loads:[{node:apex,fy:-10000}]
+};
+const stiffened=analyzeMixedFrameTruss2D(stiffenedModel);
+assert.equal(stiffened.equilibrium.passed,true,"uniform stiffness scaling must preserve equilibrium");
+assert.equal(stiffened.members.length,analyzed.members.length);
+for(let i=0;i<analyzed.members.length;i++){
+ const a=analyzed.members[i],b=stiffened.members[i];
+ if(a.memberType==="truss2d")assert.ok(Math.abs(a.axial_N-b.axial_N)<=1e-5*Math.max(1,Math.abs(a.axial_N)),"uniform E scaling must preserve truss axial forces");
+}
+const maxDisp=result=>Math.max(...result.displacements.map(d=>Math.abs(d.value)));
+assert.ok(Math.abs(maxDisp(stiffened)*1e6-maxDisp(analyzed))<=1e-5*Math.max(1,maxDisp(analyzed)),"uniform E scaling must inversely scale displacements");
+
 const two=buildGreenhouseMixedFrameTrussModel({...input,geometry:{...input.geometry,bays:2}});
 assert.equal(two.topology.columns,3);
 assert.equal(two.topology.topChord,8);
