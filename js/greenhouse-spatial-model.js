@@ -24,7 +24,7 @@ function buildGreenhouseSpatialModel(input){
  const chord=section(s.chord,"مقطع وتر",false);
  const web=section(s.web,"مقطع جان",false);
  const rail=section(s.longitudinalRail,"مقطع ریل طولی",false);
- const brace=section(s.longitudinalBrace,"مقطع مهاربند طولی",false);
+ const brace=section(s.longitudinalBrace,"مقطع مهاربند طولی",false);\n const purlin=section(s.longitudinalPurlin,"مقطع لاپه طولی",false);\n const bottomTie=section(s.longitudinalBottomTie,"مقطع مهاربند وتر پایین طولی",false);
  const frame2d=transverseApi.buildGreenhouseMixedFrameTrussModel({
   geometry:{bays:1,bayWidth:width,height:eave,ridge:ridge-eave,columnEmbedment:embed,transverseTrussPanels:Number(g.transverseTrussPanels||4),roofProfileType:g.roofProfileType||"gable"},
   sections:{column:{...col,I:col.Iy},chord,web}
@@ -52,7 +52,7 @@ function buildGreenhouseSpatialModel(input){
  const frameColumnElements=[];
  for(const stationX of stationXs){
   const map=new Map();
-  frame2d.nodes.forEach((p,id)=>{map.set(id,map2dNode(id,stationX))});
+  frame2d.nodes.forEach((p,id)=>{map.set(id,map2dNode(id,stationX))});\n  stationNodeMaps.push(map);
   for(const el of frame2d.elements){
    if(el.type==="frame2d"){
     const a=frame2d.nodes[el.i],b=frame2d.nodes[el.j];
