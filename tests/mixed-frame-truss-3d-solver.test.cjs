@@ -20,4 +20,32 @@ assert.equal(mixed.members[1].behavior,"axial-only");
 assert.throws(()=>analyzeFrameTruss3D({...model,elements:[{...model.elements[0],J:0}]}),/G، Iy، Iz و J/);
 assert.throws(()=>analyzeFrameTruss3D({...model,elements:[{...model.elements[0],releases:{i:{rz:true}}}]}),/آزادسازی انتهایی/);
 assert.throws(()=>analyzeFrameTruss3D({...model,elements:[{...model.elements[0],i:0,j:0}]}),/اتصال عضو/);
-console.log("3D frame-truss solver regression tests passed.");
+
+function verticalCantilever(force){
+ const length=3000,load=1000;
+ const model={nodes:[{x:0,y:0,z:0},{x:0,y:0,z:length}],elements:[{id:"VERTICAL_COLUMN_GLOBAL_Y",type:"frame3d",i:0,j:1,A:6000,E:200000,G:76923,Iy:4e8,Iz:1.2e9,J:1.6e9}],restraints:[{node:0,dofs:[true,true,true,true,true,true]}],loads:[{node:1,...force}]};
+ return {out:analyzeFrameTruss3D(model),length,load};
+}
+// A vertical member's local longitudinal axis is global Z. With the solver's
+// documented fallback orientation, global Y bending maps to local-z bending
+// (Iz), while global X bending maps to local-y bending (Iy).
+const verticalY=verticalCantilever({fy:-1000});
+assert.equal(verticalY.out.equilibrium.passed,true);
+assert.ok(Math.abs(verticalY.out.equilibrium.support.fy-1000)<1e-6);
+const verticalYDeflection=verticalY.out.displacements.find(x=>x.node===1&&x.dof==="uy_mm").value;
+const expectedVerticalY=verticalY.load*verticalY.length**3/(3*200000*1.2e9);
+assert.ok(Math.abs(Math.abs(verticalYDeflection)-expectedVerticalY)/expectedVerticalY<1e-8);
+const verticalX=verticalCantilever({fx:-1000});
+assert.equal(verticalX.out.equilibrium.passed,true);
+assert.ok(Math.abs(verticalX.out.equilibrium.support.fx-1000)<1e-6);
+const verticalXDeflection=verticalX.out.displacements.find(x=>x.node===1&&x.dof==="ux_mm").value;
+const expectedVerticalX=verticalX.load*verticalX.length**3/(3*200000*4e8);
+assert.ok(Math.abs(Math.abs(verticalXDeflection)-expectedVerticalX)/expectedVerticalX<1e-8);
+// Axial response of the same vertical column is independent of bending axes.
+const verticalAxial=verticalCantilever({fz:-1000});
+const axialDeflection=verticalAxial.out.displacements.find(x=>x.node===1&&x.dof==="uz_mm").value;
+const expectedAxial=verticalAxial.load*verticalAxial.length/(200000*6000);
+assert.ok(Math.abs(Math.abs(axialDeflection)-expectedAxial)/expectedAxial<1e-8);
+assert.equal(verticalAxial.out.equilibrium.passed,true);
+console.log("3D frame-truss solver regression tests passed, including independent vertical-column local-axis fixtures.");
+
