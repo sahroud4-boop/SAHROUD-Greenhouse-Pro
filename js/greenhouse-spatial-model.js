@@ -24,7 +24,9 @@ function buildGreenhouseSpatialModel(input){
  const chord=section(s.chord,"مقطع وتر",false);
  const web=section(s.web,"مقطع جان",false);
  const rail=section(s.longitudinalRail,"مقطع ریل طولی",false);
- const brace=section(s.longitudinalBrace,"مقطع مهاربند طولی",false);\n const purlin=section(s.longitudinalPurlin,"مقطع لاپه طولی",false);\n const bottomTie=section(s.longitudinalBottomTie,"مقطع مهاربند وتر پایین طولی",false);
+ const brace=section(s.longitudinalBrace,"مقطع مهاربند طولی",false);
+ const purlin=section(s.longitudinalPurlin,"مقطع لاپه طولی",false);
+ const bottomTie=section(s.longitudinalBottomTie,"مقطع مهاربند وتر پایین طولی",false);
  const frame2d=transverseApi.buildGreenhouseMixedFrameTrussModel({
   geometry:{bays:1,bayWidth:width,height:eave,ridge:ridge-eave,columnEmbedment:embed,transverseTrussPanels:Number(g.transverseTrussPanels||4),roofProfileType:g.roofProfileType||"gable"},
   sections:{column:{...col,I:col.Iy},chord,web}
@@ -49,10 +51,11 @@ function buildGreenhouseSpatialModel(input){
  }
  const stationXs=Array.from({length:bays+1},(_,i)=>i*spacing*1000);
  const longNodeMap=long.nodes.map(p=>node(p.x,p.y,p.z,p.role));
- const frameColumnElements=[];
+ const frameColumnElements=[],stationNodeMaps=[];
  for(const stationX of stationXs){
   const map=new Map();
-  frame2d.nodes.forEach((p,id)=>{map.set(id,map2dNode(id,stationX))});\n  stationNodeMaps.push(map);
+  frame2d.nodes.forEach((p,id)=>{map.set(id,map2dNode(id,stationX))});
+  stationNodeMaps.push(map);
   for(const el of frame2d.elements){
    if(el.type==="frame2d"){
     const a=frame2d.nodes[el.i],b=frame2d.nodes[el.j];
@@ -75,6 +78,13 @@ function buildGreenhouseSpatialModel(input){
  for(const m of long.members){
   const sec=m.role==="longitudinal-eave-rail"||m.role==="longitudinal-ridge-rail"?rail:brace;
   addElement({id:m.id,type:"truss3d",i:longNodeMap[m.i],j:longNodeMap[m.j],A:sec.A,E:sec.E,section:sec.section,role:m.role,behavior:"axial-only",designAssumption:"axial-only idealization; verify connection and bending behavior"});
+ }
+ const topNodes=new Set(),bottomNodes=new Set();
+ frame2d.elements.filter(e=>e.type==="truss2d"&&e.role==="topChord").forEach(e=>{topNodes.add(e.i);topNodes.add(e.j)});
+ frame2d.elements.filter(e=>e.type==="truss2d"&&e.role==="bottomChord").forEach(e=>{bottomNodes.add(e.i);bottomNodes.add(e.j)});
+ for(let bay=0;bay<bays;bay++){
+  for(const id of topNodes){const a=stationNodeMaps[bay].get(id),b=stationNodeMaps[bay+1].get(id);try{addElement({id:"PURLIN-"+(bay+1)+"-"+id,type:"truss3d",i:a,j:b,A:purlin.A,E:purlin.E,section:purlin.section,role:"longitudinal-roof-purlin",behavior:"axial-only",designAssumption:"axial-only idealization; verify purlin bending and restraint design"})}catch(err){if(!String(err.message).includes("تکراری"))throw err}}
+  for(const id of bottomNodes){const a=stationNodeMaps[bay].get(id),b=stationNodeMaps[bay+1].get(id);try{addElement({id:"BOTTOM-TIE-"+(bay+1)+"-"+id,type:"truss3d",i:a,j:b,A:bottomTie.A,E:bottomTie.E,section:bottomTie.section,role:"longitudinal-bottom-chord-tie",behavior:"axial-only",designAssumption:"axial-only idealization; verify actual bottom-chord restraint detail"})}catch(err){if(!String(err.message).includes("تکراری"))throw err}}
  }
  const model={modelType:"sahroud-greenhouse-spatial-frame-truss-3d",units:"N, mm, MPa, mm2, mm4",geometry:{lengthM:length,widthM:width,baySpacingM:spacing,bays,stations:bays+1,eaveHeightM:eave,ridgeHeightM:ridge,columnEmbedmentM:embed,transverseTrussPanels:Number(g.transverseTrussPanels||4)},nodes,elements,restraints,loads:Array.isArray(input.loads)?input.loads:[],checks:{sharedNodesMerged:true,duplicateEdgesRejected:true,columnSplitAtGroundline:true,longitudinalBracingIncluded:true,roofAndWallLoadsTransferred:false,loadCombinationsComplete:false,secondOrderEffects:false,bucklingChecks:false,connectionChecks:false,foundationChecks:false,designApproval:false}};
  return {model,topology:{nodes:nodes.length,elements:elements.length,frame3d:elements.filter(e=>e.type==="frame3d").length,truss3d:elements.filter(e=>e.type==="truss3d").length,longitudinalMembers:long.members.length,transverseMembers:frame2d.elements.filter(e=>e.type==="truss2d").length*(bays+1),columns:frameColumnElements.length,...columnCount},longitudinal:long,checks:{sharedEaveAndRidgeNodesMerged:true,groundlineNodesConnectBracing:true,allElementEdgesUnique:edgeSet.size===elements.length,allMemberLengthsPositive:elements.every(e=>{const a=nodes[e.i],b=nodes[e.j];return Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)>1e-8}),supportsAtEmbeddedColumnBases:restraints.length===2*(bays+1),designApproval:false}};
