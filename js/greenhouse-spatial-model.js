@@ -89,9 +89,9 @@ function buildSpatialEndWallWindLoads(input){
  const topMembers=elements.filter(el=>el.id.startsWith("X"+(station+1)+"-")&&el.role==="transverse-topChord");
  const roofNodeIds=new Set();topMembers.forEach(el=>{roofNodeIds.add(el.i);roofNodeIds.add(el.j)});
  const rightRoof=Array.from(roofNodeIds).filter(id=>nodes[id].y>width*1000/2-1e-6&&nodes[id].y<width*1000-1e-6)
-  .sort((a,b)=>nodes[a].y-nodes[b].y);
- const leftRoof=Array.from(roofNodeIds).filter(id=>nodes[id].y<width*1000/2+1e-6&&nodes[id].y>1e-6)
   .sort((a,b)=>nodes[b].y-nodes[a].y);
+ const leftRoof=Array.from(roofNodeIds).filter(id=>nodes[id].y<width*1000/2-1e-6&&nodes[id].y>1e-6)
+  .sort((a,b)=>nodes[a].y-nodes[b].y);
  const boundary=[baseLeft,baseRight,rightEave,...rightRoof,leftEave,...leftRoof];
  const polygon=boundary.map(id=>({y:nodes[id].y/1000,z:nodes[id].z/1000}));
  let twiceArea=0,cy=0,cz=0;
