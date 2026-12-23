@@ -39,7 +39,7 @@ function buildSpatialRoofLoads(input){
 }
 
 function buildSpatialWallWindLoads(input){
- const cfg=input.wallWindLoads||{},pressure=Number(cfg.pressureKPa),direction=Number(cfg.directionY),wall=String(cfg.wall||"both");
+ const cfg=input.wallWindLoads||{},pressure=Number(cfg.pressureKPa),direction=Number(cfg.directionY),wall=String(cfg.wall||"");
  if(!Number.isFinite(pressure)||pressure<0)throw new RangeError("فشار باد دیوار باید نامنفی و متناهی باشد.");
  if(![-1,1].includes(direction))throw new RangeError("جهت باد در محور عرضی باید +1 یا -1 باشد.");
  if(!["left","right"].includes(wall))throw new RangeError("سطح دیوار باید به‌صورت مستقل left یا right تعیین شود.");
@@ -68,7 +68,8 @@ function buildSpatialWallWindLoads(input){
  if(!byNode.size&&pressure!==0)throw new Error("ستون‌های نمایان دیوار برای انتقال باد پیدا نشدند.");
  return Array.from(byNode.values());
 }
-\nfunction buildGreenhouseSpatialModel(input){
+
+function buildGreenhouseSpatialModel(input){
  if(!input||!input.geometry||!input.sections)throw new TypeError("هندسه و مقاطع مدل فضایی الزامی است.");
  const g=input.geometry,s=input.sections;
  const length=positive(g.lengthM,"طول گلخانه"),spacing=positive(g.baySpacingM,"فاصله قاب‌ها"),width=positive(g.widthM,"عرض گلخانه"),eave=positive(g.eaveHeightM,"ارتفاع لبه"),ridge=positive(g.ridgeHeightM,"ارتفاع تاج"),embed=positive(g.columnEmbedmentM,"طول مدفون ستون");
