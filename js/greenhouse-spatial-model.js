@@ -3,6 +3,41 @@
 const transverseApi=typeof module!=="undefined"&&module.exports?require("./greenhouse-mixed-frame-truss-model.js"):root.SAHROUDGreenhouseMixedFrameTrussModel;
 const longitudinalApi=typeof module!=="undefined"&&module.exports?require("./greenhouse-longitudinal-bracing.js"):root.SAHROUDGreenhouseLongitudinalBracing;
 function positive(value,label){const n=Number(value);if(!(Number.isFinite(n)&&n>0))throw new RangeError(label+" باید مثبت و متناهی باشد.");return n}
+
+function buildSpatialRoofLoads(input){
+ const cfg=input.roofLoads||{},vertical=Number(cfg.verticalPressureKPa??0),normal=Number(cfg.normalPressureKPa??0),caseKey=String(cfg.verticalCaseKey||"");
+ if(!Number.isFinite(vertical)||!Number.isFinite(normal))throw new TypeError("فشار سقف باید متناهی باشد.");
+ if(vertical!==0&&!["G","S","Q"].includes(caseKey))throw new RangeError("برای فشار قائم سقف، حالت بار G/S/Q را صریح تعیین کنید.");
+ const {nodes,elements,geometry}=input,bays=geometry.bays,spacing=geometry.spacing;
+ const byNode=new Map();
+ function add(node,fx,fy,fz,key,meta){
+  const k=node+":"+key;
+  if(!byNode.has(k))byNode.set(k,{node,fx:0,fy:0,fz:0,mx:0,my:0,mz:0,caseKey:key,loadAudit:{source:"spatial-roof-pressure-tributary-frame",components:[]}});
+  const item=byNode.get(k);item.fx+=fx;item.fy+=fy;item.fz+=fz;item.loadAudit.components.push(meta);
+ }
+ for(let station=0;station<=bays;station++){
+  const tributaryWidth=spacing*(station===0||station===bays?0.5:1);
+  const prefix="X"+(station+1)+"-";
+  const members=elements.filter(e=>e.id.startsWith(prefix)&&e.role==="transverse-topChord");
+  if(!members.length)throw new Error("اعضای وتر بالای قاب برای انتقال بار سقف پیدا نشدند.");
+  for(const member of members){
+   const a=nodes[member.i],b=nodes[member.j],dy=(b.y-a.y)/1000,dz=(b.z-a.z)/1000,L=Math.hypot(dy,dz);
+   if(!(L>1e-9))throw new RangeError("عضو سقف برای انتقال بار طول صفر دارد.");
+   if(vertical!==0){
+    const total=-vertical*tributaryWidth*Math.abs(dy)*1000;
+    const meta={member:member.id,mode:"vertical-projection",pressureKPa:vertical,tributaryWidthM:tributaryWidth,resultantN:{fy:0,fz:total}};
+    add(member.i,0,0,total/2,caseKey,meta);add(member.j,0,0,total/2,caseKey,meta);
+   }
+   if(normal!==0){
+    const total=normal*tributaryWidth*L*1000,fy=total*dz/L,fz=-total*dy/L;
+    const meta={member:member.id,mode:"roof-normal-inward",pressureKPa:normal,tributaryWidthM:tributaryWidth,resultantN:{fy,fz}};
+    add(member.i,0,fy/2,fz/2,"W",meta);add(member.j,0,fy/2,fz/2,"W",meta);
+   }
+  }
+ }
+ return Array.from(byNode.values());
+}
+
 function buildGreenhouseSpatialModel(input){
  if(!input||!input.geometry||!input.sections)throw new TypeError("هندسه و مقاطع مدل فضایی الزامی است.");
  const g=input.geometry,s=input.sections;
@@ -86,10 +121,13 @@ function buildGreenhouseSpatialModel(input){
   for(const id of topNodes){const a=stationNodeMaps[bay].get(id),b=stationNodeMaps[bay+1].get(id),edge=[Math.min(a,b),Math.max(a,b)].join(":");if(!edgeSet.has(edge))addElement({id:"PURLIN-"+(bay+1)+"-"+id,type:"truss3d",i:a,j:b,A:purlin.A,E:purlin.E,section:purlin.section,role:"longitudinal-roof-purlin",behavior:"axial-only",designAssumption:"axial-only idealization; verify purlin bending and restraint design"})}
   for(const id of bottomNodes){const a=stationNodeMaps[bay].get(id),b=stationNodeMaps[bay+1].get(id),edge=[Math.min(a,b),Math.max(a,b)].join(":");if(!edgeSet.has(edge))addElement({id:"BOTTOM-TIE-"+(bay+1)+"-"+id,type:"truss3d",i:a,j:b,A:bottomTie.A,E:bottomTie.E,section:bottomTie.section,role:"longitudinal-bottom-chord-tie",behavior:"axial-only",designAssumption:"axial-only idealization; verify actual bottom-chord restraint detail"})}
  }
- const loads=Array.isArray(input.loads)?input.loads:[];for(const load of loads){if(!Number.isInteger(load.node)||load.node<0||load.node>=nodes.length)throw new RangeError("شماره گره بار فضایی نامعتبر است.");const values=[load.fx??0,load.fy??0,load.fz??0,load.mx??0,load.my??0,load.mz??0].map(Number);if(!values.every(Number.isFinite))throw new TypeError("مولفه‌های بار فضایی باید متناهی باشند.");}\n const model={modelType:"sahroud-greenhouse-spatial-frame-truss-3d",units:"N, mm, MPa, mm2, mm4",geometry:{lengthM:length,widthM:width,baySpacingM:spacing,bays,stations:bays+1,eaveHeightM:eave,ridgeHeightM:ridge,columnEmbedmentM:embed,transverseTrussPanels:Number(g.transverseTrussPanels||4)},nodes,elements,restraints,loads,checks:{sharedNodesMerged:true,duplicateEdgesRejected:true,columnSplitAtGroundline:true,longitudinalBracingIncluded:true,roofAndWallLoadsTransferred:false,loadCombinationsComplete:false,secondOrderEffects:false,bucklingChecks:false,connectionChecks:false,foundationChecks:false,designApproval:false}};
+ const loads=Array.isArray(input.loads)?input.loads:[];for(const load of loads){if(!Number.isInteger(load.node)||load.node<0||load.node>=nodes.length)throw new RangeError("شماره گره بار فضایی نامعتبر است.");const values=[load.fx??0,load.fy??0,load.fz??0,load.mx??0,load.my??0,load.mz??0].map(Number);if(!values.every(Number.isFinite))throw new TypeError("مولفه‌های بار فضایی باید متناهی باشند.");}
+ const roofLoads=input.roofLoads?buildSpatialRoofLoads({nodes,elements,geometry:{bays,spacing},roofLoads:input.roofLoads}):[];
+ const loads=(Array.isArray(input.loads)?input.loads:[]).concat(roofLoads);for(const load of loads){if(!Number.isInteger(load.node)||load.node<0||load.node>=nodes.length)throw new RangeError("شماره گره بار فضایی نامعتبر است.");const values=[load.fx??0,load.fy??0,load.fz??0,load.mx??0,load.my??0,load.mz??0].map(Number);if(!values.every(Number.isFinite))throw new TypeError("مولفه‌های بار فضایی باید متناهی باشند.");}
+ const model={modelType:"sahroud-greenhouse-spatial-frame-truss-3d",units:"N, mm, MPa, mm2, mm4",geometry:{lengthM:length,widthM:width,baySpacingM:spacing,bays,stations:bays+1,eaveHeightM:eave,ridgeHeightM:ridge,columnEmbedmentM:embed,transverseTrussPanels:Number(g.transverseTrussPanels||4)},nodes,elements,restraints,loads,checks:{sharedNodesMerged:true,duplicateEdgesRejected:true,columnSplitAtGroundline:true,longitudinalBracingIncluded:true,roofAndWallLoadsTransferred:roofLoads.length>0,loadCombinationsComplete:false,secondOrderEffects:false,bucklingChecks:false,connectionChecks:false,foundationChecks:false,designApproval:false}};
  return {model,topology:{nodes:nodes.length,elements:elements.length,frame3d:elements.filter(e=>e.type==="frame3d").length,truss3d:elements.filter(e=>e.type==="truss3d").length,longitudinalMembers:long.members.length,transverseMembers:frame2d.elements.filter(e=>e.type==="truss2d").length*(bays+1),columns:frameColumnElements.length,...columnCount},longitudinal:long,checks:{sharedEaveAndRidgeNodesMerged:true,groundlineNodesConnectBracing:true,allElementEdgesUnique:edgeSet.size===elements.length,allMemberLengthsPositive:elements.every(e=>{const a=nodes[e.i],b=nodes[e.j];return Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)>1e-8}),supportsAtEmbeddedColumnBases:restraints.length===2*(bays+1),designApproval:false}};
 }
-const api={buildGreenhouseSpatialModel};
+const api={buildGreenhouseSpatialModel,buildSpatialRoofLoads};
 root.SAHROUDGreenhouseSpatialModel=api;
 if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
