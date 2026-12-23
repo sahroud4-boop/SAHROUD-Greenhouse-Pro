@@ -47,5 +47,26 @@ const axialDeflection=verticalAxial.out.displacements.find(x=>x.node===1&&x.dof=
 const expectedAxial=verticalAxial.load*verticalAxial.length/(200000*6000);
 assert.ok(Math.abs(Math.abs(axialDeflection)-expectedAxial)/expectedAxial<1e-8);
 assert.equal(verticalAxial.out.equilibrium.passed,true);
-console.log("3D frame-truss solver regression tests passed, including independent vertical-column local-axis fixtures.");
+
+// Uniform local-y member load on a fixed-free 3D beam: compare tip deflection,
+// support shear/moment and equilibrium with closed-form cantilever equations.
+const udlLength=3000,udl=-1,udlIz=1.2e9;
+const udlModel={
+ nodes:[{x:0,y:0,z:0},{x:udlLength,y:0,z:0}],
+ elements:[{id:"UDL_BEAM",type:"frame3d",i:0,j:1,A:6000,E:200000,G:76923,Iy:4e8,Iz:udlIz,J:1.6e9}],
+ restraints:[{node:0,dofs:[true,true,true,true,true,true]}],
+ loads:[],
+ memberLoads:[{elementId:"UDL_BEAM",qy:udl}]
+};
+const udlOut=analyzeFrameTruss3D(udlModel);
+const udlTip=udlOut.displacements.find(x=>x.node===1&&x.dof==="uy_mm").value;
+const udlExpected=udl*udlLength**4/(8*200000*udlIz);
+assert.ok(Math.abs(udlTip-udlExpected)/Math.abs(udlExpected)<1e-8);
+assert.ok(Math.abs(udlOut.equilibrium.support.fy+udl*udlLength)<1e-6);
+assert.ok(Math.abs(udlOut.equilibrium.support.mz+udl*udlLength**2/2)<1e-5);
+assert.equal(udlOut.equilibrium.passed,true);
+assert.equal(udlOut.members[0].memberLoad.qy_N_per_mm,udl);
+assert.throws(()=>analyzeFrameTruss3D({...udlModel,memberLoads:[{elementId:"MISSING",qy:udl}]}),/عضو frame3d موجود/);
+assert.throws(()=>analyzeFrameTruss3D({...udlModel,memberLoads:[{elementId:"UDL_BEAM",qy:udl},{elementId:"UDL_BEAM",qy:udl}]}),/فقط یک بردار بار گسترده/);
+console.log("3D frame-truss solver regression tests passed, including vertical-column axes and consistent distributed member loading.");
 
