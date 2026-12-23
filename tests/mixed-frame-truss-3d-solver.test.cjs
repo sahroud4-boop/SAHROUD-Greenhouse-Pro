@@ -68,5 +68,24 @@ assert.equal(udlOut.equilibrium.passed,true);
 assert.equal(udlOut.members[0].memberLoad.qy_N_per_mm,udl);
 assert.throws(()=>analyzeFrameTruss3D({...udlModel,memberLoads:[{elementId:"MISSING",qy:udl}]}),/عضو frame3d موجود/);
 assert.throws(()=>analyzeFrameTruss3D({...udlModel,memberLoads:[{elementId:"UDL_BEAM",qy:udl},{elementId:"UDL_BEAM",qy:udl}]}),/فقط یک بردار بار گسترده/);
-console.log("3D frame-truss solver regression tests passed, including vertical-column axes and consistent distributed member loading.");
+
+// Orthogonal bending plane: local-z UDL must use Iy and recover My reactions.
+const qz=-0.75;
+const udlZ=analyzeFrameTruss3D({...udlModel,memberLoads:[{elementId:"UDL_BEAM",qz}]});
+const uzTip=udlZ.displacements.find(x=>x.node===1&&x.dof==="uz_mm").value;
+const uzExpected=qz*udlLength**4/(8*200000*4e8);
+assert.ok(Math.abs(uzTip-uzExpected)/Math.abs(uzExpected)<1e-8);
+assert.ok(Math.abs(udlZ.equilibrium.support.fz+qz*udlLength)<1e-6);
+assert.ok(Math.abs(udlZ.equilibrium.support.my-qz*udlLength**2/2)<1e-5);
+assert.equal(udlZ.equilibrium.passed,true);
+
+// Axial UDL is converted to equal half-span end forces.
+const qx=0.5;
+const udlX=analyzeFrameTruss3D({...udlModel,memberLoads:[{elementId:"UDL_BEAM",qx}]});
+const uxTip=udlX.displacements.find(x=>x.node===1&&x.dof==="ux_mm").value;
+const uxExpected=qx*udlLength**2/(2*200000*6000);
+assert.ok(Math.abs(uxTip-uxExpected)/Math.abs(uxExpected)<1e-8);
+assert.ok(Math.abs(udlX.equilibrium.support.fx+qx*udlLength)<1e-6);
+assert.equal(udlX.equilibrium.passed,true);
+console.log("3D frame-truss solver regression tests passed, including vertical-column axes and consistent axial/transverse distributed member loading.");
 
