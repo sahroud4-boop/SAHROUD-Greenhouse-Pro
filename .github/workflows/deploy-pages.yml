@@ -74,6 +74,8 @@ jobs:
           node --check js/structural-combination-basis.js
           node --check js/frame-load-distribution.js
           node --check js/frame-load-cases.js
+          node --check js/greenhouse-load-combinations.js
+          node --check tests/greenhouse-load-combinations.test.cjs
           node --check js/irrigation-network.js
 
       - name: Validate member demand envelope syntax
@@ -132,6 +134,8 @@ jobs:
 
       - name: Run structural combination basis tests
         run: node tests/structural-combination-basis.test.cjs
+      - name: Run explicit greenhouse spatial load combination regression tests
+        run: node tests/greenhouse-load-combinations.test.cjs
 
       - name: Run greenhouse connection assumptions regression tests
         run: node tests/greenhouse-connection-assumptions.test.cjs
