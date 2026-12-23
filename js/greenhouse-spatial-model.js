@@ -42,8 +42,9 @@ function buildSpatialRoofLoads(input){
 }
 
 function buildSpatialWallWindLoads(input){
- const cfg=input.wallWindLoads||{},pressure=Number(cfg.pressureKPa),direction=Number(cfg.directionY),wall=String(cfg.wall||"");
- if(!Number.isFinite(pressure)||pressure<0)throw new RangeError("فشار باد دیوار باید نامنفی و متناهی باشد.");
+ const cfg=input.wallWindLoads||{},legacyPressure=cfg.pressureKPa===undefined?null:Number(cfg.pressureKPa),externalPressure=cfg.externalPressureKPa===undefined?0:Number(cfg.externalPressureKPa),internalPressure=cfg.internalPressureKPa===undefined?0:Number(cfg.internalPressureKPa),pressure=legacyPressure===null?externalPressure-internalPressure:legacyPressure,direction=Number(cfg.directionY),wall=String(cfg.wall||"");
+ if(![externalPressure,internalPressure].every(Number.isFinite)||externalPressure<0||internalPressure<0||(legacyPressure!==null&&(!Number.isFinite(legacyPressure)||legacyPressure<0)))throw new RangeError("قدر مطلق فشارهای خارجی و داخلی دیوار باید نامنفی و متناهی باشد.");
+ if(legacyPressure!==null&&(cfg.externalPressureKPa!==undefined||cfg.internalPressureKPa!==undefined))throw new RangeError("فشار قدیمی دیوار را هم‌زمان با فشار خارجی/داخلی وارد نکنید.");
  if(![-1,1].includes(direction))throw new RangeError("جهت باد در محور عرضی باید +1 یا -1 باشد.");
  if(!["left","right"].includes(wall))throw new RangeError("سطح دیوار باید به‌صورت مستقل left یا right تعیین شود.");
  const {nodes,elements,geometry}=input,bays=geometry.bays,spacing=geometry.spacing,eave=geometry.eave;
@@ -65,7 +66,7 @@ function buildSpatialWallWindLoads(input){
     const key=nodeId+":W";
     if(!byNode.has(key))byNode.set(key,{node:nodeId,fx:0,fy:0,fz:0,mx:0,my:0,mz:0,caseKey:"W",loadAudit:{source:"spatial-sidewall-wind-consistent-member-load",components:[]}});
     const item=byNode.get(key);item.fy+=total*factor;item.mx+=endMoment;
-    item.loadAudit.components.push({member:column.id,wall:side,pressureKPa:pressure,directionY:sign,tributaryWidthM:tributaryWidth,heightM:height,equivalentEndMomentNmm:endMoment,resultantN:{fy:total}});
+    item.loadAudit.components.push({member:column.id,wall:side,pressureKPa:pressure,externalPressureKPa:legacyPressure===null?externalPressure:null,internalPressureKPa:legacyPressure===null?internalPressure:null,internalPressureDirection:"opposite-to-external",directionY:sign,tributaryWidthM:tributaryWidth,heightM:height,equivalentEndMomentNmm:endMoment,resultantN:{fy:total}});
    }
   }
  }
@@ -74,8 +75,9 @@ function buildSpatialWallWindLoads(input){
 }
 
 function buildSpatialEndWallWindLoads(input){
- const cfg=input.endWallWindLoads||{},pressure=Number(cfg.pressureKPa),direction=Number(cfg.directionX),end=String(cfg.end||"");
- if(!Number.isFinite(pressure)||pressure<0)throw new RangeError("فشار باد دیوار انتهایی باید نامنفی و متناهی باشد.");
+ const cfg=input.endWallWindLoads||{},legacyPressure=cfg.pressureKPa===undefined?null:Number(cfg.pressureKPa),externalPressure=cfg.externalPressureKPa===undefined?0:Number(cfg.externalPressureKPa),internalPressure=cfg.internalPressureKPa===undefined?0:Number(cfg.internalPressureKPa),pressure=legacyPressure===null?externalPressure-internalPressure:legacyPressure,direction=Number(cfg.directionX),end=String(cfg.end||"");
+ if(![externalPressure,internalPressure].every(Number.isFinite)||externalPressure<0||internalPressure<0||(legacyPressure!==null&&(!Number.isFinite(legacyPressure)||legacyPressure<0)))throw new RangeError("قدر مطلق فشارهای خارجی و داخلی دیوار انتهایی باید نامنفی و متناهی باشد.");
+ if(legacyPressure!==null&&(cfg.externalPressureKPa!==undefined||cfg.internalPressureKPa!==undefined))throw new RangeError("فشار قدیمی دیوار انتهایی را هم‌زمان با فشار خارجی/داخلی وارد نکنید.");
  if(![-1,1].includes(direction))throw new RangeError("جهت باد در محور طولی باید +1 یا -1 باشد.");
  if(!["start","end"].includes(end))throw new RangeError("انتهای گلخانه باید به‌صورت مستقل start یا end تعیین شود.");
  if(pressure===0)return [];
@@ -106,7 +108,7 @@ function buildSpatialEndWallWindLoads(input){
   const a=polygon[i],b=polygon[(i+1)%polygon.length],triArea=Math.abs((a.y-centroid.y)*(b.z-centroid.z)-(b.y-centroid.y)*(a.z-centroid.z))/2;
   for(const id of [boundary[i],boundary[(i+1)%boundary.length]])tributary.set(id,(tributary.get(id)||0)+triArea/2);
  }
- const loads=Array.from(tributary,([node,areaShareM2])=>({node,fx:pressure*areaShareM2*1000*direction,fy:0,fz:0,mx:0,my:0,mz:0,caseKey:"W",loadAudit:{source:"gable-end-wall-polygon-tributary-nodes",end,pressureKPa:pressure,directionX:direction,tributaryAreaM2:areaShareM2,wallAreaM2:area,centroidM:centroid,distribution:"polygon-edge tributary area lumped to boundary nodes; validate shell/local cladding separately"}}));
+ const loads=Array.from(tributary,([node,areaShareM2])=>({node,fx:pressure*areaShareM2*1000*direction,fy:0,fz:0,mx:0,my:0,mz:0,caseKey:"W",loadAudit:{source:"gable-end-wall-polygon-tributary-nodes",end,pressureKPa:pressure,externalPressureKPa:legacyPressure===null?externalPressure:null,internalPressureKPa:legacyPressure===null?internalPressure:null,internalPressureDirection:"opposite-to-external",directionX:direction,tributaryAreaM2:areaShareM2,wallAreaM2:area,centroidM:centroid,distribution:"polygon-edge tributary area lumped to boundary nodes; validate shell/local cladding separately"}}));
  const total=loads.reduce((sum,l)=>sum+l.fx,0);
  if(Math.abs(Math.abs(total)-pressure*area*1000)>Math.max(1e-6,pressure*area*1e-9))throw new Error("برآیند بار باد دیوار انتهایی با فشار و مساحت سازگار نیست.");
  return loads;
