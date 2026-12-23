@@ -57,11 +57,12 @@ function buildSpatialWallWindLoads(input){
    if(Math.abs(a.y-y)>1e-6||Math.abs(b.y-y)>1e-6)continue;
    const sign=direction;
    const total=pressure*tributaryWidth*height*1000*sign;
-   for(const [nodeId,factor] of [[column.i,0.5],[column.j,0.5]]){
+   const consistentEndMoment=total*(height*1000)/12;
+   for(const [nodeId,factor,endMoment] of [[column.i,0.5,consistentEndMoment],[column.j,0.5,-consistentEndMoment]]){
     const key=nodeId+":W";
-    if(!byNode.has(key))byNode.set(key,{node:nodeId,fx:0,fy:0,fz:0,mx:0,my:0,mz:0,caseKey:"W",loadAudit:{source:"spatial-sidewall-wind-tributary-frame",components:[]}});
-    const item=byNode.get(key);item.fy+=total*factor;
-    item.loadAudit.components.push({member:column.id,wall:side,pressureKPa:pressure,directionY:sign,tributaryWidthM:tributaryWidth,heightM:height,resultantN:{fy:total}});
+    if(!byNode.has(key))byNode.set(key,{node:nodeId,fx:0,fy:0,fz:0,mx:0,my:0,mz:0,caseKey:"W",loadAudit:{source:"spatial-sidewall-wind-consistent-member-load",components:[]}});
+    const item=byNode.get(key);item.fy+=total*factor;item.mx+=endMoment;
+    item.loadAudit.components.push({member:column.id,wall:side,pressureKPa:pressure,directionY:sign,tributaryWidthM:tributaryWidth,heightM:height,equivalentEndMomentNmm:endMoment,resultantN:{fy:total}});
    }
   }
  }
