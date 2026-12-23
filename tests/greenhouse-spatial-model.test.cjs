@@ -116,6 +116,31 @@ const normalSum=normalLoaded.model.loads.reduce((a,l)=>({fy:a.fy+l.fy,fz:a.fz+l.
 assert.ok(Math.abs(normalSum.fy)<1e-6);
 assert.ok(normalSum.fz<0);
 assert.ok(normalLoaded.model.loads.every(l=>l.caseKey==="W"));
+const netNormalLoaded=buildGreenhouseSpatialModel({
+ geometry:{lengthM:20,baySpacingM:5,widthM:12,eaveHeightM:5,ridgeHeightM:7.4,columnEmbedmentM:.65,transverseTrussPanels:4},
+ sections:{
+  column:{A:6000,E:200000,G:76923,Iy:8e8,Iz:8e8,J:1.6e9},
+  chord:{A:1200,E:200000},web:{A:800,E:200000},
+  longitudinalRail:{A:1500,E:200000},longitudinalBrace:{A:500,E:200000},
+  longitudinalPurlin:{A:900,E:200000},longitudinalBottomTie:{A:700,E:200000}
+ },
+ roofLoads:{externalNormalPressureKPa:2,internalPressureKPa:1}
+});
+const netNormalSum=netNormalLoaded.model.loads.reduce((a,l)=>({fy:a.fy+l.fy,fz:a.fz+l.fz}),{fy:0,fz:0});
+assert.ok(Math.abs(netNormalSum.fy)<1e-6);
+assert.ok(Math.abs(netNormalSum.fz-normalSum.fz/2)<1e-6);
+assert.ok(netNormalLoaded.model.loads.every(l=>l.loadAudit.components.every(component=>component.externalNormalPressureKPa===2&&component.internalPressureKPa===1)));
+assert.throws(()=>buildGreenhouseSpatialModel({
+ geometry:{lengthM:20,baySpacingM:5,widthM:12,eaveHeightM:5,ridgeHeightM:7.4,columnEmbedmentM:.65},
+ sections:{
+  column:{A:6000,E:200000,G:76923,Iy:8e8,Iz:8e8,J:1.6e9},
+  chord:{A:1200,E:200000},web:{A:800,E:200000},
+  longitudinalRail:{A:1500,E:200000},longitudinalBrace:{A:500,E:200000},
+  longitudinalPurlin:{A:900,E:200000},longitudinalBottomTie:{A:700,E:200000}
+ },
+ roofLoads:{normalPressureKPa:2,internalPressureKPa:1}
+}),/فشار نرمال قدیمی را با فشار خارجی\/داخلی/);
+
 assert.throws(()=>buildGreenhouseSpatialModel({
  geometry:{lengthM:20,baySpacingM:5,widthM:12,eaveHeightM:5,ridgeHeightM:7.4,columnEmbedmentM:.65},
  sections:{
