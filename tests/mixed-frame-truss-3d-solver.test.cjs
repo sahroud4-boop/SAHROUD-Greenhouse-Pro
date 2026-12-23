@@ -14,7 +14,7 @@ const expected=P*L**3/(3*E*Iy);
 assert.ok(Math.abs(Math.abs(uz)-expected)/expected<1e-8);
 assert.ok(out.checks.sixDofsPerFrameNode&&out.checks.frameBendingAndTorsionIncluded);
 assert.equal(out.checks.designApproval,false);
-const mixed=analyzeFrameTruss3D({...model,nodes:[...model.nodes,{x:L,y:1000,z:0}],elements:[...model.elements,{id:"TIE",type:"truss3d",i:1,j:2,A:1000,E}],restraints:[...model.restraints,{node:2,dofs:[false,false,true,false,false,false]}],loads:[{node:1,fz:-P}]});
+const mixed=analyzeFrameTruss3D({...model,nodes:[...model.nodes,{x:L,y:1000,z:0}],elements:[...model.elements,{id:"TIE",type:"truss3d",i:1,j:2,A:1000,E}],restraints:[...model.restraints,{node:2,dofs:[true,false,true,false,false,false]}],loads:[{node:1,fz:-P}]});
 assert.equal(mixed.members.length,2);
 assert.equal(mixed.members[1].behavior,"axial-only");
 assert.throws(()=>analyzeFrameTruss3D({...model,elements:[{...model.elements[0],J:0}]}),/G، Iy، Iz و J/);
