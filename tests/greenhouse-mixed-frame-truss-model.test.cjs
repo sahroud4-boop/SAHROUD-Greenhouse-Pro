@@ -1,6 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict");
-const {buildGreenhouseMixedFrameTrussModel}=require("../js/greenhouse-mixed-frame-truss-model.js");
+const {buildGreenhouseMixedFrameTrussModel,buildRoofTrussJointLoads}=require("../js/greenhouse-mixed-frame-truss-model.js");
+const {splitFrameLoadCases}=require("../js/frame-load-cases.js");
 const {analyzeMixedFrameTruss2D}=require("../js/mixed-frame-truss-2d-solver.js");
 const input={
  geometry:{bays:1,bayWidth:12,height:5,ridge:2.4,columnEmbedment:.65,transverseTrussPanels:4,roofProfileType:"gable"},
@@ -87,5 +88,36 @@ const zeroLengthModel={
  loads:[]
 };
 assert.throws(()=>analyzeMixedFrameTruss2D(zeroLengthModel),/اتصال عضو نامعتبر|طول عضو/,"zero-length analytical members must be rejected");
+
+
+const roofLoaded=buildGreenhouseMixedFrameTrussModel({
+ ...input,
+ roofLoads:{verticalPressureKPa:2,normalPressureKPa:0,tributaryWidthM:5,verticalCaseKey:"S"}
+});
+assert.ok(roofLoaded.checks.roofLoadsTransferredByTributaryArea);
+assert.ok(roofLoaded.model.loads.length>0);
+assert.ok(roofLoaded.model.loads.every(load=>load.loadAudit.components.every(c=>c.caseKey==="S")));
+assert.ok(Math.abs(roofLoaded.model.loads.reduce((sum,load)=>sum+load.fy,0)+120000)<1e-6,
+ "vertical roof pressure must equal pressure times longitudinal tributary width times horizontal roof projection");
+assert.ok(Math.abs(roofLoaded.model.loads.reduce((sum,load)=>sum+load.fx,0))<1e-8);
+const splitRoof=splitFrameLoadCases(roofLoaded.model);
+assert.equal(splitRoof.ok,true);
+assert.deepEqual(splitRoof.keys,["S"]);
+assert.equal(splitRoof.cases.S.loads.length,roofLoaded.model.loads.length);
+assert.equal(splitRoof.cases.S.elementLoads.length,0);
+const roofWind=buildGreenhouseMixedFrameTrussModel({
+ ...input,
+ roofLoads:{verticalPressureKPa:0,normalPressureKPa:2,tributaryWidthM:5,verticalCaseKey:"G"}
+});
+assert.ok(Math.abs(roofWind.model.loads.reduce((sum,load)=>sum+load.fx,0))<1e-6,
+ "symmetric inward roof-normal wind must have cancelling global horizontal resultants");
+assert.ok(roofWind.model.loads.reduce((sum,load)=>sum+load.fy,0)<-1,
+ "inward roof-normal pressure must act downward on both roof slopes");
+const splitWind=splitFrameLoadCases(roofWind.model);
+assert.equal(splitWind.ok,true);
+assert.deepEqual(splitWind.keys,["W"]);
+assert.throws(()=>buildRoofTrussJointLoads({nodes:[],topChordMembers:[],verticalPressureKPa:2,normalPressureKPa:0,tributaryWidthM:0,verticalCaseKey:"S"}),/عرض بارگیر/);
+const unclassified=splitFrameLoadCases({...roofLoaded.model,loads:[{node:0,fx:0,fy:-1}]});
+assert.equal(unclassified.ok,false);
 
 console.log("Greenhouse mixed frame-truss topology and analysis tests passed.");
