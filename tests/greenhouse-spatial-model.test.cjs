@@ -188,6 +188,14 @@ assert.ok(endWallLoads.every(load=>load.caseKey==="W"&&load.fy===0&&load.fz===0)
 assert.ok(endWallLoads.every(load=>Math.abs(endWallLoaded.model.nodes[load.node].x)<1e-8));
 assert.ok(Math.abs(endWallLoads.reduce((sum,load)=>sum+load.fx,0)-74400)<1e-6);
 assert.ok(Math.abs(endWallLoads.reduce((sum,load)=>sum+load.loadAudit.tributaryAreaM2,0)-74.4)<1e-8);
+// The lumped boundary-node forces must preserve the polygon's global
+// first moments, not merely its total resultant.
+const endWallForce=endWallLoads.reduce((sum,load)=>sum+load.fx,0);
+const endWallMomentY=endWallLoads.reduce((sum,load)=>sum+endWallLoaded.model.nodes[load.node].z*load.fx,0);
+const endWallMomentZ=endWallLoads.reduce((sum,load)=>sum-endWallLoaded.model.nodes[load.node].y*load.fx,0);
+const endWallCentroid=endWallLoads[0].loadAudit.centroidM;
+assert.ok(Math.abs(endWallMomentY-endWallCentroid.z*1000*endWallForce)<1e-5);
+assert.ok(Math.abs(endWallMomentZ+endWallCentroid.y*1000*endWallForce)<1e-5);
 assert.equal(endWallLoaded.model.checks.roofAndWallLoadsTransferred,true);
 const netWallLoaded=buildGreenhouseSpatialModel({
  geometry:{lengthM:20,baySpacingM:5,widthM:12,eaveHeightM:5,ridgeHeightM:7.4,columnEmbedmentM:.65,transverseTrussPanels:4},
@@ -216,6 +224,20 @@ const netEndWallLoaded=buildGreenhouseSpatialModel({
 const netEndWallSum=netEndWallLoaded.model.loads.reduce((sum,load)=>sum+load.fx,0);
 assert.ok(Math.abs(netEndWallSum-111600)<1e-6);
 assert.ok(netEndWallLoaded.model.loads.every(load=>load.loadAudit.externalPressureKPa===2&&load.loadAudit.internalPressureKPa===.5));
+const reverseEndWallLoaded=buildGreenhouseSpatialModel({
+ geometry:{lengthM:20,baySpacingM:5,widthM:12,eaveHeightM:5,ridgeHeightM:7.4,columnEmbedmentM:.65,transverseTrussPanels:4},
+ sections:{
+  column:{A:6000,E:200000,G:76923,Iy:8e8,Iz:8e8,J:1.6e9},
+  chord:{A:1200,E:200000},web:{A:800,E:200000},
+  longitudinalRail:{A:1500,E:200000},longitudinalBrace:{A:500,E:200000},
+  longitudinalPurlin:{A:900,E:200000},longitudinalBottomTie:{A:700,E:200000}
+ },
+ endWallWindLoads:{externalPressureKPa:1,internalPressureKPa:2,end:"end",directionX:-1}
+});
+const reverseEndWallSum=reverseEndWallLoaded.model.loads.reduce((sum,load)=>sum+load.fx,0);
+assert.ok(Math.abs(reverseEndWallSum-74400)<1e-6);
+assert.ok(reverseEndWallLoaded.model.loads.every(load=>Math.abs(reverseEndWallLoaded.model.nodes[load.node].x-20000)<1e-8));
+assert.ok(reverseEndWallLoaded.model.loads.every(load=>load.loadAudit.pressureKPa===-1));
 
 assert.throws(()=>buildGreenhouseSpatialModel({
  geometry:{lengthM:20,baySpacingM:5,widthM:12,eaveHeightM:5,ridgeHeightM:7.4,columnEmbedmentM:.65,transverseTrussPanels:4},
