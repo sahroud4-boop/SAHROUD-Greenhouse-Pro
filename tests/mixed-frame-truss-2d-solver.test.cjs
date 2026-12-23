@@ -1,6 +1,23 @@
 "use strict";
 const assert=require("node:assert/strict");
 const {analyzeMixedFrameTruss2D}=require("../js/mixed-frame-truss-2d-solver.js");
+const {surfacePressureToMemberLoad}=require("../js/frame-load-distribution.js");
+
+// Surface-pressure conversion must preserve the declared global direction and resultant.
+const slopedMember={start:{x:0,y:0},end:{x:6000,y:2400},pressureKPa:2,tributaryWidthM:5};
+const verticalLoad=surfacePressureToMemberLoad({...slopedMember,mode:"vertical-horizontal-projection"});
+const normalLoad=surfacePressureToMemberLoad({...slopedMember,mode:"normal-inward"});
+const globalXLoad=surfacePressureToMemberLoad({...slopedMember,mode:"global-x"});
+for(const load of [verticalLoad,normalLoad,globalXLoad])assert.ok(load&&Number.isFinite(load.local.qx)&&Number.isFinite(load.local.qy));
+const c=verticalLoad.direction.c,s=verticalLoad.direction.s;
+const toGlobal=load=>({x:load.local.qx*c-load.local.qy*s,y:load.local.qx*s+load.local.qy*c});
+const vg=toGlobal(verticalLoad),ng=toGlobal(normalLoad),xg=toGlobal(globalXLoad);
+assert.ok(Math.abs(vg.x)<1e-10&&Math.abs(vg.y+10*c)<1e-10);
+assert.ok(Math.abs(verticalLoad.resultantN.fy+60000)<1e-6);
+assert.ok(Math.abs(ng.x+10*s)<1e-10&&Math.abs(ng.y+10*c)<1e-10);
+assert.ok(Math.abs(Math.hypot(normalLoad.resultantN.fx,normalLoad.resultantN.fy)-10*normalLoad.lengthMm)<1e-6);
+assert.ok(Math.abs(xg.x-10)<1e-10&&Math.abs(xg.y)<1e-10);
+assert.ok(Math.abs(globalXLoad.resultantN.fx-10*globalXLoad.lengthMm)<1e-6);
 const model={
  nodes:[{x:0,y:0},{x:0,y:5000},{x:6000,y:7400},{x:12000,y:5000},{x:12000,y:0}],
  restraints:[{node:0,dofs:[true,true,true]},{node:4,dofs:[true,true,true]}],
