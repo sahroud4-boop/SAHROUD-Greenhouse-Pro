@@ -87,5 +87,32 @@ const uxExpected=qx*udlLength**2/(2*200000*6000);
 assert.ok(Math.abs(uxTip-uxExpected)/Math.abs(uxExpected)<1e-8);
 assert.ok(Math.abs(udlX.equilibrium.support.fx+qx*udlLength)<1e-6);
 assert.equal(udlX.equilibrium.passed,true);
-console.log("3D frame-truss solver regression tests passed, including vertical-column axes and consistent axial/transverse distributed member loading.");
+
+// Inclined cantilever with an explicit orientation vector. Check local
+// transverse deflection and the global support resultant after transformation.
+const inclinedNodes=[{x:0,y:0,z:0},{x:2000,y:2000,z:1000}];
+const inclinedLength=Math.hypot(2000,2000,1000);
+const dot3=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+const cross3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const unit3=a=>{const m=Math.hypot(...a);return a.map(v=>v/m)};
+const ex=unit3([2000,2000,1000]),hint=[0,0,1];
+const ez=unit3(hint.map((v,i)=>v-dot3(hint,ex)*ex[i]));
+const ey=unit3(cross3(ez,ex));
+const inclinedQ=-0.8;
+const inclined=analyzeFrameTruss3D({
+ nodes:inclinedNodes,
+ elements:[{id:"INCLINED",type:"frame3d",i:0,j:1,A:6000,E:200000,G:76923,Iy:4e8,Iz:1.2e9,J:1.6e9,orientation:{localY:{x:0,y:0,z:1}}}],
+ restraints:[{node:0,dofs:[true,true,true,true,true,true]}],
+ loads:[],
+ memberLoads:[{elementId:"INCLINED",qy:inclinedQ}]
+});
+const tip=[ "ux_mm","uy_mm","uz_mm" ].map(d=>inclined.displacements.find(x=>x.node===1&&x.dof===d).value);
+const localTipY=dot3(tip,ey);
+const inclinedExpected=inclinedQ*inclinedLength**4/(8*200000*1.2e9);
+assert.ok(Math.abs(localTipY-inclinedExpected)/Math.abs(inclinedExpected)<1e-8);
+assert.ok(Math.abs(inclined.equilibrium.support.fx+inclinedQ*inclinedLength*ey[0])<1e-6);
+assert.ok(Math.abs(inclined.equilibrium.support.fy+inclinedQ*inclinedLength*ey[1])<1e-6);
+assert.ok(Math.abs(inclined.equilibrium.support.fz+inclinedQ*inclinedLength*ey[2])<1e-6);
+assert.equal(inclined.equilibrium.passed,true);
+console.log("3D frame-truss solver regression tests passed, including vertical-column axes, three local UDL directions, and inclined-member local/global transformation.");
 
