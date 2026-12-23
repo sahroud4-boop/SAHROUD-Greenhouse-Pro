@@ -5,8 +5,11 @@ const longitudinalApi=typeof module!=="undefined"&&module.exports?require("./gre
 function positive(value,label){const n=Number(value);if(!(Number.isFinite(n)&&n>0))throw new RangeError(label+" باید مثبت و متناهی باشد.");return n}
 
 function buildSpatialRoofLoads(input){
- const cfg=input.roofLoads||{},vertical=Number(cfg.verticalPressureKPa??0),normal=Number(cfg.normalPressureKPa??0),caseKey=String(cfg.verticalCaseKey||"");
- if(!Number.isFinite(vertical)||!Number.isFinite(normal))throw new TypeError("فشار سقف باید متناهی باشد.");
+ const cfg=input.roofLoads||{},vertical=Number(cfg.verticalPressureKPa??0),legacyNormal=cfg.normalPressureKPa===undefined?null:Number(cfg.normalPressureKPa),externalNormal=cfg.externalNormalPressureKPa===undefined?0:Number(cfg.externalNormalPressureKPa),internalPressure=cfg.internalPressureKPa===undefined?0:Number(cfg.internalPressureKPa),caseKey=String(cfg.verticalCaseKey||"");
+ if(!Number.isFinite(vertical)||![externalNormal,internalPressure].every(Number.isFinite)||(legacyNormal!==null&&!Number.isFinite(legacyNormal)))throw new TypeError("فشار سقف باید متناهی باشد.");
+ if(externalNormal<0||internalPressure<0)throw new RangeError("فشار خارجی و داخلی سقف باید به‌صورت قدرمطلق نامنفی وارد شوند.");
+ if(legacyNormal!==null&&(cfg.externalNormalPressureKPa!==undefined||cfg.internalPressureKPa!==undefined))throw new RangeError("برای جلوگیری از دوباره‌شماری، فشار نرمال قدیمی را با فشار خارجی/داخلی هم‌زمان وارد نکنید.");
+ const normal=legacyNormal===null?externalNormal-internalPressure:legacyNormal;
  if(vertical!==0&&!["G","S","Q"].includes(caseKey))throw new RangeError("برای فشار قائم سقف، حالت بار G/S/Q را صریح تعیین کنید.");
  const {nodes,elements,geometry}=input,bays=geometry.bays,spacing=geometry.spacing;
  const byNode=new Map();
@@ -30,7 +33,7 @@ function buildSpatialRoofLoads(input){
    }
    if(normal!==0){
     const total=normal*tributaryWidth*L*1000,fy=total*dz/L,fz=-total*dy/L;
-    const meta={member:member.id,mode:"roof-normal-inward",pressureKPa:normal,tributaryWidthM:tributaryWidth,resultantN:{fy,fz}};
+    const meta={member:member.id,mode:"net-roof-normal-pressure",pressureKPa:normal,externalNormalPressureKPa:legacyNormal===null?externalNormal:null,internalPressureKPa:legacyNormal===null?internalPressure:null,internalPressureDirection:"outward-opposite-to-external-inward",tributaryWidthM:tributaryWidth,resultantN:{fy,fz}};
     add(member.i,0,fy/2,fz/2,"W",meta);add(member.j,0,fy/2,fz/2,"W",meta);
    }
   }
