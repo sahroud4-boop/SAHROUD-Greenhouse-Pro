@@ -163,22 +163,14 @@ const windLoaded=buildGreenhouseSpatialModel({
  },
  wallWindLoads:{pressureKPa:1,wall:"left",directionY:1}
 });
-const windSum=windLoaded.model.loads.reduce((sum,load)=>sum+load.fy,0);
-assert.ok(Math.abs(windSum-100000)<1e-7);
-assert.ok(windLoaded.model.loads.every(load=>load.caseKey==="W"));
-const stationWind=Array.from({length:5},(_,station)=>windLoaded.model.loads
- .filter(load=>Math.abs(windLoaded.model.nodes[load.node].x-station*5000)<1e-8)
- .reduce((sum,load)=>sum+load.fy,0));
-assert.deepEqual(stationWind,[12500,25000,25000,25000,12500]);
-const baseWindMoments=Array.from({length:5},(_,station)=>windLoaded.model.loads
- .filter(load=>Math.abs(windLoaded.model.nodes[load.node].x-station*5000)<1e-8&&Math.abs(windLoaded.model.nodes[load.node].z)<1e-8)
- .reduce((sum,load)=>sum+load.mx,0));
-assert.deepEqual(baseWindMoments,[-12500000*5000/12/1000,-25000000*5000/12/1000,-25000000*5000/12/1000,-25000000*5000/12/1000,-12500000*5000/12/1000]);
-const topWindMoments=windLoaded.model.loads
- .filter(load=>Math.abs(windLoaded.model.nodes[load.node].z-5000)<1e-8)
- .reduce((sum,load)=>sum+load.mx,0);
-assert.ok(Math.abs(topWindMoments+baseWindMoments.reduce((sum,value)=>sum+value,0))<1e-6);
-
+assert.equal(windLoaded.model.loads.length,0,"sidewall wind must not be duplicated as nodal loads");
+assert.equal(windLoaded.model.memberLoads.length,5);
+const windResultant=windLoaded.model.memberLoads.reduce((sum,load)=>sum+load.loadAudit.resultantN.fy,0);
+assert.ok(Math.abs(windResultant-100000)<1e-7);
+assert.ok(windLoaded.model.memberLoads.every(load=>load.caseKey==="W"&&load.qx===0&&load.qy===0));
+assert.deepEqual(windLoaded.model.memberLoads.map(load=>load.qz),[2.5,5,5,5,2.5]);
+assert.deepEqual(windLoaded.model.memberLoads.map(load=>load.loadAudit.tributaryWidthM),[2.5,5,5,5,2.5]);
+assert.ok(windLoaded.model.memberLoads.every(load=>load.loadAudit.source==="sidewall-wind-distributed-frame-load"));
 assert.equal(windLoaded.model.checks.roofAndWallLoadsTransferred,true);
 const endWallLoaded=buildGreenhouseSpatialModel({
  geometry:{lengthM:20,baySpacingM:5,widthM:12,eaveHeightM:5,ridgeHeightM:7.4,columnEmbedmentM:.65,transverseTrussPanels:4},
@@ -207,9 +199,10 @@ const netWallLoaded=buildGreenhouseSpatialModel({
  },
  wallWindLoads:{externalPressureKPa:1,internalPressureKPa:.4,wall:"left",directionY:1}
 });
-const netWallSum=netWallLoaded.model.loads.reduce((sum,load)=>sum+load.fy,0);
-assert.ok(Math.abs(netWallSum-60000)<1e-6);
-assert.ok(netWallLoaded.model.loads.every(load=>load.loadAudit.components.every(component=>component.externalPressureKPa===1&&component.internalPressureKPa===.4)));
+const netWallResultant=netWallLoaded.model.memberLoads.reduce((sum,load)=>sum+load.loadAudit.resultantN.fy,0);
+assert.ok(Math.abs(netWallResultant-60000)<1e-6);
+assert.ok(netWallLoaded.model.memberLoads.every(load=>load.loadAudit.externalPressureKPa===1&&load.loadAudit.internalPressureKPa===.4));
+assert.equal(netWallLoaded.model.loads.length,0,"net sidewall wind must remain member-only");
 const netEndWallLoaded=buildGreenhouseSpatialModel({
  geometry:{lengthM:20,baySpacingM:5,widthM:12,eaveHeightM:5,ridgeHeightM:7.4,columnEmbedmentM:.65,transverseTrussPanels:4},
  sections:{
