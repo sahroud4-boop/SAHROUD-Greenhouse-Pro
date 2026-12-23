@@ -42,7 +42,7 @@ function buildSpatialWallWindLoads(input){
  const cfg=input.wallWindLoads||{},pressure=Number(cfg.pressureKPa),direction=Number(cfg.directionY),wall=String(cfg.wall||"both");
  if(!Number.isFinite(pressure)||pressure<0)throw new RangeError("فشار باد دیوار باید نامنفی و متناهی باشد.");
  if(![-1,1].includes(direction))throw new RangeError("جهت باد در محور عرضی باید +1 یا -1 باشد.");
- if(!["left","right","both"].includes(wall))throw new RangeError("سطح دیوار باید left، right یا both باشد.");
+ if(!["left","right"].includes(wall))throw new RangeError("سطح دیوار باید به‌صورت مستقل left یا right تعیین شود.");
  const {nodes,elements,geometry}=input,bays=geometry.bays,spacing=geometry.spacing,eave=geometry.eave;
  const byNode=new Map();
  for(let station=0;station<=bays;station++){
@@ -52,18 +52,16 @@ function buildSpatialWallWindLoads(input){
   for(const column of columns){
    const a=nodes[column.i],b=nodes[column.j],height=Math.abs(b.z-a.z)/1000;
    if(!(height>0))throw new RangeError("ارتفاع ستون برای بار باد معتبر نیست.");
-   const sides=wall==="both"?["left","right"]:[wall];
-   for(const side of sides){
-    const y=side==="left"?0:geometry.width*1000;
-    if(Math.abs(a.y-y)>1e-6||Math.abs(b.y-y)>1e-6)continue;
-    const sign=side==="left"?direction:-direction;
-    const total=pressure*tributaryWidth*height*1000*sign;
-    for(const [nodeId,factor] of [[column.i,0.5],[column.j,0.5]]){
-     const key=nodeId+":W";
-     if(!byNode.has(key))byNode.set(key,{node:nodeId,fx:0,fy:0,fz:0,mx:0,my:0,mz:0,caseKey:"W",loadAudit:{source:"spatial-sidewall-wind-tributary-frame",components:[]}});
-     const item=byNode.get(key);item.fy+=total*factor;
-     item.loadAudit.components.push({member:column.id,wall:side,pressureKPa:pressure,directionY:sign,tributaryWidthM:tributaryWidth,heightM:height,resultantN:{fy:total}});
-    }
+   const side=wall;
+   const y=side==="left"?0:geometry.width*1000;
+   if(Math.abs(a.y-y)>1e-6||Math.abs(b.y-y)>1e-6)continue;
+   const sign=direction;
+   const total=pressure*tributaryWidth*height*1000*sign;
+   for(const [nodeId,factor] of [[column.i,0.5],[column.j,0.5]]){
+    const key=nodeId+":W";
+    if(!byNode.has(key))byNode.set(key,{node:nodeId,fx:0,fy:0,fz:0,mx:0,my:0,mz:0,caseKey:"W",loadAudit:{source:"spatial-sidewall-wind-tributary-frame",components:[]}});
+    const item=byNode.get(key);item.fy+=total*factor;
+    item.loadAudit.components.push({member:column.id,wall:side,pressureKPa:pressure,directionY:sign,tributaryWidthM:tributaryWidth,heightM:height,resultantN:{fy:total}});
    }
   }
  }
