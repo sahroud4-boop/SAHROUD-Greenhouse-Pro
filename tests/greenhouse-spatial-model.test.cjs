@@ -8,7 +8,7 @@ const built=buildGreenhouseSpatialModel({
   chord:{A:1200,E:200000,section:"CHORD-TEST"},
   web:{A:800,E:200000,section:"WEB-TEST"},
   longitudinalRail:{A:1500,E:200000,section:"RAIL-TEST"},
-  longitudinalBrace:{A:500,E:200000,section:"BRACE-TEST"}
+  longitudinalBrace:{A:500,E:200000,section:"BRACE-TEST"},\n  longitudinalPurlin:{A:900,E:200000,section:"PURLIN-TEST"},\n  longitudinalBottomTie:{A:700,E:200000,section:"BOTTOM-TIE-TEST"}
  }
 });
 const {model,topology,checks}=built;
@@ -43,6 +43,6 @@ assert.equal(bracing.length,16);
 assert.ok(bracing.every(e=>e.type==="truss3d"&&e.behavior==="axial-only"));
 assert.throws(()=>buildGreenhouseSpatialModel({
  geometry:{lengthM:21,baySpacingM:5,widthM:12,eaveHeightM:5,ridgeHeightM:7.4,columnEmbedmentM:.65},
- sections:{column:{A:1,E:1,G:1,I:1,J:1},chord:{A:1,E:1},web:{A:1,E:1},longitudinalRail:{A:1,E:1},longitudinalBrace:{A:1,E:1}}
+ sections:{column:{A:1,E:1,G:1,I:1,J:1},chord:{A:1,E:1},web:{A:1,E:1},longitudinalRail:{A:1,E:1},longitudinalBrace:{A:1,E:1},longitudinalPurlin:{A:1,E:1},longitudinalBottomTie:{A:1,E:1}}
 }),/مضرب صحیح/);
 console.log("Greenhouse integrated 3D spatial model topology tests passed.");
