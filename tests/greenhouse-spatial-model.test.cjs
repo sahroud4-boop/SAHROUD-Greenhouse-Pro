@@ -155,6 +155,34 @@ const topWindMoments=windLoaded.model.loads
 assert.ok(Math.abs(topWindMoments+baseWindMoments.reduce((sum,value)=>sum+value,0))<1e-6);
 
 assert.equal(windLoaded.model.checks.roofAndWallLoadsTransferred,true);
+const endWallLoaded=buildGreenhouseSpatialModel({
+ geometry:{lengthM:20,baySpacingM:5,widthM:12,eaveHeightM:5,ridgeHeightM:7.4,columnEmbedmentM:.65,transverseTrussPanels:4},
+ sections:{
+  column:{A:6000,E:200000,G:76923,Iy:8e8,Iz:8e8,J:1.6e9},
+  chord:{A:1200,E:200000},web:{A:800,E:200000},
+  longitudinalRail:{A:1500,E:200000},longitudinalBrace:{A:500,E:200000},
+  longitudinalPurlin:{A:900,E:200000},longitudinalBottomTie:{A:700,E:200000}
+ },
+ endWallWindLoads:{pressureKPa:1,end:"start",directionX:1}
+});
+const endWallLoads=endWallLoaded.model.loads;
+assert.ok(endWallLoads.length>0);
+assert.ok(endWallLoads.every(load=>load.caseKey==="W"&&load.fy===0&&load.fz===0));
+assert.ok(endWallLoads.every(load=>Math.abs(endWallLoaded.model.nodes[load.node].x)<1e-8));
+assert.ok(Math.abs(endWallLoads.reduce((sum,load)=>sum+load.fx,0)-74400)<1e-6);
+assert.ok(Math.abs(endWallLoads.reduce((sum,load)=>sum+load.loadAudit.tributaryAreaM2,0)-74.4)<1e-8);
+assert.equal(endWallLoaded.model.checks.roofAndWallLoadsTransferred,true);
+assert.throws(()=>buildGreenhouseSpatialModel({
+ geometry:{lengthM:20,baySpacingM:5,widthM:12,eaveHeightM:5,ridgeHeightM:7.4,columnEmbedmentM:.65,transverseTrussPanels:4},
+ sections:{
+  column:{A:6000,E:200000,G:76923,Iy:8e8,Iz:8e8,J:1.6e9},
+  chord:{A:1200,E:200000},web:{A:800,E:200000},
+  longitudinalRail:{A:1500,E:200000},longitudinalBrace:{A:500,E:200000},
+  longitudinalPurlin:{A:900,E:200000},longitudinalBottomTie:{A:700,E:200000}
+ },
+ endWallWindLoads:{pressureKPa:1,directionX:1}
+}),/انتهای گلخانه باید به‌صورت مستقل/);
+
 assert.throws(()=>buildGreenhouseSpatialModel({
  geometry:{lengthM:20,baySpacingM:5,widthM:12,eaveHeightM:5,ridgeHeightM:7.4,columnEmbedmentM:.65,transverseTrussPanels:4},
  sections:{
