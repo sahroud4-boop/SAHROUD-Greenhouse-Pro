@@ -68,7 +68,25 @@ function analyzeFrameTruss3D(model){
   const G=Number(el.G),Iy=Number(el.Iy),Iz=Number(el.Iz),J=Number(el.J);if(![G,Iy,Iz,J].every(v=>Number.isFinite(v)&&v>0))throw new RangeError("برای frame3d مقادیر مثبت G، Iy، Iz و J الزامی است.");
   const axes=frameLocalAxes(a,b,el.orientation),T=transformation(axes),kl=frameLocalStiffness(L,{E,G,A,Iy,Iz,J}),kg=multiply(transpose(T),multiply(kl,T));
   for(let r=0;r<12;r++)for(let c=0;c<12;c++)K[dofs[r]][dofs[c]]+=kg[r][c];
-  frameNodes.add(el.i);frameNodes.add(el.j);data.push({id:String(el.id||"F"+(index+1)),type,L,A,E,G,Iy,Iz,J,dofs,axes,T,kl});
+  frameNodes.add(el.i);frameNodes.add(el.j);data.push({id:String(el.id||"F"+(index+1)),type,L,A,E,G,Iy,Iz,J,dofs,axes,T,kl,memberLoadVector:Array(12).fill(0)});
+ }
+ const memberById=new Map(data.map(member=>[member.id,member]));
+ const seenMemberLoads=new Set();
+ for(const load of (model.memberLoads||[])){
+  const id=String(load.elementId||"");
+  const member=memberById.get(id);
+  if(!member)throw new RangeError("بار گسترده باید به عضو frame3d موجود ارجاع دهد.");
+  if(seenMemberLoads.has(id))throw new Error("برای هر عضو فقط یک بردار بار گسترده تجمیع‌شده مجاز است.");
+  seenMemberLoads.add(id);
+  const q=[load.qx??0,load.qy??0,load.qz??0].map(Number);
+  if(!q.every(Number.isFinite))throw new TypeError("بار گسترده محلی qx، qy و qz باید متناهی باشد.");
+  const [qx,qy,qz]=q,L=member.L,v=member.memberLoadVector;
+  v[0]+=qx*L/2;v[6]+=qx*L/2;
+  v[1]+=qy*L/2;v[5]+=qy*L*L/12;v[7]+=qy*L/2;v[11]-=qy*L*L/12;
+  v[2]+=qz*L/2;v[4]-=qz*L*L/12;v[8]+=qz*L/2;v[10]+=qz*L*L/12;
+  const globalEquivalent=vectorMultiply(transpose(member.T),v);
+  globalEquivalent.forEach((value,k)=>F[member.dofs[k]]+=value);
+  member.memberLoad={qx_N_per_mm:qx,qy_N_per_mm:qy,qz_N_per_mm:qz,localEquivalentN_Nmm:v.slice()};
  }
  const restrained=new Set();for(const r of model.restraints){if(!Number.isInteger(r.node)||r.node<0||r.node>=n||!Array.isArray(r.dofs)||r.dofs.length!==6||r.dofs.some(v=>typeof v!=="boolean"))throw new TypeError("تکیه‌گاه فضایی باید شش مقدار بولی داشته باشد.");r.dofs.forEach((v,k)=>{if(v)restrained.add(6*r.node+k)})}
  const free=[];for(let node=0;node<n;node++)for(let d=0;d<6;d++){const id=6*node+d;if(!restrained.has(id)&&(d<3||frameNodes.has(node)))free.push(id)}
@@ -76,8 +94,8 @@ function analyzeFrameTruss3D(model){
  const Ku=vectorMultiply(K,u),reaction=Ku.map((v,i)=>v-F[i]);
  const results=data.map(e=>{
   if(e.type==="truss3d"){const extension=dot(e.dir,[u[e.dofs[6]]-u[e.dofs[0]],u[e.dofs[7]]-u[e.dofs[1]],u[e.dofs[8]]-u[e.dofs[2]]]),N=e.k*extension;return {id:e.id,type:e.type,length_mm:e.L,axial_N:N,stress_MPa:N/e.A,behavior:"axial-only"}}
-  const ug=e.dofs.map(i=>u[i]),ul=vectorMultiply(e.T,ug),q=vectorMultiply(e.kl,ul);
-  return {id:e.id,type:e.type,length_mm:e.L,localEndForces:{N1_N:q[0],Vy1_N:q[1],Vz1_N:q[2],T1_Nmm:q[3],My1_Nmm:q[4],Mz1_Nmm:q[5],N2_N:q[6],Vy2_N:q[7],Vz2_N:q[8],T2_Nmm:q[9],My2_Nmm:q[10],Mz2_Nmm:q[11]},behavior:"space-frame"};
+  const ug=e.dofs.map(i=>u[i]),ul=vectorMultiply(e.T,ug),q=vectorMultiply(e.kl,ul).map((value,k)=>value-e.memberLoadVector[k]);
+  return {id:e.id,type:e.type,length_mm:e.L,localEndForces:{N1_N:q[0],Vy1_N:q[1],Vz1_N:q[2],T1_Nmm:q[3],My1_Nmm:q[4],Mz1_Nmm:q[5],N2_N:q[6],Vy2_N:q[7],Vz2_N:q[8],T2_Nmm:q[9],My2_Nmm:q[10],Mz2_Nmm:q[11]},memberLoad:e.memberLoad||null,behavior:"space-frame"};
  });
  const resultant=v=>{const r={fx:0,fy:0,fz:0,mx:0,my:0,mz:0};for(let i=0;i<n;i++){const p=nodes[i],fx=v[6*i],fy=v[6*i+1],fz=v[6*i+2];r.fx+=fx;r.fy+=fy;r.fz+=fz;r.mx+=p.y*fz-p.z*fy+v[6*i+3];r.my+=p.z*fx-p.x*fz+v[6*i+4];r.mz+=p.x*fy-p.y*fx+v[6*i+5]}return r};
  const sv=Array(nd).fill(0);restrained.forEach(i=>sv[i]=reaction[i]);const applied=resultant(F),support=resultant(sv),residual={},relative={};for(const key of Object.keys(applied)){residual[key]=applied[key]+support[key];relative[key]=Math.abs(residual[key])/Math.max(1,Math.abs(applied[key]),Math.abs(support[key]))}
