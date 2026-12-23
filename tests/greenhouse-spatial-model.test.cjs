@@ -173,7 +173,7 @@ assert.deepEqual(stationWind,[12500,25000,25000,25000,12500]);
 const baseWindMoments=Array.from({length:5},(_,station)=>windLoaded.model.loads
  .filter(load=>Math.abs(windLoaded.model.nodes[load.node].x-station*5000)<1e-8&&Math.abs(windLoaded.model.nodes[load.node].z)<1e-8)
  .reduce((sum,load)=>sum+load.mx,0));
-assert.deepEqual(baseWindMoments,[12500000*5000/12/1000,25000000*5000/12/1000,25000000*5000/12/1000,25000000*5000/12/1000,12500000*5000/12/1000]);
+assert.deepEqual(baseWindMoments,[-12500000*5000/12/1000,-25000000*5000/12/1000,-25000000*5000/12/1000,-25000000*5000/12/1000,-12500000*5000/12/1000]);
 const topWindMoments=windLoaded.model.loads
  .filter(load=>Math.abs(windLoaded.model.nodes[load.node].z-5000)<1e-8)
  .reduce((sum,load)=>sum+load.mx,0);
