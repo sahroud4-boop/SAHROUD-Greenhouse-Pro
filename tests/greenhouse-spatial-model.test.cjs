@@ -49,4 +49,37 @@ assert.throws(()=>buildGreenhouseSpatialModel({
  geometry:{lengthM:21,baySpacingM:5,widthM:12,eaveHeightM:5,ridgeHeightM:7.4,columnEmbedmentM:.65},
  sections:{column:{A:1,E:1,G:1,I:1,J:1},chord:{A:1,E:1},web:{A:1,E:1},longitudinalRail:{A:1,E:1},longitudinalBrace:{A:1,E:1},longitudinalPurlin:{A:1,E:1},longitudinalBottomTie:{A:1,E:1}}
 }),/مضرب صحیح/);
+
+const loaded=buildGreenhouseSpatialModel({
+ geometry:{lengthM:20,baySpacingM:5,widthM:12,eaveHeightM:5,ridgeHeightM:7.4,columnEmbedmentM:.65,transverseTrussPanels:4},
+ sections:{
+  column:{A:6000,E:200000,G:76923,Iy:8e8,Iz:8e8,J:1.6e9},
+  chord:{A:1200,E:200000},web:{A:800,E:200000},
+  longitudinalRail:{A:1500,E:200000},longitudinalBrace:{A:500,E:200000},
+  longitudinalPurlin:{A:900,E:200000},longitudinalBottomTie:{A:700,E:200000}
+ },
+ loads:[{node:0,fx:100,fy:0,fz:-250,mx:0,my:0,mz:0}]
+});
+assert.deepEqual(loaded.model.loads,[{node:0,fx:100,fy:0,fz:-250,mx:0,my:0,mz:0}]);
+assert.throws(()=>buildGreenhouseSpatialModel({
+ geometry:{lengthM:20,baySpacingM:5,widthM:12,eaveHeightM:5,ridgeHeightM:7.4,columnEmbedmentM:.65},
+ sections:{
+  column:{A:6000,E:200000,G:76923,Iy:8e8,Iz:8e8,J:1.6e9},
+  chord:{A:1200,E:200000},web:{A:800,E:200000},
+  longitudinalRail:{A:1500,E:200000},longitudinalBrace:{A:500,E:200000},
+  longitudinalPurlin:{A:900,E:200000},longitudinalBottomTie:{A:700,E:200000}
+ },
+ loads:[{node:999,fz:-1}]
+}),/شماره گره بار فضایی نامعتبر/);
+assert.throws(()=>buildGreenhouseSpatialModel({
+ geometry:{lengthM:20,baySpacingM:5,widthM:12,eaveHeightM:5,ridgeHeightM:7.4,columnEmbedmentM:.65},
+ sections:{
+  column:{A:6000,E:200000,G:76923,Iy:8e8,Iz:8e8,J:1.6e9},
+  chord:{A:1200,E:200000},web:{A:800,E:200000},
+  longitudinalRail:{A:1500,E:200000},longitudinalBrace:{A:500,E:200000},
+  longitudinalPurlin:{A:900,E:200000},longitudinalBottomTie:{A:700,E:200000}
+ },
+ loads:[{node:0,fz:NaN}]
+}),/مولفه‌های بار فضایی باید متناهی/);
+
 console.log("Greenhouse integrated 3D spatial model topology tests passed.");
