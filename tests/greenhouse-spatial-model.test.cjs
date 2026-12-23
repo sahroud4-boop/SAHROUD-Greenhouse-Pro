@@ -8,7 +8,9 @@ const built=buildGreenhouseSpatialModel({
   chord:{A:1200,E:200000,section:"CHORD-TEST"},
   web:{A:800,E:200000,section:"WEB-TEST"},
   longitudinalRail:{A:1500,E:200000,section:"RAIL-TEST"},
-  longitudinalBrace:{A:500,E:200000,section:"BRACE-TEST"},\n  longitudinalPurlin:{A:900,E:200000,section:"PURLIN-TEST"},\n  longitudinalBottomTie:{A:700,E:200000,section:"BOTTOM-TIE-TEST"}
+  longitudinalBrace:{A:500,E:200000,section:"BRACE-TEST"},
+  longitudinalPurlin:{A:900,E:200000,section:"PURLIN-TEST"},
+  longitudinalBottomTie:{A:700,E:200000,section:"BOTTOM-TIE-TEST"}
  }
 });
 const {model,topology,checks}=built;
@@ -18,8 +20,10 @@ assert.equal(model.geometry.stations,5);
 assert.equal(topology.longitudinalMembers,28);
 assert.equal(topology.frame3d,20);
 assert.equal(topology.transverseMembers,65);
-assert.equal(topology.truss3d,93);
-assert.equal(topology.elements,113);
+assert.equal(topology.truss3d,117);
+assert.equal(topology.elements,137);
+assert.equal(model.elements.filter(e=>e.role==="longitudinal-roof-purlin").length,12);
+assert.equal(model.elements.filter(e=>e.role==="longitudinal-bottom-chord-tie").length,12);
 assert.equal(topology.belowGround,10);
 assert.equal(topology.aboveGround,10);
 assert.equal(model.restraints.length,10);
