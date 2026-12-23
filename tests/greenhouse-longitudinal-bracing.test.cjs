@@ -5,6 +5,8 @@ const model=buildGreenhouseLongitudinalBracing({
  lengthM:20,baySpacingM:5,widthM:12,eaveHeightM:5,ridgeHeightM:7.4
 });
 assert.equal(model.modelType,"greenhouse-longitudinal-bracing-topology-3d");
+assert.deepEqual(model.units,{nodeCoordinates:"mm",memberLength:"m",geometry:"m"});
+assert.equal(model.nodes.find(n=>n.role==="sidewall-base-right").y,12000);
 assert.equal(model.geometry.bays,4);
 assert.deepEqual(model.bracedBays,[0,3],"default bracing must be placed in the first and last bays");
 assert.equal(model.counts["longitudinal-eave-rail"],8);
