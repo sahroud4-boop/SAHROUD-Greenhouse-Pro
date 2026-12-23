@@ -105,6 +105,10 @@ assert.equal(splitRoof.ok,true);
 assert.deepEqual(splitRoof.keys,["S"]);
 assert.equal(splitRoof.cases.S.loads.length,roofLoaded.model.loads.length);
 assert.equal(splitRoof.cases.S.elementLoads.length,0);
+const roofAnalysis=analyzeMixedFrameTruss2D(splitRoof.cases.S);
+assert.equal(roofAnalysis.equilibrium.passed,true,"transferred roof gravity/snow nodal loads must solve and satisfy global equilibrium");
+assert.ok(roofAnalysis.members.some(m=>m.memberType==="truss2d"&&Math.abs(m.axial_N)>1),"roof pressure must develop axial demand in the truss members");
+
 const roofWind=buildGreenhouseMixedFrameTrussModel({
  ...input,
  roofLoads:{verticalPressureKPa:0,normalPressureKPa:2,tributaryWidthM:5,verticalCaseKey:"G"}
@@ -116,6 +120,9 @@ assert.ok(roofWind.model.loads.reduce((sum,load)=>sum+load.fy,0)<-1,
 const splitWind=splitFrameLoadCases(roofWind.model);
 assert.equal(splitWind.ok,true);
 assert.deepEqual(splitWind.keys,["W"]);
+const windAnalysis=analyzeMixedFrameTruss2D(splitWind.cases.W);
+assert.equal(windAnalysis.equilibrium.passed,true,"transferred inward roof wind nodal loads must solve and satisfy global equilibrium");
+
 assert.throws(()=>buildRoofTrussJointLoads({nodes:[],topChordMembers:[],verticalPressureKPa:2,normalPressureKPa:0,tributaryWidthM:0,verticalCaseKey:"S"}),/عرض بارگیر/);
 const unclassified=splitFrameLoadCases({...roofLoaded.model,loads:[{node:0,fx:0,fy:-1}]});
 assert.equal(unclassified.ok,false);
