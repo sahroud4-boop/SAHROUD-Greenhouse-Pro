@@ -127,4 +127,44 @@ assert.throws(()=>buildGreenhouseSpatialModel({
  roofLoads:{verticalPressureKPa:2}
 }),/حالت بار G\/S\/Q را صریح/);
 
-console.log("Greenhouse integrated 3D spatial model topology and roof-load tests passed.");
+
+const windLoaded=buildGreenhouseSpatialModel({
+ geometry:{lengthM:20,baySpacingM:5,widthM:12,eaveHeightM:5,ridgeHeightM:7.4,columnEmbedmentM:.65,transverseTrussPanels:4},
+ sections:{
+  column:{A:6000,E:200000,G:76923,Iy:8e8,Iz:8e8,J:1.6e9},
+  chord:{A:1200,E:200000},web:{A:800,E:200000},
+  longitudinalRail:{A:1500,E:200000},longitudinalBrace:{A:500,E:200000},
+  longitudinalPurlin:{A:900,E:200000},longitudinalBottomTie:{A:700,E:200000}
+ },
+ wallWindLoads:{pressureKPa:1,wall:"left",directionY:1}
+});
+const windSum=windLoaded.model.loads.reduce((sum,load)=>sum+load.fy,0);
+assert.ok(Math.abs(windSum-100000)<1e-7);
+assert.ok(windLoaded.model.loads.every(load=>load.caseKey==="W"));
+const stationWind=Array.from({length:5},(_,station)=>windLoaded.model.loads
+ .filter(load=>Math.abs(windLoaded.model.nodes[load.node].x-station*5000)<1e-8)
+ .reduce((sum,load)=>sum+load.fy,0));
+assert.deepEqual(stationWind,[12500,25000,25000,25000,12500]);
+assert.equal(windLoaded.model.checks.roofAndWallLoadsTransferred,true);
+assert.throws(()=>buildGreenhouseSpatialModel({
+ geometry:{lengthM:20,baySpacingM:5,widthM:12,eaveHeightM:5,ridgeHeightM:7.4,columnEmbedmentM:.65,transverseTrussPanels:4},
+ sections:{
+  column:{A:6000,E:200000,G:76923,Iy:8e8,Iz:8e8,J:1.6e9},
+  chord:{A:1200,E:200000},web:{A:800,E:200000},
+  longitudinalRail:{A:1500,E:200000},longitudinalBrace:{A:500,E:200000},
+  longitudinalPurlin:{A:900,E:200000},longitudinalBottomTie:{A:700,E:200000}
+ },
+ wallWindLoads:{pressureKPa:1,directionY:1}
+}),/سطح دیوار باید به‌صورت مستقل/);
+assert.throws(()=>buildGreenhouseSpatialModel({
+ geometry:{lengthM:20,baySpacingM:5,widthM:12,eaveHeightM:5,ridgeHeightM:7.4,columnEmbedmentM:.65,transverseTrussPanels:4},
+ sections:{
+  column:{A:6000,E:200000,G:76923,Iy:8e8,Iz:8e8,J:1.6e9},
+  chord:{A:1200,E:200000},web:{A:800,E:200000},
+  longitudinalRail:{A:1500,E:200000},longitudinalBrace:{A:500,E:200000},
+  longitudinalPurlin:{A:900,E:200000},longitudinalBottomTie:{A:700,E:200000}
+ },
+ wallWindLoads:{pressureKPa:1,wall:"left",directionY:0}
+}),/جهت باد در محور عرضی/);
+
+console.log("Greenhouse integrated 3D spatial model topology, roof-load and wall-wind tests passed.");
