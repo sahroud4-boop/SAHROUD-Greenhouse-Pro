@@ -145,6 +145,15 @@ const stationWind=Array.from({length:5},(_,station)=>windLoaded.model.loads
  .filter(load=>Math.abs(windLoaded.model.nodes[load.node].x-station*5000)<1e-8)
  .reduce((sum,load)=>sum+load.fy,0));
 assert.deepEqual(stationWind,[12500,25000,25000,25000,12500]);
+const baseWindMoments=Array.from({length:5},(_,station)=>windLoaded.model.loads
+ .filter(load=>Math.abs(windLoaded.model.nodes[load.node].x-station*5000)<1e-8&&Math.abs(windLoaded.model.nodes[load.node].z)<1e-8)
+ .reduce((sum,load)=>sum+load.mx,0));
+assert.deepEqual(baseWindMoments,[12500000*5000/12/1000,25000000*5000/12/1000,25000000*5000/12/1000,25000000*5000/12/1000,12500000*5000/12/1000]);
+const topWindMoments=windLoaded.model.loads
+ .filter(load=>Math.abs(windLoaded.model.nodes[load.node].z-5000)<1e-8)
+ .reduce((sum,load)=>sum+load.mx,0);
+assert.ok(Math.abs(topWindMoments+baseWindMoments.reduce((sum,value)=>sum+value,0))<1e-6);
+
 assert.equal(windLoaded.model.checks.roofAndWallLoadsTransferred,true);
 assert.throws(()=>buildGreenhouseSpatialModel({
  geometry:{lengthM:20,baySpacingM:5,widthM:12,eaveHeightM:5,ridgeHeightM:7.4,columnEmbedmentM:.65,transverseTrussPanels:4},
