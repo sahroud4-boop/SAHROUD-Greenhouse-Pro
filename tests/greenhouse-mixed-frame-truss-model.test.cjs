@@ -2,28 +2,6 @@
 const assert=require("node:assert/strict");
 const {buildGreenhouseMixedFrameTrussModel,buildRoofTrussJointLoads}=require("../js/greenhouse-mixed-frame-truss-model.js");
 const {splitFrameLoadCases}=require("../js/frame-load-cases.js");
-const wallWind=buildGreenhouseMixedFrameTrussModel({
- ...input,
- wallWindLoads:[{columnIndex:0,pressureKPa:1,tributaryWidthM:5,caseKey:"W"}]
-});
-assert.equal(wallWind.model.elementLoads.length,1);
-assert.equal(wallWind.checks.wallWindTransferredToColumnMembers,true);
-assert.equal(wallWind.model.elementLoads[0].element,0);
-assert.ok(Math.abs(wallWind.model.elementLoads[0].qy+5)<1e-10,
- "positive global-X wind on an upward vertical column must map to negative local-y line load");
-const splitWall=splitFrameLoadCases(wallWind.model);
-assert.equal(splitWall.ok,true);
-assert.deepEqual(splitWall.keys,["W"]);
-assert.equal(splitWall.cases.W.elementLoads.length,1);
-const wallAnalysis=analyzeMixedFrameTruss2D(splitWall.cases.W);
-assert.equal(wallAnalysis.equilibrium.passed,true,
- "wall wind transferred as column frame-member load must satisfy global equilibrium");
-assert.ok(Math.abs(wallAnalysis.equilibrium.applied.fx-25000)<1e-6,
- "1 kPa on 5 m tributary width over a 5 m column must equal 25 kN");
-assert.throws(()=>buildGreenhouseMixedFrameTrussModel({
- ...input,wallWindLoads:[{columnIndex:4,pressureKPa:1,tributaryWidthM:5,caseKey:"W"}]
-}),/بار باد ستون/);
-
 const {analyzeMixedFrameTruss2D}=require("../js/mixed-frame-truss-2d-solver.js");
 const input={
  geometry:{bays:1,bayWidth:12,height:5,ridge:2.4,columnEmbedment:.65,transverseTrussPanels:4,roofProfileType:"gable"},
@@ -148,5 +126,27 @@ assert.equal(windAnalysis.equilibrium.passed,true,"transferred inward roof wind 
 assert.throws(()=>buildRoofTrussJointLoads({nodes:[],topChordMembers:[],verticalPressureKPa:2,normalPressureKPa:0,tributaryWidthM:0,verticalCaseKey:"S"}),/عرض بارگیر/);
 const unclassified=splitFrameLoadCases({...roofLoaded.model,loads:[{node:0,fx:0,fy:-1}]});
 assert.equal(unclassified.ok,false);
+
+const wallWind=buildGreenhouseMixedFrameTrussModel({
+ ...input,
+ wallWindLoads:[{columnIndex:0,pressureKPa:1,tributaryWidthM:5,caseKey:"W"}]
+});
+assert.equal(wallWind.model.elementLoads.length,1);
+assert.equal(wallWind.checks.wallWindTransferredToColumnMembers,true);
+assert.equal(wallWind.model.elementLoads[0].element,0);
+assert.ok(Math.abs(wallWind.model.elementLoads[0].qy+5)<1e-10,
+ "positive global-X wind on an upward vertical column must map to negative local-y line load");
+const splitWall=splitFrameLoadCases(wallWind.model);
+assert.equal(splitWall.ok,true);
+assert.deepEqual(splitWall.keys,["W"]);
+assert.equal(splitWall.cases.W.elementLoads.length,1);
+const wallAnalysis=analyzeMixedFrameTruss2D(splitWall.cases.W);
+assert.equal(wallAnalysis.equilibrium.passed,true,
+ "wall wind transferred as column frame-member load must satisfy global equilibrium");
+assert.ok(Math.abs(wallAnalysis.equilibrium.applied.fx-25000)<1e-6,
+ "1 kPa on 5 m tributary width over a 5 m column must equal 25 kN");
+assert.throws(()=>buildGreenhouseMixedFrameTrussModel({
+ ...input,wallWindLoads:[{columnIndex:4,pressureKPa:1,tributaryWidthM:5,caseKey:"W"}]
+}),/بار باد ستون/);
 
 console.log("Greenhouse mixed frame-truss topology and analysis tests passed.");
