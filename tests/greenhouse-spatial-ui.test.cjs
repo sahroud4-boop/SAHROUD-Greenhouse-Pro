@@ -14,11 +14,12 @@ const context={
   getElementById(id){return elements[id]||null},
   createElement(){return {style:{},textContent:""}}
  },
- calculateGeometry(){return {frameYs:[0,5]}},
- geometryParams(){return {length:20,spacing:5,bays:1,bayWidth:12,height:5,ridge:2.4,columnEmbedment:.65,transverseTrussPanels:4}},
+ calculateGeometry(){return {frameYs:[0,6,12,18,20]}},
+ geometryParams(){return {length:20,spacing:6,bays:1,bayWidth:12,height:5,ridge:2.4,columnEmbedment:.65,transverseTrussPanels:4}},
  getSelectedBracingBays(){return []},
  SAHROUDGreenhouseSpatialIntegration:{
   buildAndAnalyze(input){
+   assert.deepEqual(Array.from(input.geometry.frameStationsM),[0,6,12,18,20]);
    assert.equal(input.geometry.eaveHeightM,5);
    assert.equal(input.geometry.ridgeHeightM,7.4,"roof rise must be added to eaves to obtain absolute ridge elevation");
    return {
@@ -49,7 +50,8 @@ vm.runInNewContext(fs.readFileSync("js/greenhouse-spatial-ui.js","utf8"),context
 context.runGreenhouseSpatialAnalysis();
 const output=JSON.parse(elements.spatialAnalysisOutput.child.textContent);
 assert.deepEqual(Array.from(context.validateSpatialFrameStations([0,5,10,15,20],5).intervals),[5,5,5,5]);
-assert.throws(()=>context.validateSpatialFrameStations([0,6,12,18,20],6),/دهانه آخر 4 برابر 2.000 متر/);
+assert.deepEqual(Array.from(context.validateSpatialFrameStations([0,6,12,18,20],6).intervals),[6,6,6,2]);
+assert.equal(context.validateSpatialFrameStations([0,6,12,18,20],6).hasIrregularBay,true);
 assert.throws(()=>context.validateSpatialFrameStations([0,5,4],5),/صعودی/);
 assert.equal(output.maxDisplacementComponent_mm,3,"rotations in radians must not be mixed with translations in mm");
 assert.equal(output.maxTrussAxialForce_kN,4.2,"only axial truss-member forces belong in the truss force summary");
