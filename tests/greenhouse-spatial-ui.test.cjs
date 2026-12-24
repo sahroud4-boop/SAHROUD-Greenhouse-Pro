@@ -48,7 +48,7 @@ context.globalThis=context;
 vm.runInNewContext(fs.readFileSync("js/greenhouse-spatial-ui.js","utf8"),context);
 context.runGreenhouseSpatialAnalysis();
 const output=JSON.parse(elements.spatialAnalysisOutput.child.textContent);
-assert.deepEqual(context.validateSpatialFrameStations([0,5,10,15,20],5).intervals,[5,5,5,5]);
+assert.deepEqual(Array.from(context.validateSpatialFrameStations([0,5,10,15,20],5).intervals),[5,5,5,5]);
 assert.throws(()=>context.validateSpatialFrameStations([0,6,12,18,20],6),/دهانه آخر 4 برابر 2.000 متر/);
 assert.throws(()=>context.validateSpatialFrameStations([0,5,4],5),/صعودی/);
 assert.equal(output.maxDisplacementComponent_mm,3,"rotations in radians must not be mixed with translations in mm");
