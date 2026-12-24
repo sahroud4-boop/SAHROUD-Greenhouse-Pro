@@ -39,6 +39,11 @@ assert.deepEqual(irregular.model.memberLoads.map(l=>l.loadAudit.tributaryWidthM)
 assert.ok(Math.abs(irregular.model.loads.reduce((sum,l)=>sum+l.fz,0)+480000)<1e-6,"irregular frame stations must preserve the total roof gravity resultant");
 assert.ok(irregular.analysis.displacements.some(d=>Math.abs(d.value)>1e-12),"irregular loaded model must produce a structural response");
 assert.ok(irregular.analysis.equilibrium.passed,"irregular loaded model must satisfy global six-component equilibrium");
+assert.ok(Math.abs(irregular.analysis.equilibrium.support.fy+100000)<1e-5,"fixed-base reactions must balance the full distributed sidewall wind resultant");
+assert.ok(Math.abs(irregular.analysis.equilibrium.support.fz-480000)<1e-5,"fixed-base reactions must balance the roof gravity resultant");
+for(const component of ["fx","fy","fz","mx","my","mz"]){
+ assert.ok(Math.abs(irregular.analysis.equilibrium.residual[component])<1e-5,"global equilibrium residual must remain small for "+component);
+}
 assert.ok(Math.abs(irregular.analysis.equilibrium.applied.fy-100000)<1e-5,"sidewall wind resultant must equal pressure times the 20x5 m wall area");
 assert.ok(Math.abs(irregular.analysis.equilibrium.applied.fz+480000)<1e-5,"roof gravity resultant must equal pressure times the 20x12 m roof plan area");
 const finalBayRails=irregular.longitudinal.members.filter(m=>m.bay===3&&m.role==="longitudinal-eave-rail");
