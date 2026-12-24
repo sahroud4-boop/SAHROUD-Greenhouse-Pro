@@ -1,9 +1,10 @@
 const assert=require("node:assert/strict");
 const view=require("../js/greenhouse-spatial-view.js");
-const p={length:20,bays:1,bayWidth:12,height:5,ridge:2.4,spacing:5};
-const model={geometry:{lengthM:20,widthM:12,eaveHeightM:5,ridgeHeightM:7.4,baySpacingM:5},nodes:[{x:0,y:0,z:-650},{x:0,y:0,z:5000}],elements:[{id:"COL-1",i:0,j:1,type:"frame3d",role:"column"}]};
+const p={length:20,bays:1,bayWidth:12,height:5,ridge:2.4,spacing:5,frameYs:[0,5,10,15,20]};
+const model={geometry:{lengthM:20,widthM:12,eaveHeightM:5,ridgeHeightM:7.4,baySpacingM:5,frameStationsM:[0,5,10,15,20]},nodes:[{x:0,y:0,z:-650},{x:0,y:0,z:5000}],elements:[{id:"COL-1",i:0,j:1,type:"frame3d",role:"column"}]};
 assert.equal(view.matchesGeometry(model,p),true);
 assert.equal(view.matchesGeometry(model,{...p,length:25}),false);
+assert.equal(view.matchesGeometry(model,{...p,frameYs:[0,6,12,18,20]}),false);
 const segments=view.buildSegments(model,(x,y,z)=>({x,y,z,depth:0}));
 assert.equal(segments.length,1);
 assert.deepEqual(segments[0].a,{x:0,y:0,z:-0.65,depth:0});
