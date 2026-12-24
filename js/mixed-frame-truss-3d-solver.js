@@ -18,7 +18,7 @@ function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[
 function norm(a){return Math.hypot(...a)}
 function unit(a){const n=norm(a);if(!(n>1e-12))throw new RangeError("بردار جهت محلی عضو صفر است.");return a.map(v=>v/n)}
 function frameLocalAxes(a,b,orientation){
- const ex=unit([b.x-a.x,b.y-a.y,b.z-a.z]),hint=orientation&&orientation.localY?[Number(orientation.localY.x),Number(orientation.localY.y),Number(orientation.localY.z)]:[0,0,1];
+ const ex=unit([b.x-a.x,b.y-a.y,b.z-a.z]),axisHint=orientation&&(orientation.localZ||orientation.localY),hint=axisHint?[Number(axisHint.x),Number(axisHint.y),Number(axisHint.z)]:[0,0,1];
  if(!hint.every(Number.isFinite))throw new TypeError("بردار جهت محلی عضو باید متناهی باشد.");
  let ez0=hint.map((v,i)=>v-dot(hint,ex)*ex[i]);
  if(norm(ez0)<1e-8){const alt=Math.abs(ex[2])<0.9?[0,0,1]:[0,1,0];ez0=alt.map((v,i)=>v-dot(alt,ex)*ex[i]);}
