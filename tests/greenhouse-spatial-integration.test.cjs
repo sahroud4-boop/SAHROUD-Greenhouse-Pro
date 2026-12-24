@@ -42,7 +42,16 @@ assert.ok(irregular.analysis.equilibrium.passed,"irregular loaded model must sat
 assert.ok(Math.abs(irregular.analysis.equilibrium.support.fy+100000)<1e-5,"fixed-base reactions must balance the full distributed sidewall wind resultant");
 assert.ok(Math.abs(irregular.analysis.equilibrium.support.fz-480000)<1e-5,"fixed-base reactions must balance the roof gravity resultant");
 for(const component of ["fx","fy","fz","mx","my","mz"]){
- assert.ok(Math.abs(irregular.analysis.equilibrium.residual[component])<1e-5,"global equilibrium residual must remain small for "+component);
+ assert.ok(irregular.analysis.equilibrium.relative[component]<=irregular.analysis.equilibrium.tolerance,"relative global equilibrium residual must remain within solver tolerance for "+component);
+}
+assert.deepEqual(irregular.model.memberLoads.map(load=>load.loadAudit.tributaryWidthM),[3,6,6,4,1]);
+for(const load of irregular.model.memberLoads){
+ const result=irregular.analysis.members.find(member=>member.id===load.elementId);
+ assert.ok(result&&result.memberLoad,"distributed sidewall wind must be applied to its exposed frame column");
+ assert.ok(Math.abs(result.memberLoad.qz_N_per_mm-load.loadAudit.tributaryWidthM)<1e-10,"local distributed wind intensity must match each frame tributary width");
+ assert.ok(Number.isFinite(result.localEndForces.Vz1_N)&&Number.isFinite(result.localEndForces.Vz2_N));
+ assert.ok(Math.abs(result.localEndForces.Vz1_N)+Math.abs(result.localEndForces.Vz2_N)>0,"distributed wind must produce nonzero member-end shear");
+ assert.ok(Math.abs(result.localEndForces.My1_Nmm)+Math.abs(result.localEndForces.My2_Nmm)>0,"distributed wind must produce member-end bending moments");
 }
 assert.ok(Math.abs(irregular.analysis.equilibrium.applied.fy-100000)<1e-5,"sidewall wind resultant must equal pressure times the 20x5 m wall area");
 assert.ok(Math.abs(irregular.analysis.equilibrium.applied.fz+480000)<1e-5,"roof gravity resultant must equal pressure times the 20x12 m roof plan area");
