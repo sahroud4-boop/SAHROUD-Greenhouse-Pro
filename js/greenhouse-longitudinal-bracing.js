@@ -66,7 +66,7 @@ function buildGreenhouseLongitudinalBracing(input){
   member("ROOF-R-X2-"+(bay+1),a.ridge,b.rightEave,"roof-plane-brace-right",bay);
  }
  const counts=members.reduce((acc,m)=>(acc[m.role]=(acc[m.role]||0)+1,acc),{});
- return {modelType:"greenhouse-longitudinal-bracing-topology-3d",units:{nodeCoordinates:"mm",memberLength:"m",geometry:"m"},geometry:{lengthM:length,widthM:width,baySpacingM:spacing,bays,frameStationsM:stations.slice(),eaveHeightM:eave,ridgeHeightM:ridge},nodes,members,bracedBays:selected,counts,checks:{uniqueMemberEdges:edges.size===members.length,allMembersHavePositiveLength:members.every(m=>m.lengthM>0),endBaysBraced:selected.includes(0)&&selected.includes(bays-1),threeDimensionalCoordinates:true,analysisReady:false,solverCompatibility:"requires-3d-frame-truss-solver",designApproval:false}};
+ return {modelType:"greenhouse-longitudinal-bracing-topology-3d",units:{nodeCoordinates:"mm",memberLength:"m",geometry:"m"},geometry:{lengthM:length,widthM:width,baySpacingM:spacing,bays,frameStationsM:stationCoordinates.slice(),eaveHeightM:eave,ridgeHeightM:ridge},nodes,members,bracedBays:selected,counts,checks:{uniqueMemberEdges:edges.size===members.length,allMembersHavePositiveLength:members.every(m=>m.lengthM>0),endBaysBraced:selected.includes(0)&&selected.includes(bays-1),threeDimensionalCoordinates:true,analysisReady:false,solverCompatibility:"requires-3d-frame-truss-solver",designApproval:false}};
 }
 const api={buildGreenhouseLongitudinalBracing};
 root.SAHROUDGreenhouseLongitudinalBracing=api;
