@@ -12,7 +12,7 @@ function buildSegments(model,project){
   const a=model.nodes[element.i],b=model.nodes[element.j];
   if(!a||!b)throw new RangeError("عضو فضایی به گره ناموجود ارجاع می‌دهد: "+String(element.id));
   const color=element.type==="frame3d"?"#00a879":String(element.role||"").includes("topChord")?"#ffb02e":String(element.role||"").includes("bottomChord")?"#36a9e1":String(element.role||"").includes("brace")?"#ff7043":"#a78bfa";
-  return {a:project(a.x/1000,a.y/1000,a.z/1000),b:project(b.x/1000,b.y/1000,b.z/1000),color,width:element.type==="frame3d"?3.4:2.6,elementId:element.id};
+  return {a:project(a.y/1000,a.x/1000,a.z/1000),b:project(b.y/1000,b.x/1000,b.z/1000),color,width:element.type==="frame3d"?3.4:2.6,elementId:element.id};
  });
 }
 const api={matchesGeometry,buildSegments};
