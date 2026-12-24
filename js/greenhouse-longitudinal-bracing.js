@@ -6,18 +6,18 @@ function buildGreenhouseLongitudinalBracing(input){
  const length=positive(input.lengthM,"طول گلخانه"),spacing=positive(input.baySpacingM,"فاصله قاب‌ها"),width=positive(input.widthM,"عرض گلخانه"),eave=positive(input.eaveHeightM,"ارتفاع لبه"),ridge=positive(input.ridgeHeightM,"ارتفاع تاج");
  if(!(ridge>eave))throw new RangeError("ارتفاع تاج باید از ارتفاع لبه بیشتر باشد.");
  const stationValues=input.frameStationsM===undefined?null:input.frameStationsM;
- let stations;
+ let stationCoordinates;
  if(stationValues===null){
   const ratio=length/spacing,bays=Math.round(ratio);
   if(bays<1||Math.abs(ratio-bays)>1e-8)throw new RangeError("برای طول غیرمضرب، مختصات دقیق قاب‌ها الزامی است.");
-  stations=Array.from({length:bays+1},(_,i)=>i*spacing);
+  stationCoordinates=Array.from({length:bays+1},(_,i)=>i*spacing);
  }else{
   if(!Array.isArray(stationValues)||stationValues.length<2)throw new RangeError("حداقل دو مختصات قاب لازم است.");
-  stations=stationValues.map(Number);
-  if(stations.some(x=>!Number.isFinite(x))||Math.abs(stations[0])>1e-8||stations.some((x,i)=>i>0&&x<=stations[i-1]))throw new RangeError("مختصات قاب‌ها باید از صفر شروع و اکیداً صعودی باشند.");
-  if(Math.abs(stations[stations.length-1]-length)>1e-6)throw new RangeError("آخرین مختصات قاب باید برابر طول گلخانه باشد.");
+  stationCoordinates=stationValues.map(Number);
+  if(stationCoordinates.some(x=>!Number.isFinite(x))||Math.abs(stationCoordinates[0])>1e-8||stationCoordinates.some((x,i)=>i>0&&x<=stationCoordinates[i-1]))throw new RangeError("مختصات قاب‌ها باید از صفر شروع و اکیداً صعودی باشند.");
+  if(Math.abs(stationCoordinates[stationCoordinates.length-1]-length)>1e-6)throw new RangeError("آخرین مختصات قاب باید برابر طول گلخانه باشد.");
  }
- const bays=stations.length-1;
+ const bays=stationCoordinates.length-1;
  const requested=input.bracedBays===undefined?[0,bays-1]:input.bracedBays;
  if(!Array.isArray(requested)||!requested.length)throw new RangeError("حداقل یک دهانه مهاربندی باید انتخاب شود.");
  const selected=[...new Set(requested.map(Number))].sort((a,b)=>a-b);
@@ -37,9 +37,9 @@ function buildGreenhouseLongitudinalBracing(input){
   if(!(length3d>1e-8))throw new RangeError("طول عضو طولی باید مثبت باشد: "+id);
   members.push({id,i,j,role,bay,lengthM:length3d/1000,type:"truss3d",behavior:"axial-only"});
  }
- const stations=[];
+ const stationCoordinates=[];
  for(let k=0;k<=bays;k++){
-  const x=stations[k]*1000;
+  const x=stationCoordinates[k]*1000;
   stations.push({
    leftBase:node(x,0,0,"sidewall-base-left"),
    rightBase:node(x,width*1000,0,"sidewall-base-right"),
@@ -49,13 +49,13 @@ function buildGreenhouseLongitudinalBracing(input){
   });
  }
  for(let bay=0;bay<bays;bay++){
-  const a=stations[bay],b=stations[bay+1];
+  const a=stationNodes[bay],b=stationNodes[bay+1];
   member("EAVE-L-"+(bay+1),a.leftEave,b.leftEave,"longitudinal-eave-rail",bay);
   member("EAVE-R-"+(bay+1),a.rightEave,b.rightEave,"longitudinal-eave-rail",bay);
   member("RIDGE-"+(bay+1),a.ridge,b.ridge,"longitudinal-ridge-rail",bay);
  }
  for(const bay of selected){
-  const a=stations[bay],b=stations[bay+1];
+  const a=stationNodes[bay],b=stationNodes[bay+1];
   member("SIDE-L-X1-"+(bay+1),a.leftBase,b.leftEave,"sidewall-brace-left",bay);
   member("SIDE-L-X2-"+(bay+1),a.leftEave,b.leftBase,"sidewall-brace-left",bay);
   member("SIDE-R-X1-"+(bay+1),a.rightBase,b.rightEave,"sidewall-brace-right",bay);
