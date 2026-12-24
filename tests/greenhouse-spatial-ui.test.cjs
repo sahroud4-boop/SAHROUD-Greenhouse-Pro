@@ -15,10 +15,12 @@ const context={
   createElement(){return {style:{},textContent:""}}
  },
  calculateGeometry(){return {frameYs:[0,5]}},
- geometryParams(){return {length:20,spacing:5,bays:1,bayWidth:12,height:5,ridge:7.4,columnEmbedment:.65,transverseTrussPanels:4}},
+ geometryParams(){return {length:20,spacing:5,bays:1,bayWidth:12,height:5,ridge:2.4,columnEmbedment:.65,transverseTrussPanels:4}},
  getSelectedBracingBays(){return []},
  SAHROUDGreenhouseSpatialIntegration:{
-  buildAndAnalyze(){
+  buildAndAnalyze(input){
+   assert.equal(input.geometry.eaveHeightM,5);
+   assert.equal(input.geometry.ridgeHeightM,7.4,"roof rise must be added to eaves to obtain absolute ridge elevation");
    return {
     model:{modelType:"fixture"},
     topology:{nodes:10,elements:12,frame3d:4,truss3d:8},
