@@ -66,6 +66,14 @@ assert.ok(Math.abs(udlOut.equilibrium.support.fy+udl*udlLength)<1e-6);
 assert.ok(Math.abs(udlOut.equilibrium.support.mz+udl*udlLength**2/2)<1e-5);
 assert.equal(udlOut.equilibrium.passed,true);
 assert.equal(udlOut.members[0].memberLoad.qy_N_per_mm,udl);
+const udlEnd=udlOut.members[0].localEndForces;
+// For this axis-aligned cantilever, the local end actions must recover the
+// global support shear/moment at the fixed end and vanish at the free end.
+assert.ok(Math.abs(udlEnd.Vy1_N-udlOut.equilibrium.support.fy)<1e-6);
+assert.ok(Math.abs(udlEnd.Mz1_Nmm-udlOut.equilibrium.support.mz)<1e-5);
+assert.ok(Math.abs(udlEnd.Vy2_N)<1e-7&&Math.abs(udlEnd.Mz2_Nmm)<1e-5,
+ "free-end shear and bending moment must vanish for the cantilever UDL case");
+
 assert.throws(()=>analyzeFrameTruss3D({...udlModel,memberLoads:[{elementId:"MISSING",qy:udl}]}),/عضو frame3d موجود/);
 assert.throws(()=>analyzeFrameTruss3D({...udlModel,memberLoads:[{elementId:"UDL_BEAM",qy:udl},{elementId:"UDL_BEAM",qy:udl}]}),/فقط یک بردار بار گسترده/);
 
