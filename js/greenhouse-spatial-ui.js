@@ -16,9 +16,9 @@ function validateSpatialFrameStations(frameYs,nominalSpacing){
  const intervals=frameYs.slice(1).map((x,i)=>Number(x)-Number(frameYs[i]));
  if(intervals.some(x=>!Number.isFinite(x)||x<=0))throw new RangeError("ایستگاه‌های قاب باید صعودی و با فاصله مثبت باشند.");
  const spacing=Number(nominalSpacing),tolerance=1e-6;
- const irregular=intervals.findIndex(x=>Math.abs(x-spacing)>tolerance);
- if(irregular>=0)throw new RangeError("تحلیل فضایی فعلاً فقط فاصله قاب یکنواخت را پشتیبانی می‌کند. دهانه آخر "+(irregular+1)+" برابر "+intervals[irregular].toFixed(3)+" متر است، درحالی‌که فاصله اسمی "+spacing.toFixed(3)+" متر است. برای جلوگیری از جابه‌جایی قاب‌ها، تحلیل اجرا نشد.");
- return {bays:intervals.length,length:Number(frameYs[frameYs.length-1])-Number(frameYs[0]),intervals};
+ if(!Number.isFinite(spacing)||spacing<=0)throw new RangeError("فاصله اسمی قاب‌ها باید مثبت باشد.");
+ if(Math.abs(Number(frameYs[0]))>tolerance)throw new RangeError("اولین قاب باید در مختصات صفر باشد.");
+ return {bays:intervals.length,length:Number(frameYs[frameYs.length-1]),intervals,frameStationsM:frameYs.map(Number),hasIrregularBay:intervals.some(x=>Math.abs(x-spacing)>tolerance)};
 }
 function createSpatialSectionTemplate(){
  const template={
@@ -57,6 +57,7 @@ function runGreenhouseSpatialAnalysis(){
   const geometry={
    lengthM:Number(p.length),
    baySpacingM:Number(p.spacing),
+   frameStationsM:stationLayout.frameStationsM,
    widthM:Number(p.bays)*Number(p.bayWidth),
    eaveHeightM:Number(p.height),
    // geometryParams().ridge is roof rise above eaves, while the spatial builder expects absolute ridge elevation.
