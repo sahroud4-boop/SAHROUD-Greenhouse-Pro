@@ -5,8 +5,19 @@ function buildGreenhouseLongitudinalBracing(input){
  if(!input)throw new TypeError("ورودی هندسه طولی گلخانه الزامی است.");
  const length=positive(input.lengthM,"طول گلخانه"),spacing=positive(input.baySpacingM,"فاصله قاب‌ها"),width=positive(input.widthM,"عرض گلخانه"),eave=positive(input.eaveHeightM,"ارتفاع لبه"),ridge=positive(input.ridgeHeightM,"ارتفاع تاج");
  if(!(ridge>eave))throw new RangeError("ارتفاع تاج باید از ارتفاع لبه بیشتر باشد.");
- const ratio=length/spacing,bays=Math.round(ratio);
- if(bays<1||Math.abs(ratio-bays)>1e-8)throw new RangeError("طول گلخانه باید مضرب صحیح فاصله قاب‌ها باشد.");
+ const stationValues=input.frameStationsM===undefined?null:input.frameStationsM;
+ let stations;
+ if(stationValues===null){
+  const ratio=length/spacing,bays=Math.round(ratio);
+  if(bays<1||Math.abs(ratio-bays)>1e-8)throw new RangeError("برای طول غیرمضرب، مختصات دقیق قاب‌ها الزامی است.");
+  stations=Array.from({length:bays+1},(_,i)=>i*spacing);
+ }else{
+  if(!Array.isArray(stationValues)||stationValues.length<2)throw new RangeError("حداقل دو مختصات قاب لازم است.");
+  stations=stationValues.map(Number);
+  if(stations.some(x=>!Number.isFinite(x))||Math.abs(stations[0])>1e-8||stations.some((x,i)=>i>0&&x<=stations[i-1]))throw new RangeError("مختصات قاب‌ها باید از صفر شروع و اکیداً صعودی باشند.");
+  if(Math.abs(stations[stations.length-1]-length)>1e-6)throw new RangeError("آخرین مختصات قاب باید برابر طول گلخانه باشد.");
+ }
+ const bays=stations.length-1;
  const requested=input.bracedBays===undefined?[0,bays-1]:input.bracedBays;
  if(!Array.isArray(requested)||!requested.length)throw new RangeError("حداقل یک دهانه مهاربندی باید انتخاب شود.");
  const selected=[...new Set(requested.map(Number))].sort((a,b)=>a-b);
@@ -28,7 +39,7 @@ function buildGreenhouseLongitudinalBracing(input){
  }
  const stations=[];
  for(let k=0;k<=bays;k++){
-  const x=k*spacing*1000;
+  const x=stations[k]*1000;
   stations.push({
    leftBase:node(x,0,0,"sidewall-base-left"),
    rightBase:node(x,width*1000,0,"sidewall-base-right"),
@@ -55,7 +66,7 @@ function buildGreenhouseLongitudinalBracing(input){
   member("ROOF-R-X2-"+(bay+1),a.ridge,b.rightEave,"roof-plane-brace-right",bay);
  }
  const counts=members.reduce((acc,m)=>(acc[m.role]=(acc[m.role]||0)+1,acc),{});
- return {modelType:"greenhouse-longitudinal-bracing-topology-3d",units:{nodeCoordinates:"mm",memberLength:"m",geometry:"m"},geometry:{lengthM:length,widthM:width,baySpacingM:spacing,bays,eaveHeightM:eave,ridgeHeightM:ridge},nodes,members,bracedBays:selected,counts,checks:{uniqueMemberEdges:edges.size===members.length,allMembersHavePositiveLength:members.every(m=>m.lengthM>0),endBaysBraced:selected.includes(0)&&selected.includes(bays-1),threeDimensionalCoordinates:true,analysisReady:false,solverCompatibility:"requires-3d-frame-truss-solver",designApproval:false}};
+ return {modelType:"greenhouse-longitudinal-bracing-topology-3d",units:{nodeCoordinates:"mm",memberLength:"m",geometry:"m"},geometry:{lengthM:length,widthM:width,baySpacingM:spacing,bays,frameStationsM:stations.slice(),eaveHeightM:eave,ridgeHeightM:ridge},nodes,members,bracedBays:selected,counts,checks:{uniqueMemberEdges:edges.size===members.length,allMembersHavePositiveLength:members.every(m=>m.lengthM>0),endBaysBraced:selected.includes(0)&&selected.includes(bays-1),threeDimensionalCoordinates:true,analysisReady:false,solverCompatibility:"requires-3d-frame-truss-solver",designApproval:false}};
 }
 const api={buildGreenhouseLongitudinalBracing};
 root.SAHROUDGreenhouseLongitudinalBracing=api;
