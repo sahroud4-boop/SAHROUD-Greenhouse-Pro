@@ -114,5 +114,41 @@ assert.ok(Math.abs(inclined.equilibrium.support.fx+inclinedQ*inclinedLength*ey[0
 assert.ok(Math.abs(inclined.equilibrium.support.fy+inclinedQ*inclinedLength*ey[1])<1e-6);
 assert.ok(Math.abs(inclined.equilibrium.support.fz+inclinedQ*inclinedLength*ey[2])<1e-6);
 assert.equal(inclined.equilibrium.passed,true);
+// Complete the inclined-member orientation check for local-z bending and
+// local-axial loading, not only local-y bending.
+const inclinedQz=-0.65;
+const inclinedZ=analyzeFrameTruss3D({
+ nodes:inclinedNodes,
+ elements:[{id:"INCLINED_QZ",type:"frame3d",i:0,j:1,A:6000,E:200000,G:76923,Iy:4e8,Iz:1.2e9,J:1.6e9,orientation:{localY:{x:0,y:0,z:1}}}],
+ restraints:[{node:0,dofs:[true,true,true,true,true,true]}],
+ loads:[],
+ memberLoads:[{elementId:"INCLINED_QZ",qz:inclinedQz}]
+});
+const tipZ=["ux_mm","uy_mm","uz_mm"].map(d=>inclinedZ.displacements.find(x=>x.node===1&&x.dof===d).value);
+const localTipZ=dot3(tipZ,ez);
+const inclinedZExpected=inclinedQz*inclinedLength**4/(8*200000*4e8);
+assert.ok(Math.abs(localTipZ-inclinedZExpected)/Math.abs(inclinedZExpected)<1e-8);
+assert.ok(Math.abs(inclinedZ.equilibrium.support.fx+inclinedQz*inclinedLength*ez[0])<1e-6);
+assert.ok(Math.abs(inclinedZ.equilibrium.support.fy+inclinedQz*inclinedLength*ez[1])<1e-6);
+assert.ok(Math.abs(inclinedZ.equilibrium.support.fz+inclinedQz*inclinedLength*ez[2])<1e-6);
+assert.equal(inclinedZ.equilibrium.passed,true);
+
+const inclinedQx=0.4;
+const inclinedAxial=analyzeFrameTruss3D({
+ nodes:inclinedNodes,
+ elements:[{id:"INCLINED_QX",type:"frame3d",i:0,j:1,A:6000,E:200000,G:76923,Iy:4e8,Iz:1.2e9,J:1.6e9,orientation:{localY:{x:0,y:0,z:1}}],
+ restraints:[{node:0,dofs:[true,true,true,true,true,true]}],
+ loads:[],
+ memberLoads:[{elementId:"INCLINED_QX",qx:inclinedQx}]
+});
+const tipAxial=["ux_mm","uy_mm","uz_mm"].map(d=>inclinedAxial.displacements.find(x=>x.node===1&&x.dof===d).value);
+const localTipAxial=dot3(tipAxial,ex);
+const inclinedAxialExpected=inclinedQx*inclinedLength**2/(2*200000*6000);
+assert.ok(Math.abs(localTipAxial-inclinedAxialExpected)/Math.abs(inclinedAxialExpected)<1e-8);
+assert.ok(Math.abs(inclinedAxial.equilibrium.support.fx+inclinedQx*inclinedLength*ex[0])<1e-6);
+assert.ok(Math.abs(inclinedAxial.equilibrium.support.fy+inclinedQx*inclinedLength*ex[1])<1e-6);
+assert.ok(Math.abs(inclinedAxial.equilibrium.support.fz+inclinedQx*inclinedLength*ex[2])<1e-6);
+assert.equal(inclinedAxial.equilibrium.passed,true);
+
 console.log("3D frame-truss solver regression tests passed, including vertical-column axes, three local UDL directions, and inclined-member local/global transformation.");
 
