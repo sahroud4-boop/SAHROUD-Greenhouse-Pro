@@ -133,6 +133,29 @@ assert.ok(Math.abs(inclinedZ.equilibrium.support.fy+inclinedQz*inclinedLength*ez
 assert.ok(Math.abs(inclinedZ.equilibrium.support.fz+inclinedQz*inclinedLength*ez[2])<1e-6);
 assert.equal(inclinedZ.equilibrium.passed,true);
 
+// Prefer the explicit localZ orientation hint while retaining legacy localY.
+const preferredLocalZ=analyzeFrameTruss3D({
+ nodes:inclinedNodes,
+ elements:[{id:"INCLINED_LOCAL_Z",type:"frame3d",i:0,j:1,A:6000,E:200000,G:76923,Iy:4e8,Iz:1.2e9,J:1.6e9,orientation:{localZ:{x:0,y:0,z:1}}}],
+ restraints:[{node:0,dofs:[true,true,true,true,true,true]}],
+ loads:[],
+ memberLoads:[{elementId:"INCLINED_LOCAL_Z",qy:inclinedQ}]
+});
+const legacyLocalY=analyzeFrameTruss3D({
+ nodes:inclinedNodes,
+ elements:[{id:"INCLINED_LEGACY_LOCAL_Y",type:"frame3d",i:0,j:1,A:6000,E:200000,G:76923,Iy:4e8,Iz:1.2e9,J:1.6e9,orientation:{localY:{x:0,y:0,z:1}}}],
+ restraints:[{node:0,dofs:[true,true,true,true,true,true]}],
+ loads:[],
+ memberLoads:[{elementId:"INCLINED_LEGACY_LOCAL_Y",qy:inclinedQ}]
+});
+for(const dof of ["ux_mm","uy_mm","uz_mm","rx_rad","ry_rad","rz_rad"]){
+ const a=preferredLocalZ.displacements.find(x=>x.node===1&&x.dof===dof).value;
+ const b=legacyLocalY.displacements.find(x=>x.node===1&&x.dof===dof).value;
+ assert.ok(Math.abs(a-b)<1e-10,"localZ/legacy localY mismatch for "+dof);
+}
+assert.equal(preferredLocalZ.equilibrium.passed,true);
+assert.equal(legacyLocalY.equilibrium.passed,true);
+
 const inclinedQx=0.4;
 const inclinedAxial=analyzeFrameTruss3D({
  nodes:inclinedNodes,
