@@ -77,6 +77,12 @@ jobs:
           node --check js/greenhouse-load-combinations.js
           node --check js/mixed-frame-truss-3d-solver.js
           node --check tests/mixed-frame-truss-3d-solver.test.cjs
+          node --check js/greenhouse-mixed-frame-truss-model.js
+          node --check js/greenhouse-longitudinal-bracing.js
+          node --check js/greenhouse-spatial-model.js
+          node --check js/greenhouse-spatial-integration.js
+          node --check js/greenhouse-spatial-ui.js
+          node --check tests/greenhouse-spatial-integration.test.cjs
           node --check tests/greenhouse-load-combinations.test.cjs
           node --check js/irrigation-network.js
 
@@ -140,6 +146,8 @@ jobs:
         run: node tests/greenhouse-load-combinations.test.cjs
       - name: Run mixed 3D frame-truss solver regression tests
         run: node tests/mixed-frame-truss-3d-solver.test.cjs
+      - name: Run greenhouse spatial model-to-solver integration tests
+        run: node tests/greenhouse-spatial-integration.test.cjs
 
       - name: Run greenhouse connection assumptions regression tests
         run: node tests/greenhouse-connection-assumptions.test.cjs
