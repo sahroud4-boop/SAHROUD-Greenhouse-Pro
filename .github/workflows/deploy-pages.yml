@@ -81,6 +81,8 @@ jobs:
           node --check js/greenhouse-longitudinal-bracing.js
           node --check js/greenhouse-spatial-model.js
           node --check js/greenhouse-spatial-integration.js
+          node --check js/greenhouse-spatial-view.js
+          node --check tests/greenhouse-spatial-view.test.cjs
           node --check js/greenhouse-spatial-ui.js
           node --check tests/greenhouse-spatial-integration.test.cjs
           node --check tests/greenhouse-spatial-ui.test.cjs
@@ -149,6 +151,8 @@ jobs:
         run: node tests/mixed-frame-truss-3d-solver.test.cjs
       - name: Run greenhouse spatial model-to-solver integration tests
         run: node tests/greenhouse-spatial-integration.test.cjs
+      - name: Run greenhouse spatial topology view adapter tests
+        run: node tests/greenhouse-spatial-view.test.cjs
       - name: Run greenhouse spatial UI result-unit regression tests
         run: node tests/greenhouse-spatial-ui.test.cjs
 
