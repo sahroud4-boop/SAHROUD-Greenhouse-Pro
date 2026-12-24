@@ -37,10 +37,10 @@ function buildGreenhouseLongitudinalBracing(input){
   if(!(length3d>1e-8))throw new RangeError("طول عضو طولی باید مثبت باشد: "+id);
   members.push({id,i,j,role,bay,lengthM:length3d/1000,type:"truss3d",behavior:"axial-only"});
  }
- const stationCoordinates=[];
+ const stationNodes=[];
  for(let k=0;k<=bays;k++){
   const x=stationCoordinates[k]*1000;
-  stations.push({
+  stationNodes.push({
    leftBase:node(x,0,0,"sidewall-base-left"),
    rightBase:node(x,width*1000,0,"sidewall-base-right"),
    leftEave:node(x,0,eave*1000,"left-eave"),
