@@ -647,6 +647,20 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
  <div class="status" id="longTrussTestStatus"></div><div id="longTrussTestOutput"></div><div id="longTrussOutput"></div>
  <div class="notice">محدودیت‌ها: این ماژول خرپای محوری ایده‌آل‌شده است، نه قاب فضایی خمشی کامل و نه مدل کاملاً کوپل‌شده با حل‌گر قاب 2D. برای کنترل سرعت حل متراکم، پنج مقطع طولی نماینده در طول گلخانه ساخته می‌شود و حداکثر شش دهانه پذیرفته می‌شود. مهاربندها در دو پنل انتهایی فرض می‌شوند. برای جلوگیری از مکانیزم هندسی، در هر مقطع عرضی قطری‌های معادل از پای دهانه به گره تاج اضافه می‌شوند؛ برای ستون‌ها، رفترها، اعضای طولی، مهاربندهای سقف/دیوار و کلاف/قطری‌های عرضی می‌توان مقاطع مستقل از بانک انتخاب کرد؛ گروه‌های بدون انتخاب از مقطع پیش‌فرض استفاده می‌کنند. سختی خمشی، کمانش، رفتار کششی/فشاری واقعی مهاربند، اتصالات، دیافراگم پوشش، لغزش پایه و اندرکنش با قاب‌های عرضی مدل نشده‌اند. نیروی طولی یک سناریوی کاربر است و فشار طراحی باد از شهر استخراج نمی‌شود؛ نتیجه برای طراحی اجرایی یا تأیید ایمنی کافی نیست.</div>
  </div>
+ <div class="card" style="margin-top:14px">
+  <h3>تحلیل یکپارچه قاب و خرپای فضایی سه‌بعدی</h3>
+  <p class="muted">این بخش از هندسه فعلی گلخانه، سازنده مدل فضایی و حل‌گر قاب/خرپای 3D موجود استفاده می‌کند. خواص مقاطع باید از دیتاشیت معتبر وارد شوند؛ مقادیر خالی یا نامعلوم حدس زده نمی‌شوند. فشارها و بارها نیز فقط در صورت ورود صریح کاربر اعمال خواهند شد.</p>
+  <div class="notice">برای ستون frame3d، A و E و G و Iy و Iz و J لازم است. برای سایر گروه‌ها A و E لازم است. واحدها: A بر حسب mm²، E و G بر حسب MPa، ممان‌های اینرسی و J بر حسب mm⁴. این فرم جایگزین دیتاشیت و کنترل جهت محورهای مقطع نیست.</div>
+  <label>خواص مقاطع مدل فضایی — JSON</label>
+  <textarea id="spatialSectionsJson" rows="12" spellcheck="false" style="direction:ltr;text-align:left;font-family:Consolas,monospace;font-size:11px" placeholder='ابتدا «ساخت قالب مقاطع» را بزنید و مقادیر را از دیتاشیت وارد کنید.'></textarea>
+  <div class="toolbar"><button class="btn-soft" onclick="createSpatialSectionTemplate()">ساخت قالب مقاطع</button></div>
+  <label>بارهای صریح مدل فضایی — JSON اختیاری</label>
+  <textarea id="spatialLoadsJson" rows="7" spellcheck="false" style="direction:ltr;text-align:left;font-family:Consolas,monospace;font-size:11px" placeholder='{}'></textarea>
+  <p class="muted">ساختار ورودی بار می‌تواند شامل loads (بار گره‌ای)، roofLoads، wallWindLoads و endWallWindLoads باشد. فشار باد/سقف باید از مبنای طراحی معتبر و با واحد kPa وارد شود. این بخش ضرایب آیین‌نامه‌ای یا بار قانونی شاهرود را خودکار حدس نمی‌زند.</p>
+  <div class="toolbar"><button onclick="runGreenhouseSpatialAnalysis()">ساخت مدل و اجرای تحلیل فضایی 3D</button></div>
+  <div class="status" id="spatialAnalysisStatus"></div>
+  <div id="spatialAnalysisOutput"></div>
+ </div>
 </section>
 
 <!-- REPORTS -->
@@ -3366,6 +3380,12 @@ window.SAHROUDGetFrameAnalysisSnapshot=function(){
 <script src="js/column-buckling-snapshot-adapter.js"></script>
 <script src="js/column-buckling-evidence-audit.js"></script>
 <script src="js/column-buckling-evidence-audit-panel.js"></script>
+<script src="js/greenhouse-mixed-frame-truss-model.js"></script>
+<script src="js/greenhouse-longitudinal-bracing.js"></script>
+<script src="js/greenhouse-spatial-model.js"></script>
+<script src="js/mixed-frame-truss-3d-solver.js"></script>
+<script src="js/greenhouse-spatial-integration.js"></script>
+<script src="js/greenhouse-spatial-ui.js"></script>
 <script src="js/structural-load-register.js"></script>
 </body>
 </html>
