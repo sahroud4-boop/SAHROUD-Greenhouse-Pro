@@ -1,0 +1,52 @@
+"use strict";
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const vm=require("node:vm");
+
+const elements={
+ spatialAnalysisStatus:{textContent:"",classList:{toggle(){}}},
+ spatialAnalysisOutput:{replaceChildren(child){this.child=child}},
+ spatialSectionsJson:{value:"{}"},
+ spatialLoadsJson:{value:"{}"}
+};
+const context={
+ document:{
+  getElementById(id){return elements[id]||null},
+  createElement(){return {style:{},textContent:""}}
+ },
+ calculateGeometry(){return {frameYs:[0,5]}},
+ geometryParams(){return {length:20,spacing:5,bays:1,bayWidth:12,height:5,ridge:7.4,columnEmbedment:.65,transverseTrussPanels:4}},
+ getSelectedBracingBays(){return []},
+ SAHROUDGreenhouseSpatialIntegration:{
+  buildAndAnalyze(){
+   return {
+    model:{modelType:"fixture"},
+    topology:{nodes:10,elements:12,frame3d:4,truss3d:8},
+    checks:{designApproval:false},
+    analysis:{
+     displacements:[
+      {dof:"ux_mm",value:1.5},
+      {dof:"uy_mm",value:-3},
+      {dof:"uz_mm",value:2},
+      {dof:"rx_rad",value:0.25},
+      {dof:"ry_rad",value:4.5},
+      {dof:"rz_rad",value:-0.1}
+     ],
+     members:[
+      {type:"frame3d",axial_N:900000},
+      {type:"truss3d",axial_N:-4200}
+     ],
+     equilibrium:{passed:true}
+    }
+   };
+  }
+ }
+};
+context.globalThis=context;
+vm.runInNewContext(fs.readFileSync("js/greenhouse-spatial-ui.js","utf8"),context);
+context.runGreenhouseSpatialAnalysis();
+const output=JSON.parse(elements.spatialAnalysisOutput.child.textContent);
+assert.equal(output.maxDisplacementComponent_mm,3,"rotations in radians must not be mixed with translations in mm");
+assert.equal(output.maxTrussAxialForce_kN,4.2,"only axial truss-member forces belong in the truss force summary");
+assert.equal(elements.spatialAnalysisStatus.classList!==undefined,true);
+console.log("Greenhouse spatial UI result-unit regression tests passed.");
