@@ -83,6 +83,7 @@ jobs:
           node --check js/greenhouse-spatial-integration.js
           node --check js/greenhouse-spatial-ui.js
           node --check tests/greenhouse-spatial-integration.test.cjs
+          node --check tests/greenhouse-spatial-ui.test.cjs
           node --check tests/greenhouse-load-combinations.test.cjs
           node --check js/irrigation-network.js
 
