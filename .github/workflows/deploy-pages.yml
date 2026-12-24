@@ -149,6 +149,8 @@ jobs:
         run: node tests/mixed-frame-truss-3d-solver.test.cjs
       - name: Run greenhouse spatial model-to-solver integration tests
         run: node tests/greenhouse-spatial-integration.test.cjs
+      - name: Run greenhouse spatial UI result-unit regression tests
+        run: node tests/greenhouse-spatial-ui.test.cjs
 
       - name: Run greenhouse connection assumptions regression tests
         run: node tests/greenhouse-connection-assumptions.test.cjs
