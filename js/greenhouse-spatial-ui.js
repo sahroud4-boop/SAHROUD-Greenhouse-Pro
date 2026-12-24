@@ -40,7 +40,8 @@ function runGreenhouseSpatialAnalysis(){
    baySpacingM:Number(p.spacing),
    widthM:Number(p.bays)*Number(p.bayWidth),
    eaveHeightM:Number(p.height),
-   ridgeHeightM:Number(p.ridge),
+   // geometryParams().ridge is roof rise above eaves, while the spatial builder expects absolute ridge elevation.
+   ridgeHeightM:Number(p.height)+Number(p.ridge),
    columnEmbedmentM:Number(p.columnEmbedment),
    transverseTrussPanels:Number(p.transverseTrussPanels||4),
    roofProfileType:p.roofProfileType||"gable",
