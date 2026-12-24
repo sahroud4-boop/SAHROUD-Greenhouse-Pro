@@ -2604,6 +2604,11 @@ function drawModel(p){
  const gridStep=Math.max(5,Math.ceil(Math.max(bw*bays,L)/8/5)*5);
  for(let x=gridStep;x<bw*bays;x+=gridStep)add([x,0,0],[x,L,0],"#dce9e1",.55);
  for(let y=gridStep;y<L;y+=gridStep)add([0,y,0],[bays*bw,y,0],"#dce9e1",.55);
+ const spatialState=window.SAHROUDGreenhouseSpatialViewState,spatialView=window.SAHROUDGreenhouseSpatialView;
+ if(spatialState?.enabled&&spatialState.lastResult?.model&&spatialView?.matchesGeometry(spatialState.lastResult.model,p)){
+  for(const segment of spatialView.buildSegments(spatialState.lastResult.model,pt))segments.push(segment);
+  ctx.fillStyle="#087f5b";ctx.font="bold 11px Tahoma";ctx.textAlign="right";ctx.fillText("لایه توپولوژی واقعی مدل تحلیل فضایی",w-12,74);
+ }
  segments.sort((a,b)=>(a.a.depth+a.b.depth)-(b.a.depth+b.b.depth));
  for(const q of segments){
   ctx.beginPath();ctx.moveTo(q.a.x,q.a.y);ctx.lineTo(q.b.x,q.b.y);
