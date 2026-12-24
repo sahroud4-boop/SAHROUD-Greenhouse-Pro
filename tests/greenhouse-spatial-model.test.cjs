@@ -271,4 +271,34 @@ assert.throws(()=>buildGreenhouseSpatialModel({
  wallWindLoads:{pressureKPa:1,wall:"left",directionY:0}
 }),/جهت باد در محور عرضی/);
 
-console.log("Greenhouse integrated 3D spatial model topology, roof-load and wall-wind tests passed.");
+
+const irregular=buildGreenhouseSpatialModel({
+ geometry:{lengthM:20,baySpacingM:6,frameStationsM:[0,6,12,18,20],widthM:12,eaveHeightM:5,ridgeHeightM:7.4,columnEmbedmentM:.65,transverseTrussPanels:4},
+ sections:{
+  column:{A:6000,E:200000,G:76923,Iy:8e8,Iz:8e8,J:1.6e9},
+  chord:{A:1200,E:200000},web:{A:800,E:200000},
+  longitudinalRail:{A:1500,E:200000},longitudinalBrace:{A:500,E:200000},
+  longitudinalPurlin:{A:900,E:200000},longitudinalBottomTie:{A:700,E:200000}
+ },
+ roofLoads:{verticalPressureKPa:2,verticalCaseKey:"S"},
+ wallWindLoads:{pressureKPa:1,wall:"left",directionY:1}
+});
+assert.deepEqual(irregular.model.geometry.frameStationsM,[0,6,12,18,20]);
+assert.equal(irregular.model.geometry.bays,4);
+assert.ok(irregular.model.nodes.some(n=>Math.abs(n.x-20000)<1e-8));
+assert.deepEqual(irregular.longitudinal.bracedBays,[0,3]);
+assert.deepEqual(irregular.longitudinal.nodes.filter(n=>n.role==="ridge").map(n=>n.x),[0,6000,12000,18000,20000]);
+assert.deepEqual(irregular.model.memberLoads.map(l=>l.loadAudit.tributaryWidthM),[3,6,6,4,1]);
+const irregularRoofByStation=[0,6000,12000,18000,20000].map(x=>irregular.model.loads
+ .filter(l=>Math.abs(irregular.model.nodes[l.node].x-x)<1e-8).reduce((sum,l)=>sum+l.fz,0));
+assert.deepEqual(irregularRoofByStation,[-72000,-144000,-144000,-96000,-24000]);
+assert.ok(Math.abs(irregular.model.loads.reduce((sum,l)=>sum+l.fz,0)+480000)<1e-6);
+assert.throws(()=>buildGreenhouseSpatialModel({
+ geometry:{lengthM:20,baySpacingM:6,frameStationsM:[0,6,6,20],widthM:12,eaveHeightM:5,ridgeHeightM:7.4,columnEmbedmentM:.65},
+ sections:{column:{A:1,E:1,G:1,Iy:1,Iz:1,J:1},chord:{A:1,E:1},web:{A:1,E:1},longitudinalRail:{A:1,E:1},longitudinalBrace:{A:1,E:1},longitudinalPurlin:{A:1,E:1},longitudinalBottomTie:{A:1,E:1}}
+}),/اکیداً صعودی/);
+assert.throws(()=>buildGreenhouseSpatialModel({
+ geometry:{lengthM:20,baySpacingM:6,frameStationsM:[0,6,12,18,21],widthM:12,eaveHeightM:5,ridgeHeightM:7.4,columnEmbedmentM:.65},
+ sections:{column:{A:1,E:1,G:1,Iy:1,Iz:1,J:1},chord:{A:1,E:1},web:{A:1,E:1},longitudinalRail:{A:1,E:1},longitudinalBrace:{A:1,E:1},longitudinalPurlin:{A:1,E:1},longitudinalBottomTie:{A:1,E:1}}
+}),/آخرین مختصات قاب/);
+console.log("Greenhouse integrated 3D spatial model topology, uniform and irregular frame station load-transfer tests passed.");
