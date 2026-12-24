@@ -24,6 +24,13 @@ function createSpatialSectionTemplate(){
  byId("spatialSectionsJson").value=JSON.stringify(template,null,2);
  status("قالب ساخته شد. تمام خواص را از دیتاشیت معتبر وارد کنید؛ مقدار null قابل تحلیل نیست.",false);
 }
+function toggleSpatialTopologyOverlay(){
+ const state=root.SAHROUDGreenhouseSpatialViewState||(root.SAHROUDGreenhouseSpatialViewState={enabled:false,lastResult:null});
+ state.enabled=!state.enabled;
+ const button=byId("spatialTopologyOverlayBtn");if(button){button.textContent=state.enabled?"پنهان‌کردن توپولوژی تحلیل‌شده":"نمایش توپولوژی تحلیل‌شده";button.setAttribute("aria-pressed",String(state.enabled));}
+ if(root.geomResult&&root.geomResult.width&&typeof root.drawModel==="function")root.drawModel(root.geomResult);
+ status(state.enabled?(state.lastResult?"توپولوژی مدل تحلیل‌شده روی نمایشگر هندسی فعال شد.":"ابتدا تحلیل فضایی را اجرا کنید؛ فعلاً توپولوژی ذخیره نشده است."):"لایه توپولوژی تحلیل‌شده پنهان شد.",false);
+}
 function runGreenhouseSpatialAnalysis(){
  try{
   if(typeof root.calculateGeometry!=="function"||typeof root.geometryParams!=="function")throw new Error("ماژول هندسه اصلی بارگذاری نشده است.");
@@ -51,6 +58,7 @@ function runGreenhouseSpatialAnalysis(){
   const api=root.SAHROUDGreenhouseSpatialIntegration;
   if(!api||typeof api.buildAndAnalyze!=="function")throw new Error("ماژول اتصال مدل فضایی به حل‌گر بارگذاری نشده است.");
   const result=api.buildAndAnalyze(input),eq=result.analysis.equilibrium;
+  const viewState=root.SAHROUDGreenhouseSpatialViewState||(root.SAHROUDGreenhouseSpatialViewState={enabled:false,lastResult:null});viewState.lastResult=result;
   // Solver output contains translations in mm and rotations in rad; never mix their units.
   const maxDisplacement=result.analysis.displacements.filter(d=>/_mm$/.test(d.dof)).reduce((m,d)=>Math.max(m,Math.abs(Number(d.value)||0)),0);
   const maxTrussForce=result.analysis.members.filter(e=>e.type==="truss3d").reduce((m,e)=>Math.max(m,Math.abs(Number(e.axial_N)||0)),0);
@@ -67,6 +75,7 @@ function runGreenhouseSpatialAnalysis(){
    limitations:["ترکیبات بار آیین‌نامه‌ای به‌صورت خودکار تولید نشده‌اند.","تحلیل مرتبه دوم و P-Delta انجام نشده است.","کمانش و ظرفیت اعضا کنترل نشده‌اند.","اتصالات و فونداسیون کنترل نشده‌اند.","فرض گیرداری پای ستون به‌تنهایی ظرفیت واقعی اتصال به بتن را اثبات نمی‌کند."]
   };
   showResult(summary);
+  if(viewState.enabled&&root.geomResult&&root.geomResult.width&&typeof root.drawModel==="function")root.drawModel(root.geomResult);
   status(eq&&eq.passed?"تحلیل فضایی اجرا شد و تعادل عددی کل مدل برقرار است؛ این نتیجه تأیید طراحی نیست.":"تحلیل اجرا شد، اما تعادل کل مدل برقرار نیست یا باید بازبینی شود.",!(eq&&eq.passed));
  }catch(error){
   showResult({error:String(error&&error.message||error),designApproval:false});
@@ -75,4 +84,5 @@ function runGreenhouseSpatialAnalysis(){
 }
 root.createSpatialSectionTemplate=createSpatialSectionTemplate;
 root.runGreenhouseSpatialAnalysis=runGreenhouseSpatialAnalysis;
+root.toggleSpatialTopologyOverlay=toggleSpatialTopologyOverlay;
 })(typeof globalThis!=="undefined"?globalThis:this);
