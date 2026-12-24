@@ -136,7 +136,7 @@ assert.equal(inclinedZ.equilibrium.passed,true);
 const inclinedQx=0.4;
 const inclinedAxial=analyzeFrameTruss3D({
  nodes:inclinedNodes,
- elements:[{id:"INCLINED_QX",type:"frame3d",i:0,j:1,A:6000,E:200000,G:76923,Iy:4e8,Iz:1.2e9,J:1.6e9,orientation:{localY:{x:0,y:0,z:1}}],
+ elements:[{id:"INCLINED_QX",type:"frame3d",i:0,j:1,A:6000,E:200000,G:76923,Iy:4e8,Iz:1.2e9,J:1.6e9,orientation:{localY:{x:0,y:0,z:1}}}],
  restraints:[{node:0,dofs:[true,true,true,true,true,true]}],
  loads:[],
  memberLoads:[{elementId:"INCLINED_QX",qx:inclinedQx}]
