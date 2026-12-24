@@ -1,0 +1,12 @@
+const assert=require("node:assert/strict");
+const view=require("../js/greenhouse-spatial-view.js");
+const p={length:20,bays:1,bayWidth:12,height:5,ridge:2.4,spacing:5};
+const model={geometry:{lengthM:20,widthM:12,eaveHeightM:5,ridgeHeightM:7.4,baySpacingM:5},nodes:[{x:0,y:0,z:-650},{x:0,y:0,z:5000}],elements:[{id:"COL-1",i:0,j:1,type:"frame3d",role:"column"}]};
+assert.equal(view.matchesGeometry(model,p),true);
+assert.equal(view.matchesGeometry(model,{...p,length:25}),false);
+const segments=view.buildSegments(model,(x,y,z)=>({x,y,z,depth:0}));
+assert.equal(segments.length,1);
+assert.deepEqual(segments[0].a,{x:0,y:0,z:-0.65,depth:0});
+assert.equal(segments[0].width,3.4);
+assert.throws(()=>view.buildSegments({...model,elements:[{id:"bad",i:0,j:9}]},()=>({})),/گره ناموجود/);
+console.log("greenhouse spatial view overlay tests passed");
