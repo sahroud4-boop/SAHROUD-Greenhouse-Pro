@@ -50,8 +50,9 @@ function runGreenhouseSpatialAnalysis(){
   const api=root.SAHROUDGreenhouseSpatialIntegration;
   if(!api||typeof api.buildAndAnalyze!=="function")throw new Error("ماژول اتصال مدل فضایی به حل‌گر بارگذاری نشده است.");
   const result=api.buildAndAnalyze(input),eq=result.analysis.equilibrium;
-  const maxDisplacement=result.analysis.displacements.reduce((m,d)=>Math.max(m,Math.hypot(d.value||0,0)),0);
-  const maxTrussForce=result.analysis.members.reduce((m,e)=>Math.max(m,Math.abs(Number(e.axial_N)||0)),0);
+  // Solver output contains translations in mm and rotations in rad; never mix their units.
+  const maxDisplacement=result.analysis.displacements.filter(d=>/_mm$/.test(d.dof)).reduce((m,d)=>Math.max(m,Math.abs(Number(d.value)||0)),0);
+  const maxTrussForce=result.analysis.members.filter(e=>e.type==="truss3d").reduce((m,e)=>Math.max(m,Math.abs(Number(e.axial_N)||0)),0);
   const summary={
    modelType:result.model.modelType,
    nodes:result.topology.nodes,
