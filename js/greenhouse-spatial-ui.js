@@ -11,6 +11,15 @@ function showResult(value){
  pre.style.direction="ltr";pre.style.textAlign="left";pre.style.whiteSpace="pre-wrap";pre.style.fontSize="11px";
  pre.textContent=JSON.stringify(value,null,2);host.replaceChildren(pre);
 }
+function validateSpatialFrameStations(frameYs,nominalSpacing){
+ if(!Array.isArray(frameYs)||frameYs.length<2)throw new RangeError("برای تحلیل فضایی حداقل دو ایستگاه قاب لازم است.");
+ const intervals=frameYs.slice(1).map((x,i)=>Number(x)-Number(frameYs[i]));
+ if(intervals.some(x=>!Number.isFinite(x)||x<=0))throw new RangeError("ایستگاه‌های قاب باید صعودی و با فاصله مثبت باشند.");
+ const spacing=Number(nominalSpacing),tolerance=1e-6;
+ const irregular=intervals.findIndex(x=>Math.abs(x-spacing)>tolerance);
+ if(irregular>=0)throw new RangeError("تحلیل فضایی فعلاً فقط فاصله قاب یکنواخت را پشتیبانی می‌کند. دهانه آخر "+(irregular+1)+" برابر "+intervals[irregular].toFixed(3)+" متر است، درحالی‌که فاصله اسمی "+spacing.toFixed(3)+" متر است. برای جلوگیری از جابه‌جایی قاب‌ها، تحلیل اجرا نشد.");
+ return {bays:intervals.length,length:Number(frameYs[frameYs.length-1])-Number(frameYs[0]),intervals};
+}
 function createSpatialSectionTemplate(){
  const template={
   column:{A:null,E:null,G:null,Iy:null,Iz:null,J:null},
@@ -34,14 +43,17 @@ function toggleSpatialTopologyOverlay(){
 function runGreenhouseSpatialAnalysis(){
  try{
   if(typeof root.calculateGeometry!=="function"||typeof root.geometryParams!=="function")throw new Error("ماژول هندسه اصلی بارگذاری نشده است.");
+  const viewState=root.SAHROUDGreenhouseSpatialViewState||(root.SAHROUDGreenhouseSpatialViewState={enabled:false,lastResult:null});
+  viewState.lastResult=null;
   const geometryResult=root.calculateGeometry();
   if(!geometryResult||!geometryResult.frameYs)throw new Error("ابتدا هندسه گلخانه را کامل و معتبر کنید.");
   const p=root.geometryParams();
+  const stationLayout=validateSpatialFrameStations(geometryResult.frameYs,p.spacing);
   const sections=JSON.parse(byId("spatialSectionsJson").value||"{}");
   const loadInput=JSON.parse(byId("spatialLoadsJson").value||"{}");
   if(!loadInput||typeof loadInput!=="object"||Array.isArray(loadInput))throw new Error("ساختار JSON بارها باید یک شیء باشد.");
   const selected=typeof root.getSelectedBracingBays==="function"?root.getSelectedBracingBays():[];
-  const bays=Math.round(Number(p.length)/Number(p.spacing));
+  const bays=stationLayout.bays;
   const geometry={
    lengthM:Number(p.length),
    baySpacingM:Number(p.spacing),
@@ -58,7 +70,7 @@ function runGreenhouseSpatialAnalysis(){
   const api=root.SAHROUDGreenhouseSpatialIntegration;
   if(!api||typeof api.buildAndAnalyze!=="function")throw new Error("ماژول اتصال مدل فضایی به حل‌گر بارگذاری نشده است.");
   const result=api.buildAndAnalyze(input),eq=result.analysis.equilibrium;
-  const viewState=root.SAHROUDGreenhouseSpatialViewState||(root.SAHROUDGreenhouseSpatialViewState={enabled:false,lastResult:null});viewState.lastResult=result;
+  viewState.lastResult=result;
   // Solver output contains translations in mm and rotations in rad; never mix their units.
   const maxDisplacement=result.analysis.displacements.filter(d=>/_mm$/.test(d.dof)).reduce((m,d)=>Math.max(m,Math.abs(Number(d.value)||0)),0);
   const maxTrussForce=result.analysis.members.filter(e=>e.type==="truss3d").reduce((m,e)=>Math.max(m,Math.abs(Number(e.axial_N)||0)),0);
@@ -83,6 +95,7 @@ function runGreenhouseSpatialAnalysis(){
  }
 }
 root.createSpatialSectionTemplate=createSpatialSectionTemplate;
+root.validateSpatialFrameStations=validateSpatialFrameStations;
 root.runGreenhouseSpatialAnalysis=runGreenhouseSpatialAnalysis;
 root.toggleSpatialTopologyOverlay=toggleSpatialTopologyOverlay;
 })(typeof globalThis!=="undefined"?globalThis:this);
