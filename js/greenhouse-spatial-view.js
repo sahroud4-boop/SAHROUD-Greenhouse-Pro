@@ -4,7 +4,12 @@ function matchesGeometry(model,p){
  const g=model&&model.geometry;
  if(!g||!p)return false;
  const pairs=[[g.lengthM,p.length],[g.widthM,p.bays*p.bayWidth],[g.eaveHeightM,p.height],[g.ridgeHeightM,p.height+p.ridge],[g.baySpacingM,p.spacing]];
- return pairs.every(([a,b])=>Number.isFinite(Number(a))&&Number.isFinite(Number(b))&&Math.abs(Number(a)-Number(b))<1e-5);
+ const baseMatches=pairs.every(([a,b])=>Number.isFinite(Number(a))&&Number.isFinite(Number(b))&&Math.abs(Number(a)-Number(b))<1e-5);
+ if(!baseMatches)return false;
+ if(Array.isArray(g.frameStationsM)&&Array.isArray(p.frameYs)){
+  return g.frameStationsM.length===p.frameYs.length&&g.frameStationsM.every((x,i)=>Math.abs(Number(x)-Number(p.frameYs[i]))<1e-5);
+ }
+ return true;
 }
 function buildSegments(model,project){
  if(!model||!Array.isArray(model.nodes)||!Array.isArray(model.elements)||typeof project!=="function")throw new TypeError("مدل فضایی یا تابع تصویرسازی نامعتبر است.");
