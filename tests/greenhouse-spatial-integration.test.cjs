@@ -39,6 +39,13 @@ assert.deepEqual(irregular.model.memberLoads.map(l=>l.loadAudit.tributaryWidthM)
 assert.ok(Math.abs(irregular.model.loads.reduce((sum,l)=>sum+l.fz,0)+480000)<1e-6,"irregular frame stations must preserve the total roof gravity resultant");
 assert.ok(irregular.analysis.displacements.some(d=>Math.abs(d.value)>1e-12),"irregular loaded model must produce a structural response");
 assert.ok(irregular.analysis.equilibrium.passed,"irregular loaded model must satisfy global six-component equilibrium");
+assert.ok(Math.abs(irregular.analysis.equilibrium.applied.fy-100000)<1e-5,"sidewall wind resultant must equal pressure times the 20x5 m wall area");
+assert.ok(Math.abs(irregular.analysis.equilibrium.applied.fz+480000)<1e-5,"roof gravity resultant must equal pressure times the 20x12 m roof plan area");
+const finalBayRails=irregular.longitudinal.members.filter(m=>m.bay===3&&m.role==="longitudinal-eave-rail");
+assert.equal(finalBayRails.length,2);
+assert.ok(finalBayRails.every(m=>Math.abs(m.lengthM-2)<1e-8),"the final longitudinal eave rails must be exactly 2 m long");
+const finalBayPurlins=irregular.model.elements.filter(e=>e.role==="longitudinal-roof-purlin"&&Math.abs(irregular.model.nodes[e.i].x-18000)<1e-8&&Math.abs(irregular.model.nodes[e.j].x-20000)<1e-8);
+assert.ok(finalBayPurlins.length>0&&finalBayPurlins.every(e=>Math.abs(Math.hypot(irregular.model.nodes[e.j].x-irregular.model.nodes[e.i].x,irregular.model.nodes[e.j].y-irregular.model.nodes[e.i].y,irregular.model.nodes[e.j].z-irregular.model.nodes[e.i].z)-2000)<1e-6),"roof purlins in the last bay must follow its actual 2 m span");
 assert.equal(irregular.checks.designApproval,false);
 const invalid=()=>buildAndAnalyze({...base,sections:{...base.sections,column:{A:6000,E:200000,G:76923,Iy:8e8,Iz:8e8}}});
 assert.throws(invalid,/ثابت پیچشی J/);
