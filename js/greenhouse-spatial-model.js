@@ -11,7 +11,7 @@ function buildSpatialRoofLoads(input){
  if(legacyNormal!==null&&(cfg.externalNormalPressureKPa!==undefined||cfg.internalPressureKPa!==undefined))throw new RangeError("برای جلوگیری از دوباره‌شماری، فشار نرمال قدیمی را با فشار خارجی/داخلی هم‌زمان وارد نکنید.");
  const normal=legacyNormal===null?externalNormal-internalPressure:legacyNormal;
  if(vertical!==0&&!["G","S","Q"].includes(caseKey))throw new RangeError("برای فشار قائم سقف، حالت بار G/S/Q را صریح تعیین کنید.");
- const {nodes,elements,geometry}=input,bays=geometry.bays,spacing=geometry.spacing;
+ const {nodes,elements,geometry}=input,bays=geometry.bays,spacing=geometry.spacing,stationXsM=geometry.stationXsM||Array.from({length:bays+1},(_,i)=>i*spacing),tributaryWidths=geometry.tributaryWidths||stationXsM.map((x,i)=>((i===0?0:stationXsM[i]-stationXsM[i-1])/2)+((i===bays?0:stationXsM[i+1]-stationXsM[i])/2));
  const byNode=new Map();
  function add(node,fx,fy,fz,key,meta){
   const k=node+":"+key;
@@ -19,7 +19,7 @@ function buildSpatialRoofLoads(input){
   const item=byNode.get(k);item.fx+=fx;item.fy+=fy;item.fz+=fz;item.loadAudit.components.push(meta);
  }
  for(let station=0;station<=bays;station++){
-  const tributaryWidth=spacing*(station===0||station===bays?0.5:1);
+  const tributaryWidth=tributaryWidths[station];
   const prefix="X"+(station+1)+"-";
   const members=elements.filter(e=>e.id.startsWith(prefix)&&e.role==="transverse-topChord");
   if(!members.length)throw new Error("اعضای وتر بالای قاب برای انتقال بار سقف پیدا نشدند.");
@@ -47,11 +47,11 @@ function buildSpatialWallWindLoads(input){
  if(legacyPressure!==null&&(cfg.externalPressureKPa!==undefined||cfg.internalPressureKPa!==undefined))throw new RangeError("فشار قدیمی دیوار را هم‌زمان با فشار خارجی/داخلی وارد نکنید.");
  if(![-1,1].includes(direction))throw new RangeError("جهت باد در محور عرضی باید +1 یا -1 باشد.");
  if(!["left","right"].includes(wall))throw new RangeError("سطح دیوار باید به‌صورت مستقل left یا right تعیین شود.");
- const {nodes,elements,geometry}=input,bays=geometry.bays,spacing=geometry.spacing,eave=geometry.eave;
+ const {nodes,elements,geometry}=input,bays=geometry.bays,spacing=geometry.spacing,eave=geometry.eave,stationXsM=geometry.stationXsM||Array.from({length:bays+1},(_,i)=>i*spacing),tributaryWidths=geometry.tributaryWidths||stationXsM.map((x,i)=>((i===0?0:stationXsM[i]-stationXsM[i-1])/2)+((i===bays?0:stationXsM[i+1]-stationXsM[i])/2));
  const byNode=new Map();
  for(let station=0;station<=bays;station++){
-  const tributaryWidth=spacing*(station===0||station===bays?0.5:1);
-  const x=station*spacing*1000;
+  const tributaryWidth=tributaryWidths[station];
+  const x=stationXsM[station]*1000;
   const columns=elements.filter(e=>e.role==="column"&&e.segment==="exposed"&&Math.abs(nodes[e.i].x-x)<1e-7&&Math.abs(nodes[e.j].x-x)<1e-7);
   for(const column of columns){
    const a=nodes[column.i],b=nodes[column.j],height=Math.abs(b.z-a.z)/1000;
@@ -83,10 +83,10 @@ function buildSpatialWallWindMemberLoads(input){
  if(legacyPressure!==null&&(cfg.externalPressureKPa!==undefined||cfg.internalPressureKPa!==undefined))throw new RangeError("فشار قدیمی دیوار را هم‌زمان با فشار خارجی/داخلی وارد نکنید.");
  if(![-1,1].includes(direction))throw new RangeError("جهت باد در محور عرضی باید +1 یا -1 باشد.");
  if(!["left","right"].includes(wall))throw new RangeError("سطح دیوار باید به‌صورت مستقل left یا right تعیین شود.");
- const {nodes,elements,geometry}=input,bays=geometry.bays,spacing=geometry.spacing,width=geometry.width;
+ const {nodes,elements,geometry}=input,bays=geometry.bays,spacing=geometry.spacing,width=geometry.width,stationXsM=geometry.stationXsM||Array.from({length:bays+1},(_,i)=>i*spacing),tributaryWidths=geometry.tributaryWidths||stationXsM.map((x,i)=>((i===0?0:stationXsM[i]-stationXsM[i-1])/2)+((i===bays?0:stationXsM[i+1]-stationXsM[i])/2));
  const memberLoads=[];
  for(let station=0;station<=bays;station++){
-  const tributaryWidth=spacing*(station===0||station===bays?0.5:1),x=station*spacing*1000;
+  const tributaryWidth=tributaryWidths[station],x=stationXsM[station]*1000;
   const y=wall==="left"?0:width*1000;
   const columns=elements.filter(e=>e.role==="column"&&e.segment==="exposed"&&Math.abs(nodes[e.i].x-x)<1e-7&&Math.abs(nodes[e.j].x-x)<1e-7&&Math.abs(nodes[e.i].y-y)<1e-6&&Math.abs(nodes[e.j].y-y)<1e-6);
   for(const column of columns){
@@ -108,8 +108,8 @@ function buildSpatialEndWallWindLoads(input){
  if(![-1,1].includes(direction))throw new RangeError("جهت باد در محور طولی باید +1 یا -1 باشد.");
  if(!["start","end"].includes(end))throw new RangeError("انتهای گلخانه باید به‌صورت مستقل start یا end تعیین شود.");
  if(pressure===0)return [];
- const {nodes,elements,geometry}=input,bays=geometry.bays,spacing=geometry.spacing,width=geometry.width,eave=geometry.eave,ridge=geometry.ridge;
- const station=end==="start"?0:bays,x=station*spacing*1000;
+ const {nodes,elements,geometry}=input,bays=geometry.bays,spacing=geometry.spacing,width=geometry.width,eave=geometry.eave,ridge=geometry.ridge,stationXsM=geometry.stationXsM||Array.from({length:bays+1},(_,i)=>i*spacing);
+ const station=end==="start"?0:bays,x=stationXsM[station]*1000;
  function findNode(y,z){
   let best=-1,error=Infinity;
   nodes.forEach((p,i)=>{if(Math.abs(p.x-x)>1e-6)return;const d=Math.hypot(p.y-y,p.z-z);if(d<error){error=d;best=i}});
@@ -144,8 +144,20 @@ function buildGreenhouseSpatialModel(input){
  if(!input||!input.geometry||!input.sections)throw new TypeError("هندسه و مقاطع مدل فضایی الزامی است.");
  const g=input.geometry,s=input.sections;
  const length=positive(g.lengthM,"طول گلخانه"),spacing=positive(g.baySpacingM,"فاصله قاب‌ها"),width=positive(g.widthM,"عرض گلخانه"),eave=positive(g.eaveHeightM,"ارتفاع لبه"),ridge=positive(g.ridgeHeightM,"ارتفاع تاج"),embed=positive(g.columnEmbedmentM,"طول مدفون ستون");
- const bays=Math.round(length/spacing);
- if(bays<1||Math.abs(length/spacing-bays)>1e-8)throw new RangeError("طول گلخانه باید مضرب صحیح فاصله قاب‌ها باشد.");
+ const stationValues=g.frameStationsM===undefined?null:g.frameStationsM;
+ let stationXsM;
+ if(stationValues===null){
+  const ratio=length/spacing,bayCount=Math.round(ratio);
+  if(bayCount<1||Math.abs(ratio-bayCount)>1e-8)throw new RangeError("برای طول غیرمضرب، مختصات دقیق قاب‌ها الزامی است.");
+  stationXsM=Array.from({length:bayCount+1},(_,i)=>i*spacing);
+ }else{
+  if(!Array.isArray(stationValues)||stationValues.length<2)throw new RangeError("حداقل دو مختصات قاب لازم است.");
+  stationXsM=stationValues.map(Number);
+  if(stationXsM.some(x=>!Number.isFinite(x))||Math.abs(stationXsM[0])>1e-8||stationXsM.some((x,i)=>i>0&&x<=stationXsM[i-1]))throw new RangeError("مختصات قاب‌ها باید از صفر شروع و اکیداً صعودی باشند.");
+  if(Math.abs(stationXsM[stationXsM.length-1]-length)>1e-6)throw new RangeError("آخرین مختصات قاب باید برابر طول گلخانه باشد.");
+ }
+ const bays=stationXsM.length-1;
+ const tributaryWidths=stationXsM.map((x,i)=>((i===0?0:stationXsM[i]-stationXsM[i-1])/2)+((i===bays?0:stationXsM[i+1]-stationXsM[i])/2));
  if(!(ridge>eave))throw new RangeError("ارتفاع تاج باید از ارتفاع لبه بیشتر باشد.");
  function section(s0,name,needsFrame){
   const out={A:positive(s0&&s0.A,name+" سطح مقطع A"),E:positive(s0&&s0.E,name+" مدول E"),section:s0&&s0.section||null};
@@ -169,7 +181,7 @@ function buildGreenhouseSpatialModel(input){
   sections:{column:{...col,I:col.Iy},chord,web}
  }).model;
  const long=longitudinalApi.buildGreenhouseLongitudinalBracing({
-  lengthM:length,baySpacingM:spacing,widthM:width,eaveHeightM:eave,ridgeHeightM:ridge,bracedBays:g.bracedBays
+  lengthM:length,baySpacingM:spacing,widthM:width,eaveHeightM:eave,ridgeHeightM:ridge,frameStationsM:stationXsM,bracedBays:g.bracedBays
  });
  const nodes=[],nodeMap=new Map(),elements=[],restraints=[],edgeSet=new Set(),columnCount={belowGround:0,aboveGround:0};
  function node(x,y,z,role){
@@ -186,7 +198,7 @@ function buildGreenhouseSpatialModel(input){
  function map2dNode(id,stationX){
   const p=frame2d.nodes[id];return node(stationX,p.x,p.y,"transverse-frame-node");
  }
- const stationXs=Array.from({length:bays+1},(_,i)=>i*spacing*1000);
+ const stationXs=stationXsM.map(x=>x*1000);
  const longNodeMap=long.nodes.map(p=>node(p.x,p.y,p.z,p.role));
  const frameColumnElements=[],stationNodeMaps=[];
  for(const stationX of stationXs){
@@ -223,11 +235,11 @@ function buildGreenhouseSpatialModel(input){
   for(const id of topNodes){const a=stationNodeMaps[bay].get(id),b=stationNodeMaps[bay+1].get(id),edge=[Math.min(a,b),Math.max(a,b)].join(":");if(!edgeSet.has(edge))addElement({id:"PURLIN-"+(bay+1)+"-"+id,type:"truss3d",i:a,j:b,A:purlin.A,E:purlin.E,section:purlin.section,role:"longitudinal-roof-purlin",behavior:"axial-only",designAssumption:"axial-only idealization; verify purlin bending and restraint design"})}
   for(const id of bottomNodes){const a=stationNodeMaps[bay].get(id),b=stationNodeMaps[bay+1].get(id),edge=[Math.min(a,b),Math.max(a,b)].join(":");if(!edgeSet.has(edge))addElement({id:"BOTTOM-TIE-"+(bay+1)+"-"+id,type:"truss3d",i:a,j:b,A:bottomTie.A,E:bottomTie.E,section:bottomTie.section,role:"longitudinal-bottom-chord-tie",behavior:"axial-only",designAssumption:"axial-only idealization; verify actual bottom-chord restraint detail"})}
  }
- const roofLoads=input.roofLoads?buildSpatialRoofLoads({nodes,elements,geometry:{bays,spacing},roofLoads:input.roofLoads}):[];
- const wallWindMemberLoads=input.wallWindLoads?buildSpatialWallWindMemberLoads({nodes,elements,geometry:{bays,spacing,eave,width},wallWindLoads:input.wallWindLoads}):[];
- const endWallWindLoads=input.endWallWindLoads?buildSpatialEndWallWindLoads({nodes,elements,geometry:{bays,spacing,eave,width,ridge},endWallWindLoads:input.endWallWindLoads}):[];
+ const roofLoads=input.roofLoads?buildSpatialRoofLoads({nodes,elements,geometry:{bays,spacing,stationXsM,tributaryWidths},roofLoads:input.roofLoads}):[];
+ const wallWindMemberLoads=input.wallWindLoads?buildSpatialWallWindMemberLoads({nodes,elements,geometry:{bays,spacing,stationXsM,tributaryWidths,eave,width},wallWindLoads:input.wallWindLoads}):[];
+ const endWallWindLoads=input.endWallWindLoads?buildSpatialEndWallWindLoads({nodes,elements,geometry:{bays,spacing,stationXsM,eave,width,ridge},endWallWindLoads:input.endWallWindLoads}):[];
  const loads=(Array.isArray(input.loads)?input.loads:[]).concat(roofLoads,endWallWindLoads);for(const load of loads){if(!Number.isInteger(load.node)||load.node<0||load.node>=nodes.length)throw new RangeError("شماره گره بار فضایی نامعتبر است.");const values=[load.fx??0,load.fy??0,load.fz??0,load.mx??0,load.my??0,load.mz??0].map(Number);if(!values.every(Number.isFinite))throw new TypeError("مولفه‌های بار فضایی باید متناهی باشند.");}
- const model={modelType:"sahroud-greenhouse-spatial-frame-truss-3d",units:"N, mm, MPa, mm2, mm4",geometry:{lengthM:length,widthM:width,baySpacingM:spacing,bays,stations:bays+1,eaveHeightM:eave,ridgeHeightM:ridge,columnEmbedmentM:embed,transverseTrussPanels:Number(g.transverseTrussPanels||4)},nodes,elements,restraints,loads,memberLoads:wallWindMemberLoads,checks:{sharedNodesMerged:true,duplicateEdgesRejected:true,columnSplitAtGroundline:true,longitudinalBracingIncluded:true,roofAndWallLoadsTransferred:roofLoads.length+wallWindMemberLoads.length+endWallWindLoads.length>0,loadCombinationsComplete:false,secondOrderEffects:false,bucklingChecks:false,connectionChecks:false,foundationChecks:false,designApproval:false}};
+ const model={modelType:"sahroud-greenhouse-spatial-frame-truss-3d",units:"N, mm, MPa, mm2, mm4",geometry:{lengthM:length,widthM:width,baySpacingM:spacing,bays,stations:bays+1,frameStationsM:stationXsM.slice(),eaveHeightM:eave,ridgeHeightM:ridge,columnEmbedmentM:embed,transverseTrussPanels:Number(g.transverseTrussPanels||4)},nodes,elements,restraints,loads,memberLoads:wallWindMemberLoads,checks:{sharedNodesMerged:true,duplicateEdgesRejected:true,columnSplitAtGroundline:true,longitudinalBracingIncluded:true,roofAndWallLoadsTransferred:roofLoads.length+wallWindMemberLoads.length+endWallWindLoads.length>0,loadCombinationsComplete:false,secondOrderEffects:false,bucklingChecks:false,connectionChecks:false,foundationChecks:false,designApproval:false}};
  return {model,topology:{nodes:nodes.length,elements:elements.length,frame3d:elements.filter(e=>e.type==="frame3d").length,truss3d:elements.filter(e=>e.type==="truss3d").length,longitudinalMembers:long.members.length,transverseMembers:frame2d.elements.filter(e=>e.type==="truss2d").length*(bays+1),columns:frameColumnElements.length,...columnCount},longitudinal:long,checks:{sharedEaveAndRidgeNodesMerged:true,groundlineNodesConnectBracing:true,allElementEdgesUnique:edgeSet.size===elements.length,allMemberLengthsPositive:elements.every(e=>{const a=nodes[e.i],b=nodes[e.j];return Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)>1e-8}),supportsAtEmbeddedColumnBases:restraints.length===2*(bays+1),designApproval:false}};
 }
 const api={buildGreenhouseSpatialModel,buildSpatialRoofLoads,buildSpatialWallWindLoads,buildSpatialWallWindMemberLoads,buildSpatialEndWallWindLoads};
