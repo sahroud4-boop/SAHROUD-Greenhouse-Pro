@@ -79,6 +79,7 @@ jobs:
           node --check tests/mixed-frame-truss-3d-solver.test.cjs
           node --check tests/greenhouse-load-combinations.test.cjs
           node --check js/irrigation-network.js
+          node --check tests/greenhouse-spatial-wind-loads.test.cjs
 
       - name: Validate member demand envelope syntax
         run: node --check js/member-demand-envelope.js
@@ -183,6 +184,8 @@ jobs:
 
       - name: Run greenhouse load path geometry audit tests
         run: node tests/greenhouse-load-path-audit.test.cjs
+      - name: Run spatial end-wall wind load regression tests
+        run: node tests/greenhouse-spatial-wind-loads.test.cjs
 
       - name: Run transverse truss/roof profile consistency tests
         run: node tests/greenhouse-truss-roof-profile-audit.test.cjs
