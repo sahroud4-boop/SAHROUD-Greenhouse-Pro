@@ -28,7 +28,7 @@ function toggleSpatialTopologyOverlay(){
  const state=root.SAHROUDGreenhouseSpatialViewState||(root.SAHROUDGreenhouseSpatialViewState={enabled:false,lastResult:null});
  state.enabled=!state.enabled;
  const button=byId("spatialTopologyOverlayBtn");if(button){button.textContent=state.enabled?"پنهان‌کردن توپولوژی تحلیل‌شده":"نمایش توپولوژی تحلیل‌شده";button.setAttribute("aria-pressed",String(state.enabled));}
- if(root.geomResult&&root.geomResult.width&&typeof root.drawModel==="function")root.drawModel(root.geomResult);
+ if(typeof root.calculateGeometry==="function"&&typeof root.drawModel==="function"){const currentGeometry=root.calculateGeometry();if(currentGeometry&&currentGeometry.width)root.drawModel(currentGeometry);}
  status(state.enabled?(state.lastResult?"توپولوژی مدل تحلیل‌شده روی نمایشگر هندسی فعال شد.":"ابتدا تحلیل فضایی را اجرا کنید؛ فعلاً توپولوژی ذخیره نشده است."):"لایه توپولوژی تحلیل‌شده پنهان شد.",false);
 }
 function runGreenhouseSpatialAnalysis(){
@@ -75,7 +75,7 @@ function runGreenhouseSpatialAnalysis(){
    limitations:["ترکیبات بار آیین‌نامه‌ای به‌صورت خودکار تولید نشده‌اند.","تحلیل مرتبه دوم و P-Delta انجام نشده است.","کمانش و ظرفیت اعضا کنترل نشده‌اند.","اتصالات و فونداسیون کنترل نشده‌اند.","فرض گیرداری پای ستون به‌تنهایی ظرفیت واقعی اتصال به بتن را اثبات نمی‌کند."]
   };
   showResult(summary);
-  if(viewState.enabled&&root.geomResult&&root.geomResult.width&&typeof root.drawModel==="function")root.drawModel(root.geomResult);
+  if(viewState.enabled&&typeof root.drawModel==="function"&&geometryResult.width)root.drawModel(geometryResult);
   status(eq&&eq.passed?"تحلیل فضایی اجرا شد و تعادل عددی کل مدل برقرار است؛ این نتیجه تأیید طراحی نیست.":"تحلیل اجرا شد، اما تعادل کل مدل برقرار نیست یا باید بازبینی شود.",!(eq&&eq.passed));
  }catch(error){
   showResult({error:String(error&&error.message||error),designApproval:false});
