@@ -48,7 +48,7 @@ assert.ok(bracing.every(e=>e.type==="truss3d"&&e.behavior==="axial-only"));
 assert.throws(()=>buildGreenhouseSpatialModel({
  geometry:{lengthM:21,baySpacingM:5,widthM:12,eaveHeightM:5,ridgeHeightM:7.4,columnEmbedmentM:.65},
  sections:{column:{A:1,E:1,G:1,I:1,J:1},chord:{A:1,E:1},web:{A:1,E:1},longitudinalRail:{A:1,E:1},longitudinalBrace:{A:1,E:1},longitudinalPurlin:{A:1,E:1},longitudinalBottomTie:{A:1,E:1}}
-}),/مضرب صحیح/);
+}),/مختصات دقیق قاب‌ها/);
 
 const loaded=buildGreenhouseSpatialModel({
  geometry:{lengthM:20,baySpacingM:5,widthM:12,eaveHeightM:5,ridgeHeightM:7.4,columnEmbedmentM:.65,transverseTrussPanels:4},
