@@ -7,6 +7,11 @@ assert.equal(view.matchesGeometry(model,{...p,length:25}),false);
 const segments=view.buildSegments(model,(x,y,z)=>({x,y,z,depth:0}));
 assert.equal(segments.length,1);
 assert.deepEqual(segments[0].a,{x:0,y:0,z:-0.65,depth:0});
+// Spatial builder stores longitudinal station in X and transverse width in Y;
+// the existing viewer expects width in X and longitudinal station in Y.
+const mapped=view.buildSegments({...model,nodes:[{x:5000,y:12000,z:3000},{x:10000,y:6000,z:4000}]},(x,y,z)=>({x,y,z}));
+assert.deepEqual(mapped[0].a,{x:12,y:5,z:3});
+assert.deepEqual(mapped[0].b,{x:6,y:10,z:4});
 assert.equal(segments[0].width,3.4);
 assert.throws(()=>view.buildSegments({...model,elements:[{id:"bad",i:0,j:9}]},()=>({})),/گره ناموجود/);
 console.log("greenhouse spatial view overlay tests passed");
