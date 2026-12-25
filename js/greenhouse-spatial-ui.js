@@ -5,11 +5,49 @@ function status(message,isError){
  const el=byId("spatialAnalysisStatus");if(!el)return;
  el.textContent=message;el.classList.toggle("error",!!isError);
 }
-function showResult(value){
+function showResult(value,diagrams){
  const host=byId("spatialAnalysisOutput");if(!host)return;
  const pre=root.document.createElement("pre");
  pre.style.direction="ltr";pre.style.textAlign="left";pre.style.whiteSpace="pre-wrap";pre.style.fontSize="11px";
- pre.textContent=JSON.stringify(value,null,2);host.replaceChildren(pre);
+ pre.textContent=JSON.stringify(value,null,2);
+ if(!Array.isArray(diagrams)||!diagrams.length){host.replaceChildren(pre);return}
+ const panel=root.document.createElement("section");panel.className="result";
+ const heading=root.document.createElement("h4");heading.textContent="نمودار نیروهای داخلی اعضای قاب (مبنای محلی عضو)";panel.appendChild(heading);
+ const label=root.document.createElement("label");label.textContent="انتخاب عضو قاب";panel.appendChild(label);
+ const select=root.document.createElement("select");select.id="spatialForceDiagramMember";
+ diagrams.forEach((d,i)=>{const option=root.document.createElement("option");option.value=String(i);option.textContent=d.id+" — "+(d.length_mm/1000).toFixed(3)+" m";select.appendChild(option)});
+ panel.appendChild(select);
+ const charts=root.document.createElement("div");charts.id="spatialForceDiagramCharts";panel.appendChild(charts);
+ const note=root.document.createElement("p");note.className="muted";note.textContent="نمودارها بر اساس تعادل برش مقطع از انتهای i و بار گسترده یکنواخت محلی رسم می‌شوند. محور افقی طول عضو بر حسب mm است؛ N و V بر حسب N و M بر حسب N·mm. این نمودارها برای truss3d محوری تولید نمی‌شوند و هنوز کنترل ظرفیت/مقاومت مقطع نیستند.";panel.appendChild(note);
+ const draw=()=>renderSelectedForceDiagram(charts,diagrams[Number(select.value)]);
+ select.addEventListener("change",draw);draw();
+ host.replaceChildren(pre,panel);
+}
+function renderSelectedForceDiagram(host,diagram){
+ host.replaceChildren();
+ const specs=[
+  {title:"نیروی محوری N (N)",keys:["N_N"],colors:["#087f5b"]},
+  {title:"نیروی برشی V (N)",keys:["Vy_N","Vz_N"],colors:["#d97732","#3478b9"]},
+  {title:"لنگر خمشی M (N·mm)",keys:["My_Nmm","Mz_Nmm"],colors:["#7444a5","#0b956b"]}
+ ];
+ const ns="http://www.w3.org/2000/svg";
+ for(const spec of specs){
+  const block=root.document.createElement("div");
+  const title=root.document.createElement("h4");title.textContent=spec.title;block.appendChild(title);
+  const svg=root.document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 720 190");svg.setAttribute("role","img");svg.setAttribute("aria-label",spec.title);svg.style.width="100%";svg.style.maxHeight="210px";svg.style.background="#fbfdfb";
+  const values=diagram.points.flatMap(p=>spec.keys.map(k=>Number(p[k]))),max=Math.max(1,...values.map(Math.abs)),left=48,right=700,top=18,bottom=150;
+  const axis=root.document.createElementNS(ns,"line");axis.setAttribute("x1",left);axis.setAttribute("x2",right);axis.setAttribute("y1",(top+bottom)/2);axis.setAttribute("y2",(top+bottom)/2);axis.setAttribute("stroke","#9aa9a0");svg.appendChild(axis);
+  spec.keys.forEach((key,index)=>{
+   const d=diagram.points.map((p,i)=>{const x=left+(right-left)*i/(diagram.points.length-1),y=(top+bottom)/2-Number(p[key])/max*(bottom-top)/2;return (i?"L":"M")+x.toFixed(2)+" "+y.toFixed(2)}).join(" ");
+   const path=root.document.createElementNS(ns,"path");path.setAttribute("d",d);path.setAttribute("fill","none");path.setAttribute("stroke",spec.colors[index]);path.setAttribute("stroke-width","2.5");svg.appendChild(path);
+   const legend=root.document.createElementNS(ns,"text");legend.setAttribute("x",left+index*110);legend.setAttribute("y",12);legend.setAttribute("fill",spec.colors[index]);legend.setAttribute("font-size","11");legend.textContent=key;svg.appendChild(legend);
+  });
+  const start=root.document.createElementNS(ns,"text");start.setAttribute("x",left);start.setAttribute("y",174);start.setAttribute("font-size","10");start.textContent="0 mm";svg.appendChild(start);
+  const end=root.document.createElementNS(ns,"text");end.setAttribute("x",right);end.setAttribute("y",174);end.setAttribute("text-anchor","end");end.setAttribute("font-size","10");end.textContent=diagram.length_mm+" mm";svg.appendChild(end);
+  block.appendChild(svg);
+  const extrema=root.document.createElement("p");extrema.className="muted";extrema.textContent=spec.keys.map(k=>k+": min "+diagram.extrema[k].min.value.toPrecision(5)+" در x="+diagram.extrema[k].min.x_mm.toFixed(1)+" mm؛ max "+diagram.extrema[k].max.value.toPrecision(5)+" در x="+diagram.extrema[k].max.x_mm.toFixed(1)+" mm").join(" | ");block.appendChild(extrema);
+  host.appendChild(block);
+ }
 }
 function validateSpatialFrameStations(frameYs,nominalSpacing){
  if(!Array.isArray(frameYs)||frameYs.length<2)throw new RangeError("برای تحلیل فضایی حداقل دو ایستگاه قاب لازم است.");
@@ -75,6 +113,9 @@ function runGreenhouseSpatialAnalysis(){
   // Solver output contains translations in mm and rotations in rad; never mix their units.
   const maxDisplacement=result.analysis.displacements.filter(d=>/_mm$/.test(d.dof)).reduce((m,d)=>Math.max(m,Math.abs(Number(d.value)||0)),0);
   const maxTrussForce=result.analysis.members.filter(e=>e.type==="truss3d").reduce((m,e)=>Math.max(m,Math.abs(Number(e.axial_N)||0)),0);
+  const diagramApi=root.SAHROUDFrameMemberForceDiagrams;
+  if(!diagramApi||typeof diagramApi.analyzeForceDiagrams!=="function")throw new Error("ماژول نمودار نیروهای داخلی بارگذاری نشده است.");
+  const forceDiagrams=diagramApi.analyzeForceDiagrams(result.analysis,40);
   const summary={
    modelType:result.model.modelType,
    nodes:result.topology.nodes,
@@ -83,11 +124,12 @@ function runGreenhouseSpatialAnalysis(){
    truss3dMembers:result.topology.truss3d,
    maxDisplacementComponent_mm:maxDisplacement,
    maxTrussAxialForce_kN:maxTrussForce/1000,
+   frameMemberForceDiagrams:forceDiagrams.length,
    equilibrium:eq,
    checks:result.checks,
    limitations:["ترکیبات بار آیین‌نامه‌ای به‌صورت خودکار تولید نشده‌اند.","تحلیل مرتبه دوم و P-Delta انجام نشده است.","کمانش و ظرفیت اعضا کنترل نشده‌اند.","اتصالات و فونداسیون کنترل نشده‌اند.","فرض گیرداری پای ستون به‌تنهایی ظرفیت واقعی اتصال به بتن را اثبات نمی‌کند."]
   };
-  showResult(summary);
+  showResult(summary,forceDiagrams);
   if(viewState.enabled&&typeof root.drawModel==="function"&&geometryResult.width)root.drawModel(geometryResult);
   status(eq&&eq.passed?"تحلیل فضایی اجرا شد و تعادل عددی کل مدل برقرار است؛ این نتیجه تأیید طراحی نیست.":"تحلیل اجرا شد، اما تعادل کل مدل برقرار نیست یا باید بازبینی شود.",!(eq&&eq.passed));
  }catch(error){
