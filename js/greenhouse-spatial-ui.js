@@ -15,12 +15,24 @@ function showResult(value,diagrams){
  const heading=root.document.createElement("h4");heading.textContent="نمودار نیروهای داخلی اعضای قاب (مبنای محلی عضو)";panel.appendChild(heading);
  const label=root.document.createElement("label");label.textContent="انتخاب عضو قاب";panel.appendChild(label);
  const select=root.document.createElement("select");select.id="spatialForceDiagramMember";
- diagrams.forEach((d,i)=>{const option=root.document.createElement("option");option.value=String(i);option.textContent=d.id+" — "+(d.length_mm/1000).toFixed(3)+" m";select.appendChild(option)});
+ diagrams.forEach(d=>{const option=root.document.createElement("option");option.value=String(d.id);option.textContent=d.id+" — "+(d.length_mm/1000).toFixed(3)+" m";select.appendChild(option)});
  panel.appendChild(select);
  const charts=root.document.createElement("div");charts.id="spatialForceDiagramCharts";panel.appendChild(charts);
  const note=root.document.createElement("p");note.className="muted";note.textContent="نمودارها بر اساس تعادل برش مقطع از انتهای i و بار گسترده یکنواخت محلی رسم می‌شوند. محور افقی طول عضو بر حسب mm است؛ N و V بر حسب N و M بر حسب N·mm. این نمودارها برای truss3d محوری تولید نمی‌شوند و هنوز کنترل ظرفیت/مقاومت مقطع نیستند.";panel.appendChild(note);
- const draw=()=>renderSelectedForceDiagram(charts,diagrams[Number(select.value)]);
- select.addEventListener("change",draw);draw();
+ const draw=()=>{
+  const selected=diagrams.find(d=>String(d.id)===String(select.value))||diagrams[0];
+  if(!selected)return;
+  root.SAHROUDSpatialSelectedMemberId=String(selected.id);
+  renderSelectedForceDiagram(charts,selected);
+  if(typeof root.calculateGeometry==="function"&&typeof root.drawModel==="function"){const p=root.calculateGeometry();if(p&&p.width)root.drawModel(p)}
+ };
+ select.addEventListener("change",draw);
+ root.selectSpatialForceDiagramMember=function(id){
+  const found=diagrams.find(d=>String(d.id)===String(id));
+  if(!found)return false;
+  select.value=String(found.id);draw();return true;
+ };
+ if(diagrams.length){select.value=String(diagrams[0].id);draw()}
  host.replaceChildren(pre,panel);
 }
 function renderSelectedForceDiagram(host,diagram){
