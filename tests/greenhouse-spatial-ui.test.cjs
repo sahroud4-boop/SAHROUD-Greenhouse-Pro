@@ -61,5 +61,9 @@ assert.equal(output.maxTrussAxialForce_kN,4.2,"only axial truss-member forces be
 assert.equal(output.frameMemberForceDiagrams,1,"frame force diagrams must be included in the analysis summary");
 assert.equal(elements.spatialAnalysisOutput.children.length,2,"analysis summary and interactive diagram panel must both render");
 assert.equal(elements.spatialAnalysisOutput.children[1].children[2].id,"spatialForceDiagramMember");
+assert.equal(context.selectSpatialForceDiagramMember("COLUMN-1"),true,"picking a 3D frame member must select its force diagram");
+assert.equal(context.SAHROUDSpatialSelectedMemberId,"COLUMN-1");
+assert.equal(elements.spatialAnalysisOutput.children[1].children[2].value,"COLUMN-1");
+assert.equal(context.selectSpatialForceDiagramMember("UNKNOWN-MEMBER"),false,"unknown model members must not change the diagram selection");
 assert.equal(elements.spatialAnalysisStatus.classList!==undefined,true);
 console.log("Greenhouse spatial UI result-unit regression tests passed.");
