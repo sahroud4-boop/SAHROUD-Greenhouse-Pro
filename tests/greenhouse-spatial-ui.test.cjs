@@ -64,6 +64,11 @@ assert.equal(elements.spatialAnalysisOutput.children[1].children[2].id,"spatialF
 assert.equal(context.selectSpatialForceDiagramMember("COLUMN-1"),true,"picking a 3D frame member must select its force diagram");
 assert.equal(context.SAHROUDSpatialSelectedMemberId,"COLUMN-1");
 assert.equal(elements.spatialAnalysisOutput.children[1].children[2].value,"COLUMN-1");
+const criticalTable=elements.spatialAnalysisOutput.children[1].children[3];
+assert.equal(criticalTable.id,"spatialCriticalMembers","critical force envelope table must render beside the diagram selector");
+assert.equal(criticalTable.children[1].children.length,5,"one governing member row must be shown for N, Vy, Vz, My and Mz");
+criticalTable.children[1].children[0].children[4].children[0].onclick();
+assert.equal(context.SAHROUDSpatialSelectedMemberId,"COLUMN-1","critical-member action must focus the selected member");
 assert.equal(context.selectSpatialForceDiagramMember("UNKNOWN-MEMBER"),false,"unknown model members must not change the diagram selection");
 assert.equal(elements.spatialAnalysisStatus.classList!==undefined,true);
 console.log("Greenhouse spatial UI result-unit regression tests passed.");
