@@ -25,7 +25,7 @@ const context={
    assert.equal(input.geometry.eaveHeightM,5);
    assert.equal(input.geometry.ridgeHeightM,7.4,"roof rise must be added to eaves to obtain absolute ridge elevation");
    return {
-    model:{modelType:"fixture"},
+    model:{modelType:"fixture",elements:[{id:"COLUMN-1",type:"frame3d",role:"column",sectionKey:"column"},{id:"WEB-1",type:"truss3d",role:"transverse-web",sectionKey:"web"}],sectionCatalog:{column:{A:6000,E:200000},web:{A:800,E:200000}}},
     topology:{nodes:10,elements:12,frame3d:4,truss3d:8},
     checks:{designApproval:false},
     analysis:{
@@ -61,10 +61,15 @@ assert.equal(output.maxTrussAxialForce_kN,4.2,"only axial truss-member forces be
 assert.equal(output.frameMemberForceDiagrams,1,"frame force diagrams must be included in the analysis summary");
 assert.equal(elements.spatialAnalysisOutput.children.length,2,"analysis summary and interactive diagram panel must both render");
 assert.equal(elements.spatialAnalysisOutput.children[1].children[2].id,"spatialForceDiagramMember");
+const sectionTable=elements.spatialAnalysisOutput.children[1].children[4];
+assert.equal(sectionTable.id,"spatialSectionAssignments","section assignment audit must render");
+assert.equal(sectionTable.children[1].children.length,2,"each model member must retain its section-family assignment");
+assert.equal(sectionTable.children[1].children[0].children[2].textContent,"column");
+assert.equal(sectionTable.children[1].children[0].children[5].textContent,"خواص پایه ثبت‌شده");
 assert.equal(context.selectSpatialForceDiagramMember("COLUMN-1"),true,"picking a 3D frame member must select its force diagram");
 assert.equal(context.SAHROUDSpatialSelectedMemberId,"COLUMN-1");
 assert.equal(elements.spatialAnalysisOutput.children[1].children[2].value,"COLUMN-1");
-const criticalTable=elements.spatialAnalysisOutput.children[1].children[3];
+const criticalTable=elements.spatialAnalysisOutput.children[1].children[6];
 assert.equal(criticalTable.id,"spatialCriticalMembers","critical force envelope table must render beside the diagram selector");
 assert.equal(criticalTable.children[1].children.length,5,"one governing member row must be shown for N, Vy, Vz, My and Mz");
 criticalTable.children[1].children[0].children[4].children[0].onclick();
