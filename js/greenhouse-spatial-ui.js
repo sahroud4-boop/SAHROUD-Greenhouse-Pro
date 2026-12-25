@@ -5,7 +5,7 @@ function status(message,isError){
  const el=byId("spatialAnalysisStatus");if(!el)return;
  el.textContent=message;el.classList.toggle("error",!!isError);
 }
-function showResult(value,diagrams){
+function showResult(value,diagrams,sectionAssignments){
  const host=byId("spatialAnalysisOutput");if(!host)return;
  const pre=root.document.createElement("pre");
  pre.style.direction="ltr";pre.style.textAlign="left";pre.style.whiteSpace="pre-wrap";pre.style.fontSize="11px";
@@ -17,6 +17,18 @@ function showResult(value,diagrams){
  const select=root.document.createElement("select");select.id="spatialForceDiagramMember";
  diagrams.forEach(d=>{const option=root.document.createElement("option");option.value=String(d.id);option.textContent=d.id+" — "+(d.length_mm/1000).toFixed(3)+" m";select.appendChild(option)});
  panel.appendChild(select);
+ const sectionTitle=root.document.createElement("h4");sectionTitle.textContent="ردیابی مقطع تخصیص‌یافته به هر عضو";panel.appendChild(sectionTitle);
+ const sectionTable=root.document.createElement("table");sectionTable.id="spatialSectionAssignments";
+ const sectionHead=root.document.createElement("thead"),sectionHeadRow=root.document.createElement("tr");
+ ["شناسه عضو","نقش سازه‌ای","خانواده مقطع","A (mm²)","E (MPa)","وضعیت خواص"].forEach(value=>{const th=root.document.createElement("th");th.textContent=value;sectionHeadRow.appendChild(th)});
+ sectionHead.appendChild(sectionHeadRow);sectionTable.appendChild(sectionHead);
+ const sectionBody=root.document.createElement("tbody");
+ (Array.isArray(sectionAssignments)?sectionAssignments:[]).forEach(item=>{
+  const row=root.document.createElement("tr");
+  [item.memberId,item.role,item.sectionKey,item.A==null?"—":String(item.A),item.E==null?"—":String(item.E),item.status].forEach(value=>{const cell=root.document.createElement("td");cell.textContent=String(value);row.appendChild(cell)});
+  sectionBody.appendChild(row);
+ });
+ sectionTable.appendChild(sectionBody);panel.appendChild(sectionTable);
  const criticalTitle=root.document.createElement("h4");criticalTitle.textContent="اعضای بحرانی بر اساس بیشینه قدرمطلق نیرو و لنگر";panel.appendChild(criticalTitle);
  const criticalTable=root.document.createElement("table");criticalTable.id="spatialCriticalMembers";
  const criticalHead=root.document.createElement("thead"),headRow=root.document.createElement("tr");
@@ -157,6 +169,11 @@ function runGreenhouseSpatialAnalysis(){
   const diagramApi=root.SAHROUDFrameMemberForceDiagrams;
   if(!diagramApi||typeof diagramApi.analyzeForceDiagrams!=="function")throw new Error("ماژول نمودار نیروهای داخلی بارگذاری نشده است.");
   const forceDiagrams=diagramApi.analyzeForceDiagrams(result.analysis,40);
+  const sectionAssignments=result.model.elements.map(element=>{
+   const family=element.sectionKey||null,properties=family&&result.model.sectionCatalog?result.model.sectionCatalog[family]:null;
+   const complete=!!(properties&&Number.isFinite(Number(properties.A))&&Number(properties.A)>0&&Number.isFinite(Number(properties.E))&&Number(properties.E)>0);
+   return {memberId:element.id,role:element.role||element.type,sectionKey:family||"نامشخص",A:properties?properties.A:null,E:properties?properties.E:null,status:complete?"خواص پایه ثبت‌شده":"نیازمند بررسی"};
+  });
   const summary={
    modelType:result.model.modelType,
    nodes:result.topology.nodes,
@@ -170,7 +187,7 @@ function runGreenhouseSpatialAnalysis(){
    checks:result.checks,
    limitations:["ترکیبات بار آیین‌نامه‌ای به‌صورت خودکار تولید نشده‌اند.","تحلیل مرتبه دوم و P-Delta انجام نشده است.","کمانش و ظرفیت اعضا کنترل نشده‌اند.","اتصالات و فونداسیون کنترل نشده‌اند.","فرض گیرداری پای ستون به‌تنهایی ظرفیت واقعی اتصال به بتن را اثبات نمی‌کند."]
   };
-  showResult(summary,forceDiagrams);
+  showResult(summary,forceDiagrams,sectionAssignments);
   if(viewState.enabled&&typeof root.drawModel==="function"&&geometryResult.width)root.drawModel(geometryResult);
   status(eq&&eq.passed?"تحلیل فضایی اجرا شد و تعادل عددی کل مدل برقرار است؛ این نتیجه تأیید طراحی نیست.":"تحلیل اجرا شد، اما تعادل کل مدل برقرار نیست یا باید بازبینی شود.",!(eq&&eq.passed));
  }catch(error){
