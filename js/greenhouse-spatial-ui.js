@@ -17,6 +17,35 @@ function showResult(value,diagrams){
  const select=root.document.createElement("select");select.id="spatialForceDiagramMember";
  diagrams.forEach(d=>{const option=root.document.createElement("option");option.value=String(d.id);option.textContent=d.id+" — "+(d.length_mm/1000).toFixed(3)+" m";select.appendChild(option)});
  panel.appendChild(select);
+ const criticalTitle=root.document.createElement("h4");criticalTitle.textContent="اعضای بحرانی بر اساس بیشینه قدرمطلق نیرو و لنگر";panel.appendChild(criticalTitle);
+ const criticalTable=root.document.createElement("table");criticalTable.id="spatialCriticalMembers";
+ const criticalHead=root.document.createElement("thead"),headRow=root.document.createElement("tr");
+ ["کمیت","عضو","مقدار","موقعیت در عضو","انتخاب"].forEach(text=>{const th=root.document.createElement("th");th.textContent=text;headRow.appendChild(th)});
+ criticalHead.appendChild(headRow);criticalTable.appendChild(criticalHead);
+ const criticalBody=root.document.createElement("tbody");
+ const metricSpecs=[
+  {key:"N_N",label:"محوری N",unit:"N"},
+  {key:"Vy_N",label:"برشی Vy",unit:"N"},
+  {key:"Vz_N",label:"برشی Vz",unit:"N"},
+  {key:"My_Nmm",label:"خمشی My",unit:"N·mm"},
+  {key:"Mz_Nmm",label:"خمشی Mz",unit:"N·mm"}
+ ];
+ metricSpecs.forEach(spec=>{
+  let best=null;
+  diagrams.forEach(d=>{
+   const values=d.extrema?.[spec.key];if(!values)return;
+   [values.min,values.max].forEach(point=>{
+    if(!point||!Number.isFinite(Number(point.value)))return;
+    if(!best||Math.abs(Number(point.value))>Math.abs(best.value))best={id:d.id,value:Number(point.value),x_mm:Number(point.x_mm),length_mm:d.length_mm};
+   });
+  });
+  if(!best)return;
+  const row=root.document.createElement("tr");
+  [spec.label,String(best.id),best.value.toPrecision(6)+" "+spec.unit,best.x_mm.toFixed(1)+" / "+best.length_mm.toFixed(1)+" mm"].forEach(value=>{const cell=root.document.createElement("td");cell.textContent=value;row.appendChild(cell)});
+  const actionCell=root.document.createElement("td"),pick=root.document.createElement("button");pick.type="button";pick.textContent="نمایش عضو";pick.addEventListener("click",()=>root.selectSpatialForceDiagramMember(best.id));actionCell.appendChild(pick);row.appendChild(actionCell);
+  criticalBody.appendChild(row);
+ });
+ criticalTable.appendChild(criticalBody);panel.appendChild(criticalTable);
  const charts=root.document.createElement("div");charts.id="spatialForceDiagramCharts";panel.appendChild(charts);
  const note=root.document.createElement("p");note.className="muted";note.textContent="نمودارها بر اساس تعادل برش مقطع از انتهای i و بار گسترده یکنواخت محلی رسم می‌شوند. محور افقی طول عضو بر حسب mm است؛ N و V بر حسب N و M بر حسب N·mm. این نمودارها برای truss3d محوری تولید نمی‌شوند و هنوز کنترل ظرفیت/مقاومت مقطع نیستند.";panel.appendChild(note);
  const draw=()=>{
