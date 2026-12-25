@@ -20,6 +20,12 @@ assert.equal(built.checks.codeComplianceVerified,false);
 assert.equal(built.checks.designApproval,false);
 assert.ok(built.analysis.equilibrium&&built.analysis.equilibrium.passed,"unloaded integrated model must satisfy global equilibrium");
 assert.equal(built.analysis.members.length,built.model.elements.length);
+assert.equal(built.model.sectionCatalog.column.A,6000,"model must retain the selected column section properties");
+assert.equal(built.model.elements.find(e=>e.role==="column").sectionKey,"column","column elements must identify their assigned section family");
+assert.equal(built.model.elements.find(e=>e.role==="transverse-topChord").sectionKey,"chord","top chords must identify the chord section family");
+assert.equal(built.model.elements.find(e=>e.role==="transverse-web").sectionKey,"web","web members must identify the web section family");
+assert.ok(built.model.elements.filter(e=>e.role==="longitudinal-roof-purlin").every(e=>e.sectionKey==="longitudinalPurlin"),"roof purlins must retain their section-family provenance");
+
 const ridgeNode=built.model.nodes.findIndex(p=>Math.abs(p.x)<1e-8&&Math.abs(p.y-6000)<1e-8&&Math.abs(p.z-7400)<1e-8);
 assert.ok(ridgeNode>=0,"the expected ridge node must exist in the shared spatial topology");
 const loaded=buildAndAnalyze({...base,loads:[{node:ridgeNode,fx:0,fy:0,fz:-1000,caseKey:"G"}]});
