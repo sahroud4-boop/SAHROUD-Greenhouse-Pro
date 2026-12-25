@@ -3,16 +3,18 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const vm=require("node:vm");
 
+function element(tag){return {tag,style:{},children:[],attributes:{},classList:{toggle(){}},appendChild(child){this.children.push(child);return child},replaceChildren(...children){this.children=children;this.child=children[0]},setAttribute(k,v){this.attributes[k]=v},addEventListener(name,fn){this["on"+name]=fn},textContent:"",value:""}}
 const elements={
  spatialAnalysisStatus:{textContent:"",classList:{toggle(){}}},
- spatialAnalysisOutput:{replaceChildren(child){this.child=child}},
+ spatialAnalysisOutput:{replaceChildren(...children){this.children=children;this.child=children[0]}},
  spatialSectionsJson:{value:"{}"},
  spatialLoadsJson:{value:"{}"}
 };
 const context={
  document:{
   getElementById(id){return elements[id]||null},
-  createElement(){return {style:{},textContent:""}}
+  createElement(tag){return element(tag)},
+  createElementNS(ns,tag){return element(tag)}
  },
  calculateGeometry(){return {frameYs:[0,6,12,18,20]}},
  geometryParams(){return {length:20,spacing:6,bays:1,bayWidth:12,height:5,ridge:2.4,columnEmbedment:.65,transverseTrussPanels:4}},
@@ -55,5 +57,8 @@ assert.equal(context.validateSpatialFrameStations([0,6,12,18,20],6).hasIrregular
 assert.throws(()=>context.validateSpatialFrameStations([0,5,4],5),/صعودی/);
 assert.equal(output.maxDisplacementComponent_mm,3,"rotations in radians must not be mixed with translations in mm");
 assert.equal(output.maxTrussAxialForce_kN,4.2,"only axial truss-member forces belong in the truss force summary");
+assert.equal(output.frameMemberForceDiagrams,1,"frame force diagrams must be included in the analysis summary");
+assert.equal(elements.spatialAnalysisOutput.children.length,2,"analysis summary and interactive diagram panel must both render");
+assert.equal(elements.spatialAnalysisOutput.children[1].children[1].id,"spatialForceDiagramMember");
 assert.equal(elements.spatialAnalysisStatus.classList!==undefined,true);
 console.log("Greenhouse spatial UI result-unit regression tests passed.");
