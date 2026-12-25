@@ -209,7 +209,7 @@ function buildGreenhouseSpatialModel(input){
    if(el.type==="frame2d"){
     const a=frame2d.nodes[el.i],b=frame2d.nodes[el.j];
     const bottom=map.get(el.i),top=map.get(el.j),ground=node(stationX,a.x,0,"column-groundline");
-    const props={A:col.A,E:col.E,G:col.G,Iy:col.Iy,Iz:col.Iz,J:col.J,orientation:{localY:{x:0,y:1,z:0}},role:"column"};
+    const props={A:col.A,E:col.E,G:col.G,Iy:col.Iy,Iz:col.Iz,J:col.J,orientation:{localY:{x:0,y:1,z:0}},role:"column",sectionKey:"column"};
     if(a.y< -1e-8){
      const idx=addElement({id:"COL-BELOW-"+(stationXs.indexOf(stationX)+1)+"-"+el.id,type:"frame3d",i:bottom,j:ground,...props,segment:"embedded"});
      frameColumnElements.push(idx);columnCount.belowGround++;
@@ -218,28 +218,28 @@ function buildGreenhouseSpatialModel(input){
     frameColumnElements.push(idx);columnCount.aboveGround++;
     if(a.y>=-1e-8)throw new RangeError("پای ستون باید پایین‌تر از تراز زمین باشد تا طول مدفون کنترل شود.");
    }else{
-    addElement({id:"X"+(stationXs.indexOf(stationX)+1)+"-"+el.id,type:"truss3d",i:map.get(el.i),j:map.get(el.j),A:el.role==="topChord"||el.role==="bottomChord"?chord.A:web.A,E:el.E,section:el.role==="topChord"||el.role==="bottomChord"?chord.section:web.section,role:"transverse-"+el.role,behavior:"axial-only"});
+    addElement({id:"X"+(stationXs.indexOf(stationX)+1)+"-"+el.id,type:"truss3d",i:map.get(el.i),j:map.get(el.j),A:el.role==="topChord"||el.role==="bottomChord"?chord.A:web.A,E:el.E,section:el.role==="topChord"||el.role==="bottomChord"?chord.section:web.section,sectionKey:el.role==="topChord"||el.role==="bottomChord"?"chord":"web",role:"transverse-"+el.role,behavior:"axial-only"});
    }
   }
   const baseIds=frame2d.elements.filter(e=>e.type==="frame2d").map(e=>map.get(e.i));
   baseIds.forEach(id=>restraints.push({node:id,dofs:[true,true,true,true,true,true]}));
  }
  for(const m of long.members){
-  const sec=m.role==="longitudinal-eave-rail"||m.role==="longitudinal-ridge-rail"?rail:brace;
-  addElement({id:m.id,type:"truss3d",i:longNodeMap[m.i],j:longNodeMap[m.j],A:sec.A,E:sec.E,section:sec.section,role:m.role,behavior:"axial-only",designAssumption:"axial-only idealization; verify connection and bending behavior"});
+  const isRail=m.role==="longitudinal-eave-rail"||m.role==="longitudinal-ridge-rail",sec=isRail?rail:brace;
+  addElement({id:m.id,type:"truss3d",i:longNodeMap[m.i],j:longNodeMap[m.j],A:sec.A,E:sec.E,section:sec.section,sectionKey:isRail?"longitudinalRail":"longitudinalBrace",role:m.role,behavior:"axial-only",designAssumption:"axial-only idealization; verify connection and bending behavior"});
  }
  const topNodes=new Set(),bottomNodes=new Set();
  frame2d.elements.filter(e=>e.type==="truss2d"&&e.role==="topChord").forEach(e=>{topNodes.add(e.i);topNodes.add(e.j)});
  frame2d.elements.filter(e=>e.type==="truss2d"&&e.role==="bottomChord").forEach(e=>{bottomNodes.add(e.i);bottomNodes.add(e.j)});
  for(let bay=0;bay<bays;bay++){
-  for(const id of topNodes){const a=stationNodeMaps[bay].get(id),b=stationNodeMaps[bay+1].get(id),edge=[Math.min(a,b),Math.max(a,b)].join(":");if(!edgeSet.has(edge))addElement({id:"PURLIN-"+(bay+1)+"-"+id,type:"truss3d",i:a,j:b,A:purlin.A,E:purlin.E,section:purlin.section,role:"longitudinal-roof-purlin",behavior:"axial-only",designAssumption:"axial-only idealization; verify purlin bending and restraint design"})}
-  for(const id of bottomNodes){const a=stationNodeMaps[bay].get(id),b=stationNodeMaps[bay+1].get(id),edge=[Math.min(a,b),Math.max(a,b)].join(":");if(!edgeSet.has(edge))addElement({id:"BOTTOM-TIE-"+(bay+1)+"-"+id,type:"truss3d",i:a,j:b,A:bottomTie.A,E:bottomTie.E,section:bottomTie.section,role:"longitudinal-bottom-chord-tie",behavior:"axial-only",designAssumption:"axial-only idealization; verify actual bottom-chord restraint detail"})}
+  for(const id of topNodes){const a=stationNodeMaps[bay].get(id),b=stationNodeMaps[bay+1].get(id),edge=[Math.min(a,b),Math.max(a,b)].join(":");if(!edgeSet.has(edge))addElement({id:"PURLIN-"+(bay+1)+"-"+id,type:"truss3d",i:a,j:b,A:purlin.A,E:purlin.E,section:purlin.section,sectionKey:"longitudinalPurlin",role:"longitudinal-roof-purlin",behavior:"axial-only",designAssumption:"axial-only idealization; verify purlin bending and restraint design"})}
+  for(const id of bottomNodes){const a=stationNodeMaps[bay].get(id),b=stationNodeMaps[bay+1].get(id),edge=[Math.min(a,b),Math.max(a,b)].join(":");if(!edgeSet.has(edge))addElement({id:"BOTTOM-TIE-"+(bay+1)+"-"+id,type:"truss3d",i:a,j:b,A:bottomTie.A,E:bottomTie.E,section:bottomTie.section,sectionKey:"longitudinalBottomTie",role:"longitudinal-bottom-chord-tie",behavior:"axial-only",designAssumption:"axial-only idealization; verify actual bottom-chord restraint detail"})}
  }
  const roofLoads=input.roofLoads?buildSpatialRoofLoads({nodes,elements,geometry:{bays,spacing,stationXsM,tributaryWidths},roofLoads:input.roofLoads}):[];
  const wallWindMemberLoads=input.wallWindLoads?buildSpatialWallWindMemberLoads({nodes,elements,geometry:{bays,spacing,stationXsM,tributaryWidths,eave,width},wallWindLoads:input.wallWindLoads}):[];
  const endWallWindLoads=input.endWallWindLoads?buildSpatialEndWallWindLoads({nodes,elements,geometry:{bays,spacing,stationXsM,eave,width,ridge},endWallWindLoads:input.endWallWindLoads}):[];
  const loads=(Array.isArray(input.loads)?input.loads:[]).concat(roofLoads,endWallWindLoads);for(const load of loads){if(!Number.isInteger(load.node)||load.node<0||load.node>=nodes.length)throw new RangeError("شماره گره بار فضایی نامعتبر است.");const values=[load.fx??0,load.fy??0,load.fz??0,load.mx??0,load.my??0,load.mz??0].map(Number);if(!values.every(Number.isFinite))throw new TypeError("مولفه‌های بار فضایی باید متناهی باشند.");}
- const model={modelType:"sahroud-greenhouse-spatial-frame-truss-3d",units:"N, mm, MPa, mm2, mm4",geometry:{lengthM:length,widthM:width,baySpacingM:spacing,bays,stations:bays+1,frameStationsM:stationXsM.slice(),eaveHeightM:eave,ridgeHeightM:ridge,columnEmbedmentM:embed,transverseTrussPanels:Number(g.transverseTrussPanels||4)},nodes,elements,restraints,loads,memberLoads:wallWindMemberLoads,checks:{sharedNodesMerged:true,duplicateEdgesRejected:true,columnSplitAtGroundline:true,longitudinalBracingIncluded:true,roofAndWallLoadsTransferred:roofLoads.length+wallWindMemberLoads.length+endWallWindLoads.length>0,loadCombinationsComplete:false,secondOrderEffects:false,bucklingChecks:false,connectionChecks:false,foundationChecks:false,designApproval:false}};
+ const model={modelType:"sahroud-greenhouse-spatial-frame-truss-3d",units:"N, mm, MPa, mm2, mm4",geometry:{lengthM:length,widthM:width,baySpacingM:spacing,bays,stations:bays+1,frameStationsM:stationXsM.slice(),eaveHeightM:eave,ridgeHeightM:ridge,columnEmbedmentM:embed,transverseTrussPanels:Number(g.transverseTrussPanels||4)},nodes,elements,restraints,loads,memberLoads:wallWindMemberLoads,sectionCatalog:{column:col,chord,web,longitudinalRail:rail,longitudinalBrace:brace,longitudinalPurlin:purlin,longitudinalBottomTie:bottomTie},checks:{sharedNodesMerged:true,duplicateEdgesRejected:true,columnSplitAtGroundline:true,longitudinalBracingIncluded:true,roofAndWallLoadsTransferred:roofLoads.length+wallWindMemberLoads.length+endWallWindLoads.length>0,loadCombinationsComplete:false,secondOrderEffects:false,bucklingChecks:false,connectionChecks:false,foundationChecks:false,designApproval:false}};
  return {model,topology:{nodes:nodes.length,elements:elements.length,frame3d:elements.filter(e=>e.type==="frame3d").length,truss3d:elements.filter(e=>e.type==="truss3d").length,longitudinalMembers:long.members.length,transverseMembers:frame2d.elements.filter(e=>e.type==="truss2d").length*(bays+1),columns:frameColumnElements.length,...columnCount},longitudinal:long,checks:{sharedEaveAndRidgeNodesMerged:true,groundlineNodesConnectBracing:true,allElementEdgesUnique:edgeSet.size===elements.length,allMemberLengthsPositive:elements.every(e=>{const a=nodes[e.i],b=nodes[e.j];return Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)>1e-8}),supportsAtEmbeddedColumnBases:restraints.length===2*(bays+1),designApproval:false}};
 }
 const api={buildGreenhouseSpatialModel,buildSpatialRoofLoads,buildSpatialWallWindLoads,buildSpatialWallWindMemberLoads,buildSpatialEndWallWindLoads};
