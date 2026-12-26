@@ -172,7 +172,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
     <div class="stat"><small>عرض کل</small><strong id="widthStat">—</strong></div><div class="stat"><small>مساحت کف</small><strong id="floorStat">—</strong></div><div class="stat"><small>تعداد قاب</small><strong id="frameStat">—</strong></div><div class="stat"><small>سطح پوشش</small><strong id="coverStat">—</strong></div>
    </div>
    <div class="columns">
-    <div class="card"><div class="pagehead"><h3>مدل سه‌بعدی تعاملی گلخانه</h3><div class="toolbar"><button class="btn-soft" onclick="setModelView('iso')">ایزومتریک</button><button class="btn-soft" onclick="setModelView('front')">نمای عرضی خرپا</button><button class="btn-soft" onclick="setModelView('side')">نمای طولی</button><button class="btn-soft" onclick="setModelView('top')">پلان بالا</button><button class="btn-soft" onclick="resetModelView()">بازنشانی</button></div></div><div class="visual"><canvas id="model" aria-label="مدل سه‌بعدی تعاملی گلخانه همراه خرپاهای عرضی" tabindex="0"></canvas></div><div class="long-truss-legend"><span><i class="long-truss-dot" style="background:#087f5b"></i>ستون و قاب اصلی</span><span><i class="long-truss-dot" style="background:#a86d16"></i>وتر فوقانی خرپا</span><span><i class="long-truss-dot" style="background:#1675a8"></i>وتر تحتانی</span><span><i class="long-truss-dot" style="background:#7444a5"></i>قائم‌ها</span><span><i class="long-truss-dot" style="background:#c04b78"></i>قطری‌ها</span><span><i class="long-truss-dot" style="background:#c45b28"></i>مهاربند طولی و سقفی</span></div><p class="muted">با کشیدن ماوس مدل را بچرخانید؛ با چرخ ماوس بزرگ‌نمایی کنید. خرپاهای عرضی در تمام قاب‌های نمایش‌داده‌شده با رنگ مجزا ترسیم می‌شوند. این مدل هندسی تعاملی برای مشاهده است و جایگزین مدل BIM/CAD اجرایی یا تحلیل سازه‌ای نیست.</p></div>
+    <div class="card"><div class="pagehead"><h3>مدل سه‌بعدی تعاملی گلخانه</h3><div class="toolbar"><button class="btn-soft" onclick="setModelView('iso')">ایزومتریک</button><button class="btn-soft" onclick="setModelView('front')">نمای عرضی خرپا</button><button class="btn-soft" onclick="setModelView('side')">نمای طولی</button><button class="btn-soft" onclick="setModelView('top')">پلان بالا</button><button class="btn-soft" onclick="resetModelView()">بازنشانی</button><button class="btn-soft" id="spatialTopologyOverlayBtn" onclick="toggleSpatialTopologyOverlay()" aria-pressed="false">نمایش توپولوژی تحلیل‌شده</button></div></div><div class="visual"><canvas id="model" aria-label="مدل سه‌بعدی تعاملی گلخانه همراه خرپاهای عرضی" tabindex="0"></canvas></div><div class="long-truss-legend"><span><i class="long-truss-dot" style="background:#087f5b"></i>ستون و قاب اصلی</span><span><i class="long-truss-dot" style="background:#a86d16"></i>وتر فوقانی خرپا</span><span><i class="long-truss-dot" style="background:#1675a8"></i>وتر تحتانی</span><span><i class="long-truss-dot" style="background:#7444a5"></i>قائم‌ها</span><span><i class="long-truss-dot" style="background:#c04b78"></i>قطری‌ها</span><span><i class="long-truss-dot" style="background:#c45b28"></i>مهاربند طولی و سقفی</span></div><p class="muted">با کشیدن ماوس مدل را بچرخانید؛ با چرخ ماوس بزرگ‌نمایی کنید. خرپاهای عرضی در تمام قاب‌های نمایش‌داده‌شده با رنگ مجزا ترسیم می‌شوند. این مدل هندسی تعاملی برای مشاهده است و جایگزین مدل BIM/CAD اجرایی یا تحلیل سازه‌ای نیست.</p></div>
     <div class="card"><h3>خلاصه هندسی</h3><table><tbody>
      <tr><td>عرض کل</td><td id="vWidth">—</td></tr><tr><td>طول</td><td id="vLength">—</td></tr><tr><td>ارتفاع ستون از روی پی</td><td id="vHeight">—</td></tr><tr><td>طول مدفون ستون در بتن</td><td id="vColumnEmbedded">—</td></tr><tr><td>طول کل هر ستون برای متره و خرید</td><td id="vColumnTotal">—</td></tr><tr><td>ارتفاع تاج</td><td id="vRidge">—</td></tr><tr><td>طول واقعی شیب سقف</td><td id="vSlope">—</td></tr><tr><td>زاویه واقعی سقف از ارتفاع تاج</td><td id="vActualSlope">—</td></tr><tr><td>مساحت سقف</td><td id="vRoof">—</td></tr><tr><td>مساحت دیوارها</td><td id="vWalls">—</td></tr>
     </tbody></table></div>
@@ -646,6 +646,20 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
 
  <div class="status" id="longTrussTestStatus"></div><div id="longTrussTestOutput"></div><div id="longTrussOutput"></div>
  <div class="notice">محدودیت‌ها: این ماژول خرپای محوری ایده‌آل‌شده است، نه قاب فضایی خمشی کامل و نه مدل کاملاً کوپل‌شده با حل‌گر قاب 2D. برای کنترل سرعت حل متراکم، پنج مقطع طولی نماینده در طول گلخانه ساخته می‌شود و حداکثر شش دهانه پذیرفته می‌شود. مهاربندها در دو پنل انتهایی فرض می‌شوند. برای جلوگیری از مکانیزم هندسی، در هر مقطع عرضی قطری‌های معادل از پای دهانه به گره تاج اضافه می‌شوند؛ برای ستون‌ها، رفترها، اعضای طولی، مهاربندهای سقف/دیوار و کلاف/قطری‌های عرضی می‌توان مقاطع مستقل از بانک انتخاب کرد؛ گروه‌های بدون انتخاب از مقطع پیش‌فرض استفاده می‌کنند. سختی خمشی، کمانش، رفتار کششی/فشاری واقعی مهاربند، اتصالات، دیافراگم پوشش، لغزش پایه و اندرکنش با قاب‌های عرضی مدل نشده‌اند. نیروی طولی یک سناریوی کاربر است و فشار طراحی باد از شهر استخراج نمی‌شود؛ نتیجه برای طراحی اجرایی یا تأیید ایمنی کافی نیست.</div>
+ </div>
+ <div class="card" style="margin-top:14px">
+  <h3>تحلیل یکپارچه قاب و خرپای فضایی سه‌بعدی</h3>
+  <p class="muted">این بخش از هندسه فعلی گلخانه، سازنده مدل فضایی و حل‌گر قاب/خرپای 3D موجود استفاده می‌کند. خواص مقاطع باید از دیتاشیت معتبر وارد شوند؛ مقادیر خالی یا نامعلوم حدس زده نمی‌شوند. فشارها و بارها نیز فقط در صورت ورود صریح کاربر اعمال خواهند شد.</p>
+  <div class="notice">برای ستون frame3d، A و E و G و Iy و Iz و J لازم است. برای سایر گروه‌ها A و E لازم است. واحدها: A بر حسب mm²، E و G بر حسب MPa، ممان‌های اینرسی و J بر حسب mm⁴. این فرم جایگزین دیتاشیت و کنترل جهت محورهای مقطع نیست.</div>
+  <label>خواص مقاطع مدل فضایی — JSON</label>
+  <textarea id="spatialSectionsJson" rows="12" spellcheck="false" style="direction:ltr;text-align:left;font-family:Consolas,monospace;font-size:11px" placeholder='ابتدا «ساخت قالب مقاطع» را بزنید و مقادیر را از دیتاشیت وارد کنید.'></textarea>
+  <div class="toolbar"><button class="btn-soft" onclick="createSpatialSectionTemplate()">ساخت قالب مقاطع</button></div>
+  <label>بارهای صریح مدل فضایی — JSON اختیاری</label>
+  <textarea id="spatialLoadsJson" rows="7" spellcheck="false" style="direction:ltr;text-align:left;font-family:Consolas,monospace;font-size:11px" placeholder='{}'></textarea>
+  <p class="muted">ساختار ورودی بار می‌تواند شامل loads (بار گره‌ای)، roofLoads، wallWindLoads و endWallWindLoads باشد. فشار باد/سقف باید از مبنای طراحی معتبر و با واحد kPa وارد شود. این بخش ضرایب آیین‌نامه‌ای یا بار قانونی شاهرود را خودکار حدس نمی‌زند.</p>
+  <div class="toolbar"><button onclick="runGreenhouseSpatialAnalysis()">ساخت مدل و اجرای تحلیل فضایی 3D</button></div>
+  <div class="status" id="spatialAnalysisStatus"></div>
+  <div id="spatialAnalysisOutput"></div>
  </div>
 </section>
 
@@ -2590,10 +2604,17 @@ function drawModel(p){
  const gridStep=Math.max(5,Math.ceil(Math.max(bw*bays,L)/8/5)*5);
  for(let x=gridStep;x<bw*bays;x+=gridStep)add([x,0,0],[x,L,0],"#dce9e1",.55);
  for(let y=gridStep;y<L;y+=gridStep)add([0,y,0],[bays*bw,y,0],"#dce9e1",.55);
+ const spatialState=window.SAHROUDGreenhouseSpatialViewState,spatialView=window.SAHROUDGreenhouseSpatialView;
+ if(spatialState?.enabled&&spatialState.lastResult?.model&&spatialView?.matchesGeometry(spatialState.lastResult.model,p)){
+  for(const segment of spatialView.buildSegments(spatialState.lastResult.model,pt))segments.push(segment);
+  ctx.fillStyle="#087f5b";ctx.font="bold 11px Tahoma";ctx.textAlign="right";ctx.fillText("لایه توپولوژی واقعی مدل تحلیل فضایی",w-12,74);
+ }
  segments.sort((a,b)=>(a.a.depth+a.b.depth)-(b.a.depth+b.b.depth));
+ window.SAHROUDSpatialProjectedSegments=segments.filter(q=>q.elementId);
  for(const q of segments){
+  const selected=!!q.elementId&&String(q.elementId)===String(window.SAHROUDSpatialSelectedMemberId||"");
   ctx.beginPath();ctx.moveTo(q.a.x,q.a.y);ctx.lineTo(q.b.x,q.b.y);
-  ctx.strokeStyle=q.color;ctx.lineWidth=q.width;ctx.stroke();
+  ctx.strokeStyle=selected?"#e11d48":q.color;ctx.lineWidth=q.width+(selected?2.8:0);ctx.stroke();
  }
  ctx.fillStyle="#365d4c";ctx.font="12px Tahoma";ctx.textAlign="right";
  ctx.fillText("مدل هندسی سه‌بعدی · نمای تعاملی",w-12,20);
@@ -2606,7 +2627,19 @@ function drawModel(p){
 (function bindModelControls(){
  const c=$("model");if(!c)return;
  c.style.touchAction="none";
- c.addEventListener("pointerdown",e=>{modelPointer={x:e.clientX,y:e.clientY};if(c.setPointerCapture)c.setPointerCapture(e.pointerId)});
+ let clickStart=null;
+ const hitTestSpatialMember=(event)=>{
+  const rect=c.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;
+  const list=window.SAHROUDSpatialProjectedSegments||[];let best=null,bestDistance=Infinity;
+  for(const segment of list){
+   const ax=segment.a.x,ay=segment.a.y,bx=segment.b.x,by=segment.b.y,dx=bx-ax,dy=by-ay;
+   const length2=dx*dx+dy*dy,t=length2?Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/length2)):0;
+   const distance=Math.hypot(x-(ax+t*dx),y-(ay+t*dy));
+   if(distance<bestDistance){bestDistance=distance;best=segment}
+  }
+  if(best&&bestDistance<=9&&typeof window.selectSpatialForceDiagramMember==="function")window.selectSpatialForceDiagramMember(best.elementId);
+ };
+ c.addEventListener("pointerdown",e=>{modelPointer={x:e.clientX,y:e.clientY};clickStart={x:e.clientX,y:e.clientY};if(c.setPointerCapture)c.setPointerCapture(e.pointerId)});
  c.addEventListener("pointermove",e=>{
   if(!modelPointer)return;
   const dx=e.clientX-modelPointer.x,dy=e.clientY-modelPointer.y;
@@ -2614,8 +2647,11 @@ function drawModel(p){
   modelCamera.yaw-=dx*.009;modelCamera.pitch=Math.max(-.15,Math.min(Math.PI/2,modelCamera.pitch+dy*.007));
   if(geomResult.width)drawModel(geomResult);
  });
- const release=()=>{modelPointer=null};
- c.addEventListener("pointerup",release);c.addEventListener("pointercancel",release);c.addEventListener("lostpointercapture",release);
+ const release=e=>{
+  if(e&&clickStart&&Math.hypot(e.clientX-clickStart.x,e.clientY-clickStart.y)<4)hitTestSpatialMember(e);
+  modelPointer=null;clickStart=null;
+ };
+ c.addEventListener("pointerup",release);c.addEventListener("pointercancel",()=>{modelPointer=null;clickStart=null});c.addEventListener("lostpointercapture",()=>{modelPointer=null;clickStart=null});
  c.addEventListener("wheel",e=>{e.preventDefault();modelCamera.zoom=Math.max(.45,Math.min(3.2,modelCamera.zoom*(e.deltaY<0?1.1:.91)));if(geomResult.width)drawModel(geomResult)},{passive:false});
 })();
 
@@ -3366,6 +3402,14 @@ window.SAHROUDGetFrameAnalysisSnapshot=function(){
 <script src="js/column-buckling-snapshot-adapter.js"></script>
 <script src="js/column-buckling-evidence-audit.js"></script>
 <script src="js/column-buckling-evidence-audit-panel.js"></script>
+<script src="js/greenhouse-mixed-frame-truss-model.js"></script>
+<script src="js/greenhouse-longitudinal-bracing.js"></script>
+<script src="js/greenhouse-spatial-model.js"></script>
+<script src="js/mixed-frame-truss-3d-solver.js"></script>
+<script src="js/frame-member-force-diagrams.js"></script>
+<script src="js/greenhouse-spatial-integration.js"></script>
+<script src="js/greenhouse-spatial-view.js"></script>
+<script src="js/greenhouse-spatial-ui.js"></script>
 <script src="js/structural-load-register.js"></script>
 </body>
 </html>

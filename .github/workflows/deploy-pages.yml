@@ -73,6 +73,22 @@ jobs:
           node --check js/structural-combination-basis.js
           node --check js/frame-load-distribution.js
           node --check js/frame-load-cases.js
+          node --check js/greenhouse-mixed-frame-truss-model.js
+          node --check js/greenhouse-load-combinations.js
+          node --check js/mixed-frame-truss-3d-solver.js
+          node --check js/frame-member-force-diagrams.js
+          node --check tests/frame-member-force-diagrams.test.cjs
+          node --check tests/mixed-frame-truss-3d-solver.test.cjs
+          node --check js/greenhouse-longitudinal-bracing.js
+          node --check js/greenhouse-spatial-model.js
+          node --check js/greenhouse-spatial-integration.js
+          node --check js/greenhouse-spatial-view.js
+          node --check tests/greenhouse-spatial-view.test.cjs
+          node --check js/greenhouse-spatial-ui.js
+          node --check tests/greenhouse-spatial-model.test.cjs
+          node --check tests/greenhouse-spatial-integration.test.cjs
+          node --check tests/greenhouse-spatial-ui.test.cjs
+          node --check tests/greenhouse-load-combinations.test.cjs
           node --check js/irrigation-network.js
 
       - name: Validate member demand envelope syntax
@@ -132,6 +148,23 @@ jobs:
       - name: Run structural combination basis tests
         run: node tests/structural-combination-basis.test.cjs
 
+      - name: Run explicit greenhouse spatial load combination regression tests
+        run: node tests/greenhouse-load-combinations.test.cjs
+
+      - name: Run mixed 3D frame-truss solver regression tests
+        run: node tests/mixed-frame-truss-3d-solver.test.cjs
+      - name: Run frame member force diagram regression tests
+        run: node tests/frame-member-force-diagrams.test.cjs
+      - name: Run greenhouse spatial model topology and load-transfer regression tests
+        run: node tests/greenhouse-spatial-model.test.cjs
+
+      - name: Run greenhouse spatial model-to-solver integration tests
+        run: node tests/greenhouse-spatial-integration.test.cjs
+      - name: Run greenhouse spatial topology view adapter tests
+        run: node tests/greenhouse-spatial-view.test.cjs
+      - name: Run greenhouse spatial UI result-unit regression tests
+        run: node tests/greenhouse-spatial-ui.test.cjs
+
       - name: Run greenhouse connection assumptions regression tests
         run: node tests/greenhouse-connection-assumptions.test.cjs
 
@@ -139,6 +172,8 @@ jobs:
         run: node tests/frame-solver.test.cjs
       - name: Run mixed 2D frame-truss solver regression tests
         run: node tests/mixed-frame-truss-2d-solver.test.cjs
+      - name: Run greenhouse mixed frame-truss model regression tests
+        run: node tests/greenhouse-mixed-frame-truss-model.test.cjs
 
       - name: Run frame section demand regression tests
         run: node tests/frame-section-demand.test.cjs
