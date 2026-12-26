@@ -27,13 +27,13 @@ function verticalCantilever(force){
  return {out:analyzeFrameTruss3D(model),length,load};
 }
 // A vertical member's local longitudinal axis is global Z. With the solver's
-// documented fallback orientation, global Y bending maps to local-z bending
-// (Iz), while global X bending maps to local-y bending (Iy).
+// documented fallback orientation, global Y bending maps to local-z displacement
+// and bends about local-y (Iy); global X bends about local-z (Iz).
 const verticalY=verticalCantilever({fy:-1000});
 assert.equal(verticalY.out.equilibrium.passed,true);
 assert.ok(Math.abs(verticalY.out.equilibrium.support.fy-1000)<1e-6);
 const verticalYDeflection=verticalY.out.displacements.find(x=>x.node===1&&x.dof==="uy_mm").value;
-const expectedVerticalY=verticalY.load*verticalY.length**3/(3*200000*1.2e9);
+const expectedVerticalY=verticalY.load*verticalY.length**3/(3*200000*4e8);
 assert.ok(Math.abs(Math.abs(verticalYDeflection)-expectedVerticalY)/expectedVerticalY<1e-8);
 const verticalX=verticalCantilever({fx:-1000});
 assert.equal(verticalX.out.equilibrium.passed,true);
