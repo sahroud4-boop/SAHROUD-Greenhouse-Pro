@@ -137,7 +137,7 @@ function buildSpatialEndWallWindLoads(input){
  }
  const loads=Array.from(tributary,([node,areaShareM2])=>({node,fx:pressure*areaShareM2*1000*direction,fy:0,fz:0,mx:0,my:0,mz:0,caseKey:"W",loadAudit:{source:"gable-end-wall-polygon-tributary-nodes",end,pressureKPa:pressure,externalPressureKPa:legacyPressure===null?externalPressure:null,internalPressureKPa:legacyPressure===null?internalPressure:null,internalPressureDirection:"opposite-to-external",directionX:direction,tributaryAreaM2:areaShareM2,wallAreaM2:area,centroidM:centroid,distribution:"polygon-edge tributary area lumped to boundary nodes; validate shell/local cladding separately"}}));
  const total=loads.reduce((sum,l)=>sum+l.fx,0);
- if(Math.abs(Math.abs(total)-pressure*area*1000)>Math.max(1e-6,pressure*area*1e-9))throw new Error("برآیند بار باد دیوار انتهایی با فشار و مساحت سازگار نیست.");
+ if(Math.abs(Math.abs(total)-Math.abs(pressure)*area*1000)>Math.max(1e-6,Math.abs(pressure)*area*1e-9))throw new Error("برآیند بار باد دیوار انتهایی با فشار خالص و مساحت سازگار نیست.");
  return loads;
 }
 function buildGreenhouseSpatialModel(input){
