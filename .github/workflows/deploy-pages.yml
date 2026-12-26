@@ -52,7 +52,6 @@ jobs:
           node --check js/greenhouse-truss-schematic.js
           node --check js/greenhouse-transverse-truss.js
           node --check js/mixed-frame-truss-2d-solver.js
-          node --check js/greenhouse-mixed-frame-truss-model.js
           node --check js/greenhouse-transverse-truss-takeoff.js
           node --check tests/greenhouse-transverse-truss-takeoff.test.cjs
           node --check tests/greenhouse-transverse-truss-quantity-schedule.test.cjs
@@ -74,12 +73,12 @@ jobs:
           node --check js/structural-combination-basis.js
           node --check js/frame-load-distribution.js
           node --check js/frame-load-cases.js
+          node --check js/greenhouse-mixed-frame-truss-model.js
           node --check js/greenhouse-load-combinations.js
           node --check js/mixed-frame-truss-3d-solver.js
           node --check js/frame-member-force-diagrams.js
           node --check tests/frame-member-force-diagrams.test.cjs
           node --check tests/mixed-frame-truss-3d-solver.test.cjs
-          node --check js/greenhouse-mixed-frame-truss-model.js
           node --check js/greenhouse-longitudinal-bracing.js
           node --check js/greenhouse-spatial-model.js
           node --check js/greenhouse-spatial-integration.js
@@ -148,8 +147,10 @@ jobs:
 
       - name: Run structural combination basis tests
         run: node tests/structural-combination-basis.test.cjs
+
       - name: Run explicit greenhouse spatial load combination regression tests
         run: node tests/greenhouse-load-combinations.test.cjs
+
       - name: Run mixed 3D frame-truss solver regression tests
         run: node tests/mixed-frame-truss-3d-solver.test.cjs
       - name: Run frame member force diagram regression tests
