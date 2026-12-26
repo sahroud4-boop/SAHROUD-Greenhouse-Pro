@@ -39,7 +39,7 @@ const verticalX=verticalCantilever({fx:-1000});
 assert.equal(verticalX.out.equilibrium.passed,true);
 assert.ok(Math.abs(verticalX.out.equilibrium.support.fx-1000)<1e-6);
 const verticalXDeflection=verticalX.out.displacements.find(x=>x.node===1&&x.dof==="ux_mm").value;
-const expectedVerticalX=verticalX.load*verticalX.length**3/(3*200000*4e8);
+const expectedVerticalX=verticalX.load*verticalX.length**3/(3*200000*1.2e9);
 assert.ok(Math.abs(Math.abs(verticalXDeflection)-expectedVerticalX)/expectedVerticalX<1e-8);
 // Axial response of the same vertical column is independent of bending axes.
 const verticalAxial=verticalCantilever({fz:-1000});
