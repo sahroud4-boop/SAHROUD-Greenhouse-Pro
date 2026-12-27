@@ -60,10 +60,13 @@ function buildGreenhouseMixedFrameTrussModel(input){
  const nodes=[],nodeMap=new Map(),elements=[],restraints=[],topChordMembers=[],columnElements=[];
  function node(x,y){const xx=Math.round(x*1e6)/1e6,yy=Math.round(y*1e6)/1e6,key=xx+","+yy;if(nodeMap.has(key))return nodeMap.get(key);const id=nodes.length;nodes.push({x:xx,y:yy});nodeMap.set(key,id);return id}
  for(let j=0;j<=bays;j++){
-  const x=j*bayWidth*1000,base=node(x,-embed*1000),eave=node(x,height*1000);
+  const x=j*bayWidth*1000,base=node(x,-embed*1000),ground=node(x,0),eave=node(x,height*1000);
   restraints.push({node:base,dofs:[true,true,true]});
+  if(embed>0){
+   elements.push({id:"COLUMN-"+(j+1)+"-EMBEDDED",type:"frame2d",i:base,j:ground,A:col.A,E:col.E,I:col.I,section:col.section,role:"column",segment:"embedded"});
+  }
   const elementIndex=elements.length;
-  const el={id:"COLUMN-"+(j+1),type:"frame2d",i:base,j:eave,A:col.A,E:col.E,I:col.I,section:col.section,releases:{j:{rz:true}},role:"column"};
+  const el={id:"COLUMN-"+(j+1)+"-EXPOSED",type:"frame2d",i:ground,j:eave,A:col.A,E:col.E,I:col.I,section:col.section,releases:{j:{rz:true}},role:"column",segment:"exposed"};
   elements.push(el);columnElements.push({...el,elementIndex});
  }
  const trussGroups={topChord:0,bottomChord:0,verticals:0,diagonals:0},trussEdges=new Set();
