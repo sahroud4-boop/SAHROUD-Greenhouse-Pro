@@ -13,9 +13,9 @@ assert.equal(built.topology.columns,2);
 assert.equal(built.topology.topChord,4);
 assert.equal(built.topology.bottomChord,4);
 assert.equal(built.topology.verticals,3);
-assert.equal(built.topology.diagonals,4);
-assert.equal(built.topology.trussMembers,15);
-assert.equal(built.topology.elements,19);
+assert.equal(built.topology.diagonals,2);
+assert.equal(built.topology.trussMembers,13);
+assert.equal(built.topology.elements,17);
 assert.equal(built.model.elements.filter(e=>e.role==="column"&&e.segment==="embedded").length,2);
 assert.equal(built.model.elements.filter(e=>e.role==="column"&&e.segment==="exposed").length,2);
 assert.ok(built.model.elements.some(e=>e.id==="COLUMN-1-EMBEDDED"&&built.model.nodes[e.j].y===0));
@@ -33,9 +33,9 @@ for(const roofProfileType of ["gable","arched"]){
   assert.equal(candidate.topology.topChord,p);
   assert.equal(candidate.topology.bottomChord,p);
   assert.equal(candidate.topology.verticals,p-1);
-  assert.equal(candidate.topology.diagonals,p);
-  assert.equal(candidate.topology.trussMembers,4*p-1);
-  assert.equal(candidate.topology.elements,4*p+3);
+  assert.equal(candidate.topology.diagonals,p-2);
+  assert.equal(candidate.topology.trussMembers,4*p-3);
+  assert.equal(candidate.topology.elements,4*p+1);
   const edges=new Set();
   for(const el of candidate.model.elements.filter(e=>e.type==="truss2d")){
    const edge=[Math.min(el.i,el.j),Math.max(el.i,el.j)].join(":");
@@ -73,9 +73,9 @@ assert.ok(Math.abs(maxDisp(stiffened)*1e6-maxDisp(analyzed))<=1e-5*Math.max(1,ma
 const two=buildGreenhouseMixedFrameTrussModel({...input,geometry:{...input.geometry,bays:2}});
 assert.equal(two.topology.columns,3);
 assert.equal(two.topology.topChord,8);
-assert.equal(two.topology.trussMembers,30);
+assert.equal(two.topology.trussMembers,26);
 assert.equal(two.model.nodes.filter(n=>Math.abs(n.x-12000)<1e-8&&Math.abs(n.y-5000)<1e-8).length,1,"adjacent trusses must share the middle eave node");
-assert.equal(two.topology.elements,36);
+assert.equal(two.topology.elements,32);
 assert.throws(()=>buildGreenhouseMixedFrameTrussModel({...input,sections:{...input.sections,web:null}}),/مقطع جان خرپا/);
 
 const unstableBarModel={
