@@ -15,7 +15,11 @@ assert.equal(built.topology.bottomChord,4);
 assert.equal(built.topology.verticals,3);
 assert.equal(built.topology.diagonals,2);
 assert.equal(built.topology.trussMembers,13);
-assert.equal(built.topology.elements,15);
+assert.equal(built.topology.elements,17);
+assert.equal(built.model.elements.filter(e=>e.role==="column"&&e.segment==="embedded").length,2);
+assert.equal(built.model.elements.filter(e=>e.role==="column"&&e.segment==="exposed").length,2);
+assert.ok(built.model.elements.some(e=>e.id==="COLUMN-1-EMBEDDED"&&built.model.nodes[e.j].y===0));
+assert.ok(built.model.elements.some(e=>e.id==="COLUMN-1-EXPOSED"&&built.model.nodes[e.i].y===0));
 assert.equal(built.model.nodes[0].y,-650);
 assert.equal(built.checks.columnTopRotationsReleased,true);
 assert.equal(built.checks.allTrussMembersAxialOnly,true);
@@ -31,7 +35,7 @@ for(const roofProfileType of ["gable","arched"]){
   assert.equal(candidate.topology.verticals,p-1);
   assert.equal(candidate.topology.diagonals,p-2);
   assert.equal(candidate.topology.trussMembers,4*p-3);
-  assert.equal(candidate.topology.elements,4*p-1);
+  assert.equal(candidate.topology.elements,4*p+1);
   const edges=new Set();
   for(const el of candidate.model.elements.filter(e=>e.type==="truss2d")){
    const edge=[Math.min(el.i,el.j),Math.max(el.i,el.j)].join(":");
@@ -71,7 +75,7 @@ assert.equal(two.topology.columns,3);
 assert.equal(two.topology.topChord,8);
 assert.equal(two.topology.trussMembers,26);
 assert.equal(two.model.nodes.filter(n=>Math.abs(n.x-12000)<1e-8&&Math.abs(n.y-5000)<1e-8).length,1,"adjacent trusses must share the middle eave node");
-assert.equal(two.topology.elements,29);
+assert.equal(two.topology.elements,32);
 assert.throws(()=>buildGreenhouseMixedFrameTrussModel({...input,sections:{...input.sections,web:null}}),/مقطع جان خرپا/);
 
 const unstableBarModel={
@@ -133,7 +137,8 @@ const wallWind=buildGreenhouseMixedFrameTrussModel({
 });
 assert.equal(wallWind.model.elementLoads.length,1);
 assert.equal(wallWind.checks.wallWindTransferredToColumnMembers,true);
-assert.equal(wallWind.model.elementLoads[0].element,0);
+assert.equal(wallWind.model.elementLoads[0].element,1);
+assert.equal(wallWind.model.elements[wallWind.model.elementLoads[0].element].segment,"exposed");
 assert.ok(Math.abs(wallWind.model.elementLoads[0].qy+5)<1e-10,
  "positive global-X wind on an upward vertical column must map to negative local-y line load");
 const splitWall=splitFrameLoadCases(wallWind.model);
