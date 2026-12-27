@@ -26,6 +26,12 @@ assert.equal(model.elements.filter(e=>e.role==="longitudinal-roof-purlin").lengt
 assert.equal(model.elements.filter(e=>e.role==="longitudinal-bottom-chord-tie").length,12);
 assert.equal(topology.belowGround,10);
 assert.equal(topology.aboveGround,10);
+const embeddedColumns=model.elements.filter(e=>e.role==="column"&&e.segment==="embedded");
+const exposedColumns=model.elements.filter(e=>e.role==="column"&&e.segment==="exposed");
+assert.equal(embeddedColumns.length,10);
+assert.equal(exposedColumns.length,10);
+assert.ok(embeddedColumns.every(e=>Math.abs(model.nodes[e.j].z-model.nodes[e.i].z-650)<1e-8));
+assert.ok(exposedColumns.every(e=>Math.abs(model.nodes[e.j].z-model.nodes[e.i].z-5000)<1e-8));
 assert.equal(model.restraints.length,10);
 assert.equal(model.restraints.every(r=>r.dofs.length===6&&r.dofs.every(Boolean)),true);
 assert.equal(checks.sharedEaveAndRidgeNodesMerged,true);
