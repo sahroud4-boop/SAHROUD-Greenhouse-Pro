@@ -6,7 +6,7 @@ function solveLinear(A,b){
  const M=A.map((r,i)=>[...r.map((v,j)=>v*scale[i]*scale[j]),b[i]*scale[i]]);
  let max=0;for(let i=0;i<n;i++)for(let j=0;j<n;j++)max=Math.max(max,Math.abs(M[i][j]));
  if(!(max>0&&Number.isFinite(max)))throw new Error("ماتریس سختی قاب فضایی تهی است.");
- for(let k=0;k<n;k++){let p=k;for(let i=k+1;i<n;i++)if(Math.abs(M[i][k])>Math.abs(M[p][k]))p=i;if(Math.abs(M[p][k])<=1e-12*max)throw new Error("مدل فضایی ناپایدار یا دارای مکانیزم است.");[M[k],M[p]]=[M[p],M[k]];const d=M[k][k];for(let j=k;j<=n;j++)M[k][j]/=d;for(let i=0;i<n;i++)if(i!==k){const f=M[i][k];for(let j=k;j<=n;j++)M[i][j]-=f*M[k][j]}}
+ for(let k=0;k<n;k++){let p=k;for(let i=k+1;i<n;i++)if(Math.abs(M[i][k])>Math.abs(M[p][k]))p=i;if(Math.abs(M[p][k])<=1e-12*max){const error=new Error("مدل فضایی ناپایدار یا دارای مکانیزم است.");error.pivotIndex=k;throw error;}[M[k],M[p]]=[M[p],M[k]];const d=M[k][k];for(let j=k;j<=n;j++)M[k][j]/=d;for(let i=0;i<n;i++)if(i!==k){const f=M[i][k];for(let j=k;j<=n;j++)M[i][j]-=f*M[k][j]}}
  return M.map((r,i)=>r[n]*scale[i]);
 }
 function zeros(n){return Array.from({length:n},()=>Array(n).fill(0))}
@@ -90,7 +90,7 @@ function analyzeFrameTruss3D(model){
  }
  const restrained=new Set();for(const r of model.restraints){if(!Number.isInteger(r.node)||r.node<0||r.node>=n||!Array.isArray(r.dofs)||r.dofs.length!==6||r.dofs.some(v=>typeof v!=="boolean"))throw new TypeError("تکیه‌گاه فضایی باید شش مقدار بولی داشته باشد.");r.dofs.forEach((v,k)=>{if(v)restrained.add(6*r.node+k)})}
  const free=[];for(let node=0;node<n;node++)for(let d=0;d<6;d++){const id=6*node+d;if(!restrained.has(id)&&(d<3||frameNodes.has(node)))free.push(id)}
- const u=Array(nd).fill(0);if(free.length){const uf=solveLinear(free.map(i=>free.map(j=>K[i][j])),free.map(i=>F[i]));free.forEach((d,i)=>u[d]=uf[i])}
+ const u=Array(nd).fill(0);if(free.length){let uf;try{uf=solveLinear(free.map(i=>free.map(j=>K[i][j])),free.map(i=>F[i]))}catch(error){if(Number.isInteger(error.pivotIndex)){const globalDof=free[error.pivotIndex],nodeId=Math.floor(globalDof/6),dofNames=["ux","uy","uz","rx","ry","rz"],attached=data.filter(member=>member.dofs.includes(globalDof)).map(member=>member.id);error.message+=" [diagnostic: node="+nodeId+", dof="+dofNames[globalDof%6]+", xyz_mm="+JSON.stringify(nodes[nodeId])+", connected_members="+JSON.stringify(attached)+"]"}throw error}free.forEach((d,i)=>u[d]=uf[i])}
  const Ku=vectorMultiply(K,u),reaction=Ku.map((v,i)=>v-F[i]);
  const results=data.map(e=>{
   if(e.type==="truss3d"){const extension=dot(e.dir,[u[e.dofs[6]]-u[e.dofs[0]],u[e.dofs[7]]-u[e.dofs[1]],u[e.dofs[8]]-u[e.dofs[2]]]),N=e.k*extension;return {id:e.id,type:e.type,length_mm:e.L,axial_N:N,stress_MPa:N/e.A,behavior:"axial-only"}}
