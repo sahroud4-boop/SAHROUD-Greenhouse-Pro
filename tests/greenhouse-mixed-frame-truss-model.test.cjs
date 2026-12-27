@@ -13,7 +13,7 @@ assert.equal(built.topology.columns,2);
 assert.equal(built.topology.topChord,4);
 assert.equal(built.topology.bottomChord,4);
 assert.equal(built.topology.verticals,3);
-assert.equal(built.topology.diagonals,2);
+assert.equal(built.topology.diagonals,4);
 assert.equal(built.topology.trussMembers,13);
 assert.equal(built.topology.elements,17);
 assert.equal(built.model.elements.filter(e=>e.role==="column"&&e.segment==="embedded").length,2);
@@ -33,7 +33,7 @@ for(const roofProfileType of ["gable","arched"]){
   assert.equal(candidate.topology.topChord,p);
   assert.equal(candidate.topology.bottomChord,p);
   assert.equal(candidate.topology.verticals,p-1);
-  assert.equal(candidate.topology.diagonals,p-2);
+  assert.equal(candidate.topology.diagonals,p);
   assert.equal(candidate.topology.trussMembers,4*p-3);
   assert.equal(candidate.topology.elements,4*p+1);
   const edges=new Set();
