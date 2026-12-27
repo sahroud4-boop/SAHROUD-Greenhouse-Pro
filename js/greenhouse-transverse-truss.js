@@ -14,6 +14,7 @@ function buildTransversePrattTruss(input){
   topChord.push({id:"top-"+(i+1),start:nodes.top[i],end:nodes.top[i+1],role:"top-chord",panel:i+1});
   bottomChord.push({id:"bottom-"+(i+1),start:nodes.bottom[i],end:nodes.bottom[i+1],role:"bottom-chord",panel:i+1});
   if(i<panels-1)verticals.push({id:"vertical-"+(i+1),start:nodes.bottom[i+1],end:nodes.top[i+1],role:"vertical-web",panel:i+1});
+  if(i===0||i===panels-1)continue;
   const mid=panels/2;
   const start=i<mid?nodes.bottom[i]:nodes.bottom[i+1];
   const end=i<mid?nodes.top[i+1]:nodes.top[i];
