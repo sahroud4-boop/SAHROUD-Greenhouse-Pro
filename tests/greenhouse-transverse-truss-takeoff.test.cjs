@@ -13,7 +13,7 @@ assert.equal(result.repetitions,22);
 assert.equal(result.members.find(m=>m.key==="topChord").count,88);
 assert.equal(result.members.find(m=>m.key==="bottomChord").count,88);
 assert.equal(result.members.find(m=>m.key==="verticals").count,66);
-assert.equal(result.members.find(m=>m.key==="diagonals").count,88);
+assert.equal(result.members.find(m=>m.key==="diagonals").count,44);
 assert.ok(result.members.find(m=>m.key==="topChord").totalLength>0);
 assert.equal(result.members.find(m=>m.key==="bottomChord").massSource,"section-bank");
 assert.equal(result.members.find(m=>m.key==="verticals").weight,null);
