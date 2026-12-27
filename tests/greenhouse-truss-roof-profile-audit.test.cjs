@@ -11,7 +11,7 @@ for(const profile of ["gable","arched"]){
  assert.equal(result.checked.groups.topChord,8);
  assert.equal(result.checked.groups.bottomChord,8);
  assert.equal(result.checked.groups.verticals,7);
- assert.equal(result.checked.groups.diagonals,8);
+ assert.equal(result.checked.groups.diagonals,6,"end panels intentionally have no diagonal web members");
 }
 {
  const truss=buildTransversePrattTruss({width:12,eaveHeight:5,rise:2.4,panels:8,profile:"gable"});
