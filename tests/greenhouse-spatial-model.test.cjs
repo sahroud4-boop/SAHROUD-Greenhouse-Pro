@@ -20,8 +20,8 @@ assert.equal(model.geometry.stations,5);
 assert.equal(topology.longitudinalMembers,28);
 assert.equal(topology.frame3d,20);
 assert.equal(topology.transverseMembers,65);
-assert.equal(topology.truss3d,113);
-assert.equal(topology.elements,133);
+assert.equal(topology.truss3d,145);
+assert.equal(topology.elements,165);
 assert.equal(model.elements.filter(e=>e.role==="longitudinal-roof-purlin").length,8);
 assert.equal(model.elements.filter(e=>e.role==="longitudinal-bottom-chord-tie").length,12);
 assert.equal(topology.belowGround,10);
@@ -43,7 +43,11 @@ assert.ok(groundline.some(n=>Math.abs(n.y-12000)<1e-8));
 const embedded=model.nodes.filter(n=>Math.abs(n.z+650)<1e-8);
 assert.equal(embedded.length,10);
 const bracing=model.elements.filter(e=>String(e.role).includes("brace"));
-assert.equal(bracing.length,16);
+assert.equal(bracing.length,48);
+assert.equal(topology.roofPlanePanelBraces,16);
+assert.equal(topology.bottomPlaneBraces,16);
+assert.equal(model.elements.filter(e=>e.role==="roof-plane-panel-brace-left"||e.role==="roof-plane-panel-brace-right").length,16);
+assert.equal(model.elements.filter(e=>e.role==="bottom-plane-longitudinal-brace").length,16);
 assert.ok(bracing.every(e=>e.type==="truss3d"&&e.behavior==="axial-only"));
 assert.throws(()=>buildGreenhouseSpatialModel({
  geometry:{lengthM:21,baySpacingM:5,widthM:12,eaveHeightM:5,ridgeHeightM:7.4,columnEmbedmentM:.65},
