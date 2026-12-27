@@ -228,7 +228,7 @@ function buildGreenhouseSpatialModel(input){
     addElement({id:"X"+(stationXs.indexOf(stationX)+1)+"-"+el.id,type:"truss3d",i:map.get(el.i),j:map.get(el.j),A:el.role==="topChord"||el.role==="bottomChord"?chord.A:web.A,E:el.E,section:el.role==="topChord"||el.role==="bottomChord"?chord.section:web.section,sectionKey:el.role==="topChord"||el.role==="bottomChord"?"chord":"web",role:"transverse-"+el.role,behavior:"axial-only"});
    }
   }
-  const baseIds=frame2d.elements.filter(e=>e.type==="frame2d").map(e=>map.get(e.i));
+  const baseIds=frame2d.restraints.map(r=>map.get(r.node));
   baseIds.forEach(id=>restraints.push({node:id,dofs:[true,true,true,true,true,true]}));
  }
  for(const m of long.members){
