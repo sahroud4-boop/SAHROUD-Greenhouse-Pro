@@ -23,7 +23,7 @@ assert.equal(built.analysis.members.length,built.model.elements.length);
 assert.equal(built.model.sectionCatalog.column.A,6000,"model must retain the selected column section properties");
 assert.equal(built.model.elements.find(e=>e.role==="column").sectionKey,"column","column elements must identify their assigned section family");
 assert.equal(built.model.elements.find(e=>e.role==="transverse-topChord").sectionKey,"chord","top chords must identify the chord section family");
-assert.equal(built.model.elements.find(e=>e.role==="transverse-web").sectionKey,"web","web members must identify the web section family");
+assert.ok(built.model.elements.some(e=>(e.role==="transverse-verticals"||e.role==="transverse-diagonals")&&e.sectionKey==="web"),"transverse vertical and diagonal web members must identify the web section family");
 assert.ok(built.model.elements.filter(e=>e.role==="longitudinal-roof-purlin").every(e=>e.sectionKey==="longitudinalPurlin"),"roof purlins must retain their section-family provenance");
 
 const ridgeNode=built.model.nodes.findIndex(p=>Math.abs(p.x)<1e-8&&Math.abs(p.y-6000)<1e-8&&Math.abs(p.z-7400)<1e-8);
