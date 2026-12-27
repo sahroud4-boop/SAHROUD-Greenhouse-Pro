@@ -232,6 +232,8 @@ jobs:
       - name: Run greenhouse 3D bracing section-bank integration tests
         run: node tests/greenhouse-3d-bracing-section-bank.test.cjs
 
+      - name: Run spatial model-derived member takeoff tests
+        run: node tests/greenhouse-spatial-takeoff.test.cjs
       - name: Run greenhouse member takeoff regression tests
         run: node tests/greenhouse-member-takeoff.test.cjs
 
