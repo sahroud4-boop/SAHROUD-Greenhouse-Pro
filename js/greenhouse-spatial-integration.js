@@ -11,6 +11,7 @@ function buildAndAnalyze(input){
  return {
   model:built.model,
   topology:built.topology,
+  longitudinal:built.longitudinal,
   topologyChecks:built.checks,
   analysis,
   checks:{
