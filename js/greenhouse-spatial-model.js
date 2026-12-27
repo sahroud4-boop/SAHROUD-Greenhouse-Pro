@@ -208,15 +208,22 @@ function buildGreenhouseSpatialModel(input){
   for(const el of frame2d.elements){
    if(el.type==="frame2d"){
     const a=frame2d.nodes[el.i],b=frame2d.nodes[el.j];
-    const bottom=map.get(el.i),top=map.get(el.j),ground=node(stationX,a.x,0,"column-groundline");
+    const bottom=map.get(el.i),top=map.get(el.j);
     const props={A:col.A,E:col.E,G:col.G,Iy:col.Iy,Iz:col.Iz,J:col.J,orientation:{localY:{x:0,y:1,z:0}},role:"column",sectionKey:"column"};
-    if(a.y< -1e-8){
-     const idx=addElement({id:"COL-BELOW-"+(stationXs.indexOf(stationX)+1)+"-"+el.id,type:"frame3d",i:bottom,j:ground,...props,segment:"embedded"});
-     frameColumnElements.push(idx);columnCount.belowGround++;
+    // The 2D generator already splits columns at groundline. Preserve those exact
+    // segments here; splitting them a second time creates a zero-length exposed member.
+    if(el.segment==="embedded"||el.segment==="exposed"){
+     const idx=addElement({id:"COL-"+(stationXs.indexOf(stationX)+1)+"-"+el.id,type:"frame3d",i:bottom,j:top,...props,segment:el.segment});
+     frameColumnElements.push(idx);
+     if(el.segment==="embedded")columnCount.belowGround++;else columnCount.aboveGround++;
+    }else{
+     // Compatibility path for legacy unsplit frame2d column definitions.
+     const ground=node(stationX,a.x,0,"column-groundline");
+     if(a.y>=-1e-8||b.y<=0)throw new RangeError("عضو ستون قدیمی باید از زیر زمین تا بالای زمین امتداد داشته باشد.");
+     const below=addElement({id:"COL-BELOW-"+(stationXs.indexOf(stationX)+1)+"-"+el.id,type:"frame3d",i:bottom,j:ground,...props,segment:"embedded"});
+     const above=addElement({id:"COL-ABOVE-"+(stationXs.indexOf(stationX)+1)+"-"+el.id,type:"frame3d",i:ground,j:top,...props,segment:"exposed"});
+     frameColumnElements.push(below,above);columnCount.belowGround++;columnCount.aboveGround++;
     }
-    const idx=addElement({id:"COL-ABOVE-"+(stationXs.indexOf(stationX)+1)+"-"+el.id,type:"frame3d",i:ground,j:top,...props,segment:"exposed"});
-    frameColumnElements.push(idx);columnCount.aboveGround++;
-    if(a.y>=-1e-8)throw new RangeError("پای ستون باید پایین‌تر از تراز زمین باشد تا طول مدفون کنترل شود.");
    }else{
     addElement({id:"X"+(stationXs.indexOf(stationX)+1)+"-"+el.id,type:"truss3d",i:map.get(el.i),j:map.get(el.j),A:el.role==="topChord"||el.role==="bottomChord"?chord.A:web.A,E:el.E,section:el.role==="topChord"||el.role==="bottomChord"?chord.section:web.section,sectionKey:el.role==="topChord"||el.role==="bottomChord"?"chord":"web",role:"transverse-"+el.role,behavior:"axial-only"});
    }
