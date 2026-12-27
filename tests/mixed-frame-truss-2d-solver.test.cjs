@@ -14,7 +14,7 @@ const toGlobal=load=>({x:load.local.qx*c-load.local.qy*s,y:load.local.qx*s+load.
 const vg=toGlobal(verticalLoad),ng=toGlobal(normalLoad),xg=toGlobal(globalXLoad);
 assert.ok(Math.abs(vg.x)<1e-10&&Math.abs(vg.y+10*c)<1e-10);
 assert.ok(Math.abs(verticalLoad.resultantN.fy+60000)<1e-6);
-assert.ok(Math.abs(ng.x+10*s)<1e-10&&Math.abs(ng.y+10*c)<1e-10);
+assert.ok(Math.abs(ng.x-10*s)<1e-10&&Math.abs(ng.y+10*c)<1e-10);
 assert.ok(Math.abs(Math.hypot(normalLoad.resultantN.fx,normalLoad.resultantN.fy)-10*normalLoad.lengthMm)<1e-6);
 assert.ok(Math.abs(xg.x-10)<1e-10&&Math.abs(xg.y)<1e-10);
 assert.ok(Math.abs(globalXLoad.resultantN.fx-10*globalXLoad.lengthMm)<1e-6);
