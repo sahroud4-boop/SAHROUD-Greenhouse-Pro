@@ -17,6 +17,7 @@ function buildRoofProfileGeometry(input){
   groups.topChord.push({id:"top-"+(i+1),start:top[i],end:top[i+1],role:"top-chord",panel:i+1});
   groups.bottomChord.push({id:"bottom-"+(i+1),start:bottom[i],end:bottom[i+1],role:"bottom-chord",panel:i+1});
   if(i<panels-1)groups.verticals.push({id:"vertical-"+(i+1),start:bottom[i+1],end:top[i+1],role:"vertical-web",panel:i+1});
+  if(i===0||i===panels-1)continue;
   const mid=panels/2,start=i<mid?bottom[i]:bottom[i+1],end=i<mid?top[i+1]:top[i];
   groups.diagonals.push({id:"diagonal-"+(i+1),start,end,role:"diagonal-web",panel:i+1});
  }
