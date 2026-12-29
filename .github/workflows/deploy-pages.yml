@@ -80,11 +80,13 @@ jobs:
           node --check js/frame-3d-geometric-stiffness.js
           node --check js/frame-3d-geometric-tangent.js
           node --check js/frame-3d-geometric-assembly.js
+          node --check js/frame-3d-axial-force-map.js
           node --check js/pdelta-iteration-control.js
           node --check tests/pdelta-iteration-control.test.cjs
           node --check tests/frame-3d-geometric-stiffness.test.cjs
           node --check tests/frame-3d-geometric-tangent.test.cjs
           node --check tests/frame-3d-geometric-assembly.test.cjs
+          node --check tests/frame-3d-axial-force-map.test.cjs
           node --check tests/frame-3d-end-release.test.cjs
           node --check js/frame-member-force-diagrams.js
           node --check tests/frame-member-force-diagrams.test.cjs
@@ -166,6 +168,9 @@ jobs:
 
       - name: Run combined 3D material/geometric tangent regression tests
         run: node tests/frame-3d-geometric-tangent.test.cjs
+
+      - name: Run 3D solver axial-force mapping regression tests
+        run: node tests/frame-3d-axial-force-map.test.cjs
 
       - name: Run global 3D frame geometric stiffness assembly regression tests
         run: node tests/frame-3d-geometric-assembly.test.cjs
