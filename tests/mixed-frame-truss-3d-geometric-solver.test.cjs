@@ -18,6 +18,7 @@ assert.equal(geometric.completeForMixedFrameTrussModel,true);
 assert.equal(geometric.members.length,elements.length);
 assert.ok(geometric.members.every(m=>m.globalGeometricStiffness.length===12&&m.localGeometricStiffness.length===12));
 const second=analyzeFrameTruss3D({...model,geometricStiffness:geometric});
+console.log("SECOND_ORDER_EQUILIBRIUM_DIAGNOSTIC",JSON.stringify(second.equilibrium));
 assert.equal(second.equilibrium.passed,true);
 assert.equal(second.checks.geometricStiffnessIncluded,true);
 assert.equal(second.checks.secondOrderEffects,false,"injecting one geometric tangent is not a converged second-order analysis");
