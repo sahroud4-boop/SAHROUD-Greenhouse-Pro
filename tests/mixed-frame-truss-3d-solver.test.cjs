@@ -18,7 +18,10 @@ const mixed=analyzeFrameTruss3D({...model,nodes:[...model.nodes,{x:L,y:1000,z:0}
 assert.equal(mixed.members.length,2);
 assert.equal(mixed.members[1].behavior,"axial-only");
 assert.throws(()=>analyzeFrameTruss3D({...model,elements:[{...model.elements[0],J:0}]}),/G، Iy، Iz و J/);
-assert.throws(()=>analyzeFrameTruss3D({...model,elements:[{...model.elements[0],releases:{i:{rz:true}}}]}),/آزادسازی انتهایی/);
+const releasedCantilever=analyzeFrameTruss3D({...model,elements:[{...model.elements[0],releases:{j:{ry:true}}}]});
+assert.equal(releasedCantilever.equilibrium.passed,true);
+assert.equal(releasedCantilever.checks.endReleasesSupported,true);
+assert.ok(Math.abs(releasedCantilever.members[0].localEndForces.My2_Nmm)<1e-5);
 assert.throws(()=>analyzeFrameTruss3D({...model,elements:[{...model.elements[0],i:0,j:0}]}),/اتصال عضو/);
 
 function verticalCantilever(force){
@@ -222,5 +225,19 @@ const obliqueContinuous=obliqueOut.members.find(m=>m.id==="OBLIQUE_CONTINUOUS");
 assert.ok(Math.abs(obliqueHinge.localEndForces.My2_Nmm)<1e-4,"oblique released local-y moment must be zero");
 assert.ok(Math.hypot(obliqueHinge.localEndForces.Vy2_N,obliqueHinge.localEndForces.Vz2_N)>1,"oblique hinge must transfer transverse shear");
 assert.ok(Math.hypot(obliqueContinuous.localEndForces.My1_Nmm,obliqueContinuous.localEndForces.Mz1_Nmm)>1,"continuous oblique span must retain joint bending action");
-console.log("3D frame-truss solver regression tests passed, including vertical-column axes, three local UDL directions, inclined-member transformations, and integrated end releases.");
+// A uniformly distributed local-z load on a member with a released j-end
+// local-y rotation must retain shear transfer and recover zero end moment.
+const releasedUdl=analyzeFrameTruss3D({
+ nodes:[{x:0,y:0,z:0},{x:3000,y:0,z:0}],
+ elements:[{id:"RELEASED_UDL",type:"frame3d",i:0,j:1,A:6000,E:200000,G:76923,Iy:4e8,Iz:1.2e9,J:1.6e9,releases:{j:{ry:true}}],
+ restraints:[{node:0,dofs:[true,true,true,true,true,true]}],
+ loads:[],
+ memberLoads:[{elementId:"RELEASED_UDL",qz:-0.5}]
+});
+assert.equal(releasedUdl.equilibrium.passed,true);
+assert.ok(Math.abs(releasedUdl.equilibrium.support.fz-1500)<1e-6);
+const releasedUdlMember=releasedUdl.members[0];
+assert.ok(Math.abs(releasedUdlMember.localEndForces.My2_Nmm)<1e-5,"distributed-load released end moment must be zero");
+assert.ok(Math.abs(releasedUdlMember.localEndForces.Vz2_N)>1,"distributed load must still transfer end shear");
+console.log("3D frame-truss solver regression tests passed, including vertical-column axes, three local UDL directions, inclined-member transformations, and integrated end releases and released-end UDL.");
 
