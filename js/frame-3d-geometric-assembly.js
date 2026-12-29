@@ -1,7 +1,8 @@
 (function(root){
 "use strict";
 const tangentApi=(typeof module!=="undefined"&&module.exports)?require("./frame-3d-geometric-tangent.js"):root.SAHROUDFrame3DGeometricTangent;
-if(!tangentApi)throw new Error("3D geometric tangent helper must be loaded first.");
+const releaseApi=(typeof module!=="undefined"&&module.exports)?require("./frame-3d-end-release.js"):root.SAHROUDFrame3DEndRelease;
+if(!tangentApi||!releaseApi)throw new Error("3D geometric tangent and end-release helpers must be loaded first.");
 function zeros(n){return Array.from({length:n},()=>Array(n).fill(0))}
 function transpose(A){return A[0].map((_,j)=>A.map(r=>r[j]))}
 function multiply(A,B){return A.map(r=>B[0].map((_,j)=>r.reduce((s,v,k)=>s+v*B[k][j],0)))}
@@ -39,10 +40,10 @@ function assembleFrame3DGeometricStiffness(model,axialForcesByElementId){
   const a=nodes[el.i],b=nodes[el.j],L=norm([b.x-a.x,b.y-a.y,b.z-a.z]),E=Number(el.E),G=Number(el.G),A=Number(el.A),Iy=Number(el.Iy),Iz=Number(el.Iz),J=Number(el.J),N=Number(axialForcesByElementId[id]);
   if(!(L>1e-9&&[E,G,A,Iy,Iz,J].every(v=>Number.isFinite(v)&&v>0)))throw new RangeError("Frame member geometry and section properties must be positive and finite.");
   if(!Number.isFinite(N))throw new TypeError("A finite axial force is required for frame member "+id+".");
-  const T=transformation(axes(a,b,el.orientation)),kl=materialStiffness(L,{E,G,A,Iy,Iz,J}),tangent=tangentApi.buildFrame3DGeometricTangent({materialStiffness:kl,length_mm:L,axialForce_N:N,releases:el.releases||{}});
-  const R=tangent.active.map(dof=>T[dof]),kg=multiply(transpose(R),multiply(tangent.K,R)),dofs=Array.from({length:6},(_,k)=>6*el.i+k).concat(Array.from({length:6},(_,k)=>6*el.j+k));
+  const T=transformation(axes(a,b,el.orientation)),kl=materialStiffness(L,{E,G,A,Iy,Iz,J}),releases=el.releases||{},tangent=tangentApi.buildFrame3DGeometricTangent({materialStiffness:kl,length_mm:L,axialForce_N:N,releases}),materialCondensed=releaseApi.condenseFrame3DEndReleases(kl,releases);
+  const geometricIncrement=tangent.K.map((row,i)=>row.map((v,j)=>v-materialCondensed.K[i][j])),R=tangent.active.map(dof=>T[dof]),kg=multiply(transpose(R),multiply(geometricIncrement,R)),dofs=Array.from({length:6},(_,k)=>6*el.i+k).concat(Array.from({length:6},(_,k)=>6*el.j+k));
   for(let i=0;i<12;i++)for(let j=0;j<12;j++)K[dofs[i]][dofs[j]]+=kg[i][j];
-  members.push({id,length_mm:L,axialForce_N:N,activeLocalDofs:tangent.active,releasedLocalDofs:tangent.released,localGeometricStiffness:tangent.geometricStiffness,localTangent:tangent.K,globalDofs:dofs});
+  members.push({id,length_mm:L,axialForce_N:N,activeLocalDofs:tangent.active,releasedLocalDofs:tangent.released,localGeometricStiffness:tangent.geometricStiffness,localGeometricTangent:geometricIncrement,globalDofs:dofs});
  }
  return {K,units:"N, mm",members,unsupportedTrussElementIds,completeForMixedFrameTrussModel:unsupportedTrussElementIds.length===0,checks:{frameGeometricStiffnessAssembled:true,endReleasesCondensedAfterMaterialPlusGeometricTangent:true,trussGeometricStiffnessIncluded:false,nonlinearEquilibriumSolved:false}};
 }
