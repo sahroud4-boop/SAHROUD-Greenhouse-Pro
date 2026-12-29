@@ -42,15 +42,16 @@ function assembleFrame3DGeometricStiffness(model,axialForcesByElementId){
   const dofs=Array.from({length:6},(_,k)=>6*el.i+k).concat(Array.from({length:6},(_,k)=>6*el.j+k));
   if(el.type==="truss3d"){
    const direction=delta.map(v=>v/L),H=zeros(3);for(let i=0;i<3;i++)for(let j=0;j<3;j++)H[i][j]=(i===j?1:0)-direction[i]*direction[j];
-   for(let i=0;i<3;i++)for(let j=0;j<3;j++){const v=N/L*H[i][j];K[dofs[i]][dofs[j]]+=v;K[dofs[i]][dofs[j+6]]-=v;K[dofs[i+6]][dofs[j]]-=v;K[dofs[i+6]][dofs[j+6]]+=v;}
-   members.push({id,type:el.type,length_mm:L,axialForce_N:N,globalDofs:dofs});continue;
+   const Kg=zeros(12),trans=[0,1,2,6,7,8];for(let i=0;i<3;i++)for(let j=0;j<3;j++){const v=N/L*H[i][j];Kg[trans[i]][trans[j]]+=v;Kg[trans[i]][trans[j+3]]-=v;Kg[trans[i+3]][trans[j]]-=v;Kg[trans[i+3]][trans[j+3]]+=v;}
+   for(let i=0;i<12;i++)for(let j=0;j<12;j++)K[dofs[i]][dofs[j]]+=Kg[i][j];
+   members.push({id,type:el.type,length_mm:L,axialForce_N:N,globalDofs:dofs,globalGeometricStiffness:Kg});continue;
   }
   const E=Number(el.E),G=Number(el.G),Iy=Number(el.Iy),Iz=Number(el.Iz),J=Number(el.J);
   if(![E,G,Iy,Iz,J].every(v=>Number.isFinite(v)&&v>0))throw new RangeError("Frame material and section properties must be positive and finite.");
   const T=transformation(axes(a,b,el.orientation)),kl=materialStiffness(L,{E,G,A,Iy,Iz,J}),releases=el.releases||{},tangent=tangentApi.buildFrame3DGeometricTangent({materialStiffness:kl,length_mm:L,axialForce_N:N,releases}),materialCondensed=releaseApi.condenseFrame3DEndReleases(kl,releases);
   const geometricIncrement=tangent.K.map((row,i)=>row.map((v,j)=>v-materialCondensed.K[i][j])),R=tangent.active.map(dof=>T[dof]),kg=multiply(transpose(R),multiply(geometricIncrement,R));
   for(let i=0;i<12;i++)for(let j=0;j<12;j++)K[dofs[i]][dofs[j]]+=kg[i][j];
-  members.push({id,type:el.type,length_mm:L,axialForce_N:N,activeLocalDofs:tangent.active,releasedLocalDofs:tangent.released,localGeometricStiffness:geometricIncrement,globalDofs:dofs});
+  members.push({id,type:el.type,length_mm:L,axialForce_N:N,activeLocalDofs:tangent.active,releasedLocalDofs:tangent.released,localGeometricStiffness:geometricIncrement,globalDofs:dofs,globalGeometricStiffness:kg});
  }
  return {K,units:"N, mm",members,unsupportedTrussElementIds:[],unsupportedElementIds,completeForMixedFrameTrussModel:unsupportedElementIds.length===0,checks:{frameGeometricStiffnessAssembled:true,endReleasesCondensedAfterMaterialPlusGeometricTangent:true,trussGeometricStiffnessIncluded:true,nonlinearEquilibriumSolved:false}};
 }
