@@ -78,6 +78,8 @@ jobs:
           node --check js/mixed-frame-truss-3d-solver.js
           node --check js/frame-3d-end-release.js
           node --check js/frame-3d-geometric-stiffness.js
+          node --check js/pdelta-iteration-control.js
+          node --check tests/pdelta-iteration-control.test.cjs
           node --check tests/frame-3d-geometric-stiffness.test.cjs
           node --check tests/frame-3d-end-release.test.cjs
           node --check js/frame-member-force-diagrams.js
@@ -157,6 +159,9 @@ jobs:
 
       - name: Run 3D frame geometric stiffness kernel regression tests
         run: node tests/frame-3d-geometric-stiffness.test.cjs
+
+      - name: Run P-Delta iteration control regression tests
+        run: node tests/pdelta-iteration-control.test.cjs
 
       - name: Run 3D frame end-release condensation regression tests
         run: node tests/frame-3d-end-release.test.cjs
