@@ -229,7 +229,7 @@ assert.ok(Math.hypot(obliqueContinuous.localEndForces.My1_Nmm,obliqueContinuous.
 // local-y rotation must retain shear transfer and recover zero end moment.
 const releasedUdl=analyzeFrameTruss3D({
  nodes:[{x:0,y:0,z:0},{x:3000,y:0,z:0}],
- elements:[{id:"RELEASED_UDL",type:"frame3d",i:0,j:1,A:6000,E:200000,G:76923,Iy:4e8,Iz:1.2e9,J:1.6e9,releases:{j:{ry:true}}],
+ elements:[{id:"RELEASED_UDL",type:"frame3d",i:0,j:1,A:6000,E:200000,G:76923,Iy:4e8,Iz:1.2e9,J:1.6e9,releases:{j:{ry:true}}}],
  restraints:[{node:0,dofs:[true,true,true,true,true,true]}],
  loads:[],
  memberLoads:[{elementId:"RELEASED_UDL",qz:-0.5}]
