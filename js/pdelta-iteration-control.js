@@ -16,9 +16,9 @@ function runPDeltaLoadSteps(options){
  const maxIterations=Number(o.maxIterations??30),maxCutbacks=Number(o.maxCutbacks??8),relaxation=Number(o.relaxation??1);
  const displacementTolerance=Number(o.displacementTolerance??1e-7),axialForceTolerance=Number(o.axialForceTolerance??1e-7);
  const forceResidualTolerance=Number(o.forceResidualTolerance??o.residualTolerance??1e-7),momentResidualTolerance=Number(o.momentResidualTolerance??o.residualTolerance??1e-7);
- if(!(target>0&&Number.isFinite(target))||!(initialStep>0&&Number.isFinite(initialStep))||!(minStep>0&&minStep<=initialStep)||!(maxStep>=initialStep)||!(growth>1)||!(relaxation>0&&relaxation<=1)||![maxIterations,maxCutbacks].every(Number.isInteger)||maxIterations<1||maxCutbacks<0||![displacementTolerance,axialForceTolerance,forceResidualTolerance,momentResidualTolerance].every(v=>Number.isFinite(v)&&v>0))throw new RangeError("P-Delta iteration controls are invalid.");
+ if(!(target>0&&Number.isFinite(target))||!(initialStep>0&&Number.isFinite(initialStep))||!(minStep>0&&Number.isFinite(minStep)&&minStep<=initialStep)||!(maxStep>=initialStep&&Number.isFinite(maxStep))||!(growth>1&&Number.isFinite(growth))||!(relaxation>0&&relaxation<=1)||![maxIterations,maxCutbacks].every(Number.isInteger)||maxIterations<1||maxCutbacks<0||![displacementTolerance,axialForceTolerance,forceResidualTolerance,momentResidualTolerance].every(v=>Number.isFinite(v)&&v>0))throw new RangeError("P-Delta iteration controls are invalid.");
  let displacements=(o.initialDisplacements||[]).slice(),axialForces=(o.initialAxialForces||[]).slice();
- if(!displacements.every(Number.isFinite)||!axialForces.every(Number.isFinite))throw new TypeError("Initial P-Delta state vectors must be finite.");
+ if(!displacements.length||!axialForces.length||!displacements.every(Number.isFinite)||!axialForces.every(Number.isFinite))throw new TypeError("Initial P-Delta displacement and axial-force state vectors must be non-empty and finite.");
  let factor=0,step=Math.min(initialStep,maxStep),iterationsTotal=0,cutbacksTotal=0;
  const history=[];
  while(factor<target-1e-14){
