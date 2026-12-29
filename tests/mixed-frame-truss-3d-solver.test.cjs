@@ -201,5 +201,26 @@ const continuousMember=hingeOut.members.find(m=>m.id==="CONTINUOUS_SPAN");
 assert.ok(Math.abs(hingeMember.localEndForces.My2_Nmm)<1e-5,"released local-y end moment must be zero");
 assert.ok(Math.abs(hingeMember.localEndForces.Vz2_N)>1,"released end must still transfer shear");
 assert.ok(Math.abs(continuousMember.localEndForces.My1_Nmm)>1,"the continuous span must retain its joint bending action");
+
+// Inclined continuous spans: verify a local-axis end release is not confused
+// with a global rotational DOF when the member axis is oblique in 3D.
+const obliqueNodes=[{x:0,y:0,z:0},{x:2000,y:2000,z:1000},{x:4000,y:4000,z:2000}];
+const obliqueHint={localY:{x:0,y:0,z:1}};
+const obliqueModel={
+ nodes:obliqueNodes,
+ elements:[
+  {id:"OBLIQUE_HINGED",type:"frame3d",i:0,j:1,A:6000,E:200000,G:76923,Iy:4e8,Iz:1.2e9,J:1.6e9,orientation:obliqueHint,releases:{j:{ry:true}}},
+  {id:"OBLIQUE_CONTINUOUS",type:"frame3d",i:1,j:2,A:6000,E:200000,G:76923,Iy:4e8,Iz:1.2e9,J:1.6e9,orientation:obliqueHint}
+ ],
+ restraints:[{node:0,dofs:[true,true,true,true,true,true]}],
+ loads:[{node:2,fz:-1000}]
+};
+const obliqueOut=analyzeFrameTruss3D(obliqueModel);
+assert.equal(obliqueOut.equilibrium.passed,true);
+const obliqueHinge=obliqueOut.members.find(m=>m.id==="OBLIQUE_HINGED");
+const obliqueContinuous=obliqueOut.members.find(m=>m.id==="OBLIQUE_CONTINUOUS");
+assert.ok(Math.abs(obliqueHinge.localEndForces.My2_Nmm)<1e-4,"oblique released local-y moment must be zero");
+assert.ok(Math.hypot(obliqueHinge.localEndForces.Vy2_N,obliqueHinge.localEndForces.Vz2_N)>1,"oblique hinge must transfer transverse shear");
+assert.ok(Math.hypot(obliqueContinuous.localEndForces.My1_Nmm,obliqueContinuous.localEndForces.Mz1_Nmm)>1,"continuous oblique span must retain joint bending action");
 console.log("3D frame-truss solver regression tests passed, including vertical-column axes, three local UDL directions, inclined-member transformations, and integrated end releases.");
 
