@@ -88,6 +88,7 @@ function analyzeFrameTruss3D(model){
   v[2]+=qz*L/2;v[4]-=qz*L*L/12;v[8]+=qz*L/2;v[10]+=qz*L*L/12;
   const condensed=endReleaseApi.condenseFrame3DEndReleases(member.kl,member.releases,v),R=condensed.active.map(localDof=>member.T[localDof]),globalEquivalent=vectorMultiply(transpose(R),condensed.load);
   globalEquivalent.forEach((value,k)=>F[member.dofs[k]]+=value);
+  member.releaseData=condensed;
   member.memberLoadVector=v.slice();
   member.memberLoad={qx_N_per_mm:qx,qy_N_per_mm:qy,qz_N_per_mm:qz,localEquivalentN_Nmm:v.slice()};
  }
