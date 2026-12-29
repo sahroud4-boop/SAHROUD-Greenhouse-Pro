@@ -40,4 +40,19 @@ assert.throws(()=>runPDeltaLoadSteps({
  targetLoadFactor:0.1,initialLoadStep:0.1,initialDisplacements:[0],initialAxialForces:[0],
  solveIteration(){return {displacements:[NaN],axialForces:[0],forceResidualNorm:0,forceReferenceNorm:1,momentResidualNorm:0,momentReferenceNorm:1};}
 }),/finite vector/);
-console.log("P-Delta load-step iteration controller regression tests passed.");
+
+function assertResidualGateBlocked(overrides,message){
+ assert.throws(()=>runPDeltaLoadSteps({
+  targetLoadFactor:0.1,initialLoadStep:0.1,minimumLoadStep:0.1,maxCutbacks:0,maxIterations:2,
+  initialDisplacements:[0],initialAxialForces:[0],displacementTolerance:1,axialForceTolerance:1,
+  forceResidualTolerance:1e-8,momentResidualTolerance:1e-8,
+  solveIteration(){return {displacements:[0],axialForces:[0],forceResidualNorm:0,forceReferenceNorm:1,momentResidualNorm:0,momentReferenceNorm:1,...overrides};}
+ }),/failed to converge/,message);
+}
+assertResidualGateBlocked({forceResidualNorm:1e-3},"force equilibrium residual alone must prevent convergence");
+assertResidualGateBlocked({momentResidualNorm:1e-3},"moment equilibrium residual alone must prevent convergence");
+assert.throws(()=>runPDeltaLoadSteps({
+ targetLoadFactor:0.1,initialLoadStep:0.1,initialDisplacements:[0],initialAxialForces:[0],
+ solveIteration(){return {displacements:[0],axialForces:[0],forceResidualNorm:NaN,forceReferenceNorm:1,momentResidualNorm:0,momentReferenceNorm:1};}
+}),/Force and moment residual/);
+\nconsole.log("P-Delta load-step iteration controller regression tests passed, including independent force and moment equilibrium gates.");
