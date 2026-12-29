@@ -92,19 +92,34 @@ function analyzeFrameTruss3D(model){
   member.memberLoadVector=v.slice();
   member.memberLoad={qx_N_per_mm:qx,qy_N_per_mm:qy,qz_N_per_mm:qz,localEquivalentN_Nmm:v.slice()};
  }
+ const geometricById=new Map(),geometric=model.geometricStiffness||null;
+ if(geometric){
+  if(!Array.isArray(geometric.K)||geometric.K.length!==nd||geometric.K.some(row=>!Array.isArray(row)||row.length!==nd||row.some(v=>!Number.isFinite(v))))throw new TypeError("ماتریس سختی هندسی سراسری باید ابعاد و مقادیر معتبر داشته باشد.");
+  for(let i=0;i<nd;i++)for(let j=0;j<nd;j++){if(Math.abs(geometric.K[i][j]-geometric.K[j][i])>1e-8*Math.max(1,Math.abs(geometric.K[i][j]),Math.abs(geometric.K[j][i])))throw new Error("ماتریس سختی هندسی باید متقارن باشد.");K[i][j]+=geometric.K[i][j];}
+  if(!Array.isArray(geometric.members))throw new TypeError("ماتریس‌های هندسی تک‌عضوی الزامی هستند.");
+  const memberData=new Map(data.map(e=>[e.id,e]));
+  for(const gm of geometric.members){
+   const id=String(gm.id||""),member=memberData.get(id);if(!member||geometricById.has(id))throw new Error("عضو سختی هندسی باید دقیقاً با یک عضو حل‌گر متناظر باشد: "+id);
+   if(!Array.isArray(gm.globalGeometricStiffness)||gm.globalGeometricStiffness.length!==12||gm.globalGeometricStiffness.some(row=>!Array.isArray(row)||row.length!==12||row.some(v=>!Number.isFinite(v))))throw new TypeError("ماتریس هندسی عضو باید ۱۲ در ۱۲ و متناهی باشد: "+id);
+   if(member.type==="frame3d"&&(!Array.isArray(gm.localGeometricStiffness)||gm.localGeometricStiffness.length!==member.releaseData.active.length))throw new TypeError("ماتریس هندسی محلی قاب با DOFهای فعال سازگار نیست: "+id);
+   geometricById.set(id,gm);member.geometricStiffness=gm;
+  }
+  if(geometricById.size!==data.length)throw new Error("برای تمام اعضای مدل باید ماتریس سختی هندسی تک‌عضوی ارائه شود.");
+ }
  const restrained=new Set();for(const r of model.restraints){if(!Number.isInteger(r.node)||r.node<0||r.node>=n||!Array.isArray(r.dofs)||r.dofs.length!==6||r.dofs.some(v=>typeof v!=="boolean"))throw new TypeError("تکیه‌گاه فضایی باید شش مقدار بولی داشته باشد.");r.dofs.forEach((v,k)=>{if(v)restrained.add(6*r.node+k)})}
  const free=[];for(let node=0;node<n;node++)for(let d=0;d<6;d++){const id=6*node+d;if(!restrained.has(id)&&(d<3||frameNodes.has(node)))free.push(id)}
  const u=Array(nd).fill(0);if(free.length){let uf;try{uf=solveLinear(free.map(i=>free.map(j=>K[i][j])),free.map(i=>F[i]))}catch(error){if(Number.isInteger(error.pivotIndex)){const globalDof=free[error.pivotIndex],nodeId=Math.floor(globalDof/6),dofNames=["ux","uy","uz","rx","ry","rz"],attached=data.filter(member=>member.dofs.includes(globalDof)).map(member=>member.id);error.message+=" [diagnostic: node="+nodeId+", dof="+dofNames[globalDof%6]+", xyz_mm="+JSON.stringify(nodes[nodeId])+", connected_members="+JSON.stringify(attached)+"]"}throw error}free.forEach((d,i)=>u[d]=uf[i])}
  const Ku=vectorMultiply(K,u),reaction=Ku.map((v,i)=>v-F[i]);
  const results=data.map(e=>{
-  if(e.type==="truss3d"){const extension=dot(e.dir,[u[e.dofs[6]]-u[e.dofs[0]],u[e.dofs[7]]-u[e.dofs[1]],u[e.dofs[8]]-u[e.dofs[2]]]),N=e.k*extension;return {id:e.id,type:e.type,length_mm:e.L,axial_N:N,stress_MPa:N/e.A,behavior:"axial-only"}}
+  if(e.type==="truss3d"){const extension=dot(e.dir,[u[e.dofs[6]]-u[e.dofs[0]],u[e.dofs[7]]-u[e.dofs[1]],u[e.dofs[8]]-u[e.dofs[2]]]),N=e.k*extension,localU=e.dofs.map(dof=>u[dof]),geometricEndForces=e.geometricStiffness?vectorMultiply(e.geometricStiffness.globalGeometricStiffness,localU):null;return {id:e.id,type:e.type,length_mm:e.L,axial_N:N,stress_MPa:N/e.A,geometricEndForces_N:geometricEndForces,behavior:"axial-only"}}
   const ug=e.dofs.map(i=>u[i]),localActive=e.releaseData.active.map(localDof=>dot(e.T[localDof],ug)),ul=e.releaseData.recover(localActive),q=vectorMultiply(e.kl,ul).map((value,k)=>value-e.memberLoadVector[k]);
-  return {id:e.id,type:e.type,length_mm:e.L,localEndForces:{N1_N:q[0],Vy1_N:q[1],Vz1_N:q[2],T1_Nmm:q[3],My1_Nmm:q[4],Mz1_Nmm:q[5],N2_N:q[6],Vy2_N:q[7],Vz2_N:q[8],T2_Nmm:q[9],My2_Nmm:q[10],Mz2_Nmm:q[11]},memberLoad:e.memberLoad||null,behavior:"space-frame"};
+  let geometricEndForces=null;if(e.geometricStiffness){geometricEndForces=vectorMultiply(e.geometricStiffness.localGeometricStiffness,localActive);e.releaseData.active.forEach((dof,k)=>q[dof]+=geometricEndForces[k]);}
+  return {id:e.id,type:e.type,length_mm:e.L,geometricEndForces_N:geometricEndForces,localEndForces:{N1_N:q[0],Vy1_N:q[1],Vz1_N:q[2],T1_Nmm:q[3],My1_Nmm:q[4],Mz1_Nmm:q[5],N2_N:q[6],Vy2_N:q[7],Vz2_N:q[8],T2_Nmm:q[9],My2_Nmm:q[10],Mz2_Nmm:q[11]},memberLoad:e.memberLoad||null,behavior:"space-frame"};
  });
  const resultant=v=>{const r={fx:0,fy:0,fz:0,mx:0,my:0,mz:0};for(let i=0;i<n;i++){const p=nodes[i],fx=v[6*i],fy=v[6*i+1],fz=v[6*i+2];r.fx+=fx;r.fy+=fy;r.fz+=fz;r.mx+=p.y*fz-p.z*fy+v[6*i+3];r.my+=p.z*fx-p.x*fz+v[6*i+4];r.mz+=p.x*fy-p.y*fx+v[6*i+5]}return r};
  const sv=Array(nd).fill(0);restrained.forEach(i=>sv[i]=reaction[i]);const applied=resultant(F),support=resultant(sv),residual={},relative={};for(const key of Object.keys(applied)){residual[key]=applied[key]+support[key];relative[key]=Math.abs(residual[key])/Math.max(1,Math.abs(applied[key]),Math.abs(support[key]))}
  const maxRelativeError=Math.max(...Object.values(relative)),equilibrium={applied,support,residual,relative,maxRelativeError,tolerance:1e-6,passed:maxRelativeError<=1e-6};
- return {modelType:"mixed-frame-truss-3d",units:"N, mm, MPa, mm2, mm4",displacements:u.map((value,i)=>({node:Math.floor(i/6),dof:["ux_mm","uy_mm","uz_mm","rx_rad","ry_rad","rz_rad"][i%6],value})),reactions:reaction.map((value,i)=>({node:Math.floor(i/6),dof:["Fx_N","Fy_N","Fz_N","Mx_Nmm","My_Nmm","Mz_Nmm"][i%6],value})).filter(v=>restrained.has(6*v.node+["Fx_N","Fy_N","Fz_N","Mx_Nmm","My_Nmm","Mz_Nmm"].indexOf(v.dof))),members:results,equilibrium,checks:{sixDofsPerFrameNode:true,frameBendingAndTorsionIncluded:true,trussMembersAxialOnly:true,endReleasesSupported:true,secondOrderEffects:false,bucklingChecks:false,designApproval:false}};
+ return {modelType:"mixed-frame-truss-3d",units:"N, mm, MPa, mm2, mm4",displacements:u.map((value,i)=>({node:Math.floor(i/6),dof:["ux_mm","uy_mm","uz_mm","rx_rad","ry_rad","rz_rad"][i%6],value})),reactions:reaction.map((value,i)=>({node:Math.floor(i/6),dof:["Fx_N","Fy_N","Fz_N","Mx_Nmm","My_Nmm","Mz_Nmm"][i%6],value})).filter(v=>restrained.has(6*v.node+["Fx_N","Fy_N","Fz_N","Mx_Nmm","My_Nmm","Mz_Nmm"].indexOf(v.dof))),members:results,equilibrium,checks:{sixDofsPerFrameNode:true,frameBendingAndTorsionIncluded:true,trussMembersAxialOnly:true,endReleasesSupported:true,geometricStiffnessIncluded:!!geometric,secondOrderEffects:false,bucklingChecks:false,designApproval:false}};
 }
 const api={analyzeFrameTruss3D};root.SAHROUDFrameTruss3D=api;if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
