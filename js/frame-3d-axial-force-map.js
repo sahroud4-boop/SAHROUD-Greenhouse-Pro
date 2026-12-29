@@ -23,7 +23,7 @@ function buildAxialForceMap(model,analysis,options){
  }
  const modelIds=new Set(model.elements.map(e=>String(e.id||"")));
  for(const r of analysis.members)if(!modelIds.has(String(r.id)))rejected.push({id:String(r.id),reason:"analysis-result-not-in-model"});
- return {axialForcesByElementId:forces,accepted,rejected,complete:rejected.length===0,units:"N",convention:"positive tension, negative compression",checks:{allModelMembersMappedExactlyOnce:complete===undefined?false:rejected.length===0,frameEndForcesBalanced:true,trussAxialForcesTakenFromSolver:true}};
+ return {axialForcesByElementId:forces,accepted,rejected,complete:rejected.length===0,units:"N",convention:"positive tension, negative compression",checks:{allModelMembersMappedExactlyOnce:rejected.length===0,frameEndForcesBalanced:!rejected.some(x=>x.reason==="nonuniform-axial-force-needs-member-load-profile"),trussAxialForcesTakenFromSolver:model.elements.filter(e=>e.type==="truss3d").every(e=>accepted.some(x=>x.id===String(e.id))))}};
 }
 const api={buildAxialForceMap};root.SAHROUDAxialForceMap=api;if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
