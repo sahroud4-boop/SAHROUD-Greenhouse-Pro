@@ -77,6 +77,8 @@ jobs:
           node --check js/greenhouse-load-combinations.js
           node --check js/mixed-frame-truss-3d-solver.js
           node --check js/frame-3d-end-release.js
+          node --check js/frame-3d-geometric-stiffness.js
+          node --check tests/frame-3d-geometric-stiffness.test.cjs
           node --check tests/frame-3d-end-release.test.cjs
           node --check js/frame-member-force-diagrams.js
           node --check tests/frame-member-force-diagrams.test.cjs
@@ -152,6 +154,9 @@ jobs:
 
       - name: Run explicit greenhouse spatial load combination regression tests
         run: node tests/greenhouse-load-combinations.test.cjs
+
+      - name: Run 3D frame geometric stiffness kernel regression tests
+        run: node tests/frame-3d-geometric-stiffness.test.cjs
 
       - name: Run 3D frame end-release condensation regression tests
         run: node tests/frame-3d-end-release.test.cjs
