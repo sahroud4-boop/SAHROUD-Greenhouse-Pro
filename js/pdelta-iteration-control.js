@@ -15,7 +15,7 @@ function runPDeltaLoadSteps(options){
  const target=Number(o.targetLoadFactor??1),initialStep=Number(o.initialLoadStep??0.25),minStep=Number(o.minimumLoadStep??0.015625),maxStep=Number(o.maximumLoadStep??initialStep),growth=Number(o.stepGrowth??1.5);
  const maxIterations=Number(o.maxIterations??30),maxCutbacks=Number(o.maxCutbacks??8),relaxation=Number(o.relaxation??1);
  const displacementTolerance=Number(o.displacementTolerance??1e-7),axialForceTolerance=Number(o.axialForceTolerance??1e-7),residualTolerance=Number(o.residualTolerance??1e-7);
- if(!(target>0&&Number.isFinite(target))||!(initialStep>0&&Number.isFinite(initialStep))||!(minStep>0&&minStep<=initialStep)||!(maxStep>=initialStep)||!(growth>1)||!(relaxation>0&&relaxation<=1)||![maxIterations,maxCutbacks].every(Number.isInteger)||maxIterations<1||maxCutbacks<0||![displacementTolerance,axialForceTolerance,residualTolerance].every(v=>Number.isFinite(v)&&v>0))throw new RangeError("P-Delta iteration controls are invalid.");
+ if(!(target>0&&Number.isFinite(target))||!(initialStep>0&&Number.isFinite(initialStep))||!(minStep>0&&minStep<=initialStep)||!(maxStep>=initialStep)||!(growth>1)||!(relaxation>0&&relaxation<=1)||![maxIterations,maxCutbacks].every(Number.isInteger)||maxIterations<1||maxCutbacks<0||![displacementTolerance,axialForceTolerance,forceResidualTolerance,momentResidualTolerance].every(v=>Number.isFinite(v)&&v>0))throw new RangeError("P-Delta iteration controls are invalid.");
  let displacements=(o.initialDisplacements||[]).slice(),axialForces=(o.initialAxialForces||[]).slice();
  if(!displacements.every(Number.isFinite)||!axialForces.every(Number.isFinite))throw new TypeError("Initial P-Delta state vectors must be finite.");
  let factor=0,step=Math.min(initialStep,maxStep),iterationsTotal=0,cutbacksTotal=0;
@@ -32,9 +32,9 @@ function runPDeltaLoadSteps(options){
    const residual=Number(result.equilibriumResidualNorm),reference=Number(result.referenceLoadNorm);
    if(!(Number.isFinite(residual)&&residual>=0&&Number.isFinite(reference)&&reference>=0))throw new TypeError("Equilibrium residual and reference load norms must be finite and non-negative.");
    const relaxedU=trialU.map((v,i)=>v+relaxation*(nextU[i]-v)),relaxedN=trialN.map((v,i)=>v+relaxation*(nextN[i]-v));
-   metrics={displacementChange:relativeChange(relaxedU,trialU),axialForceChange:relativeChange(relaxedN,trialN),equilibriumResidualRatio:residual/Math.max(1,reference)};
+   metrics={displacementChange:relativeChange(relaxedU,trialU),axialForceChange:relativeChange(relaxedN,trialN),forceResidualRatio:forceResidual/Math.max(1,forceReference),momentResidualRatio:momentResidual/Math.max(1,momentReference)};
    trialU=relaxedU;trialN=relaxedN;iterationsTotal++;iterationsAtStep++;
-   if(metrics.displacementChange<=displacementTolerance&&metrics.axialForceChange<=axialForceTolerance&&metrics.equilibriumResidualRatio<=residualTolerance){converged=true;break;}
+   if(metrics.displacementChange<=displacementTolerance&&metrics.axialForceChange<=axialForceTolerance&&metrics.forceResidualRatio<=forceResidualTolerance&&metrics.momentResidualRatio<=momentResidualTolerance){converged=true;break;}
   }
   if(converged){
    factor=trialFactor;displacements=trialU;axialForces=trialN;
@@ -46,7 +46,7 @@ function runPDeltaLoadSteps(options){
   if(cutbacksTotal>maxCutbacks||stepSize/2<minStep-1e-14)throw new Error("P-Delta iteration failed to converge at load factor "+trialFactor+"; minimum load step or cutback limit reached.");
   step=stepSize/2;
  }
- return {converged:true,loadFactor:factor,displacements,axialForces,history,iterationsTotal,cutbacksTotal,checks:{loadStepping:true,displacementConvergence:true,axialForceConvergence:true,equilibriumResidualConvergence:true}};
+ return {converged:true,loadFactor:factor,displacements,axialForces,history,iterationsTotal,cutbacksTotal,checks:{loadStepping:true,displacementConvergence:true,axialForceConvergence:true,forceResidualConvergence:true,momentResidualConvergence:true}};
 }
 const api={runPDeltaLoadSteps};root.SAHROUDPDeltaIteration=api;if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
