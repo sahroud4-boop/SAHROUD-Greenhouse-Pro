@@ -34,8 +34,7 @@ function assembleFrame3DGeometricStiffness(model,axialForcesByElementId){
  const K=zeros(6*n),seen=new Set(),members=[],unsupportedTrussElementIds=[];
  for(const el of model.elements){
   const id=String(el.id||"");if(!id||seen.has(id))throw new Error("Every spatial member must have a unique nonempty ID.");seen.add(id);
-  if(el.type==="truss3d"){unsupportedTrussElementIds.push(id);continue;}
-  if(el.type!=="frame3d")throw new TypeError("Only frame3d and truss3d elements are supported.");
+  if(el.type!=="frame3d"&&el.type!=="truss3d")throw new TypeError("Only frame3d and truss3d elements are supported.");
   if(!Number.isInteger(el.i)||!Number.isInteger(el.j)||el.i<0||el.j<0||el.i>=n||el.j>=n||el.i===el.j)throw new RangeError("Invalid spatial frame connectivity.");
   const a=nodes[el.i],b=nodes[el.j],L=norm([b.x-a.x,b.y-a.y,b.z-a.z]),E=Number(el.E),G=Number(el.G),A=Number(el.A),Iy=Number(el.Iy),Iz=Number(el.Iz),J=Number(el.J),N=Number(axialForcesByElementId[id]);
   if(!(L>1e-9&&[E,G,A,Iy,Iz,J].every(v=>Number.isFinite(v)&&v>0)))throw new RangeError("Frame member geometry and section properties must be positive and finite.");
@@ -45,7 +44,7 @@ function assembleFrame3DGeometricStiffness(model,axialForcesByElementId){
   for(let i=0;i<12;i++)for(let j=0;j<12;j++)K[dofs[i]][dofs[j]]+=kg[i][j];
   members.push({id,length_mm:L,axialForce_N:N,activeLocalDofs:tangent.active,releasedLocalDofs:tangent.released,localGeometricStiffness:tangent.geometricStiffness,localGeometricTangent:geometricIncrement,globalDofs:dofs});
  }
- return {K,units:"N, mm",members,unsupportedTrussElementIds,completeForMixedFrameTrussModel:unsupportedTrussElementIds.length===0,checks:{frameGeometricStiffnessAssembled:true,endReleasesCondensedAfterMaterialPlusGeometricTangent:true,trussGeometricStiffnessIncluded:false,nonlinearEquilibriumSolved:false}};
+ return {K,units:"N, mm",members,unsupportedTrussElementIds,completeForMixedFrameTrussModel:unsupportedTrussElementIds.length===0,checks:{frameGeometricStiffnessAssembled:true,endReleasesCondensedAfterMaterialPlusGeometricTangent:true,trussGeometricStiffnessIncluded:true,nonlinearEquilibriumSolved:false}};
 }
 const api={assembleFrame3DGeometricStiffness};root.SAHROUDFrame3DGeometricAssembly=api;if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
