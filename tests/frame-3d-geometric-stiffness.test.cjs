@@ -23,4 +23,37 @@ assert.ok(zero.every(r=>r.every(v=>v===0)));
 assert.throws(()=>kg(0,N),/طول عضو/);
 assert.throws(()=>kg(L,Infinity),/نیروی محوری/);
 assert.throws(()=>kg(-L,N),/طول عضو/);
-console.log("3D frame geometric stiffness kernel regression tests passed.");
+
+function isPositiveDefinite(A){
+ const n=A.length,L=Array.from({length:n},()=>Array(n).fill(0));
+ let scale=0;for(let i=0;i<n;i++)scale=Math.max(scale,Math.abs(A[i][i]));
+ for(let i=0;i<n;i++)for(let j=0;j<=i;j++){
+  let s=A[i][j];for(let k=0;k<j;k++)s-=L[i][k]*L[j][k];
+  if(i===j){if(!(s>1e-11*scale))return false;L[i][j]=Math.sqrt(s);}
+  else L[i][j]=s/L[j][j];
+ }
+ return true;
+}
+function assemblePinnedColumn(elements){
+ const nd=2*(elements+1),ke=Array.from({length:nd},()=>Array(nd).fill(0)),kgUnit=Array.from({length:nd},()=>Array(nd).fill(0)),le=1/elements;
+ const e=1/le**3,kLocal=e*[[12,6*le,-12,6*le],[6*le,4*le*le,-6*le,2*le*le],[-12,-6*le,12,-6*le],[6*le,2*le*le,-6*le,4*le*le]];
+ const gLocal=kg(le,1);
+ for(let el=0;el<elements;el++){
+  const ids=[2*el,2*el+1,2*el+2,2*el+3],gIds=[1,5,7,11];
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+   ke[ids[i]][ids[j]]+=kLocal[i][j];
+   kgUnit[ids[i]][ids[j]]+=gLocal[gIds[i]][gIds[j]];
+  }
+ }
+ const free=Array.from({length:nd},(_,i)=>i).filter(i=>i!==0&&i!==2*elements);
+ const reduce=M=>free.map(i=>free.map(j=>M[i][j]));
+ return {K:reduce(ke),Kg:reduce(kgUnit)};
+}
+const column=assemblePinnedColumn(4),sub=(A,B,p)=>A.map((r,i)=>r.map((v,j)=>v-p*B[i][j]));
+const euler=Math.PI*Math.PI;
+let lo=0,hi=1.1*euler;
+for(let i=0;i<70;i++){const mid=(lo+hi)/2;if(isPositiveDefinite(sub(column.K,column.Kg,mid)))lo=mid;else hi=mid;}
+assert.ok(Math.abs(lo/euler-1)<0.001,"four-element pinned-column critical load must agree with Euler reference within 0.1%");
+assert.ok(isPositiveDefinite(sub(column.K,column.Kg,0.99*euler)),"column tangent stiffness must remain positive below Euler load");
+assert.ok(!isPositiveDefinite(sub(column.K,column.Kg,1.01*euler)),"column tangent stiffness must lose positive definiteness above Euler load");
+\nconsole.log("3D frame geometric stiffness kernel and Euler-column benchmark tests passed.");
