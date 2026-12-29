@@ -22,7 +22,7 @@ function runPDeltaLoadSteps(options){
  const history=[];
  while(factor<target-1e-14){
   const stepSize=Math.min(step,target-factor),trialFactor=Math.min(target,factor+stepSize);
-  let trialU=displacements.slice(),trialN=axialForces.slice(),converged=false,metrics=null;
+  let trialU=displacements.slice(),trialN=axialForces.slice(),converged=false,metrics=null,iterationsAtStep=0;
   for(let iteration=1;iteration<=maxIterations;iteration++){
    const result=o.solveIteration({loadFactor:trialFactor,stepSize,iteration,displacements:trialU.slice(),axialForces:trialN.slice()});
    if(!result||typeof result!=="object")throw new TypeError("solveIteration must return an iteration result.");
@@ -33,12 +33,12 @@ function runPDeltaLoadSteps(options){
    if(!(Number.isFinite(residual)&&residual>=0&&Number.isFinite(reference)&&reference>=0))throw new TypeError("Equilibrium residual and reference load norms must be finite and non-negative.");
    const relaxedU=trialU.map((v,i)=>v+relaxation*(nextU[i]-v)),relaxedN=trialN.map((v,i)=>v+relaxation*(nextN[i]-v));
    metrics={displacementChange:relativeChange(relaxedU,trialU),axialForceChange:relativeChange(relaxedN,trialN),equilibriumResidualRatio:residual/Math.max(1,reference)};
-   trialU=relaxedU;trialN=relaxedN;iterationsTotal++;
+   trialU=relaxedU;trialN=relaxedN;iterationsTotal++;iterationsAtStep++;
    if(metrics.displacementChange<=displacementTolerance&&metrics.axialForceChange<=axialForceTolerance&&metrics.equilibriumResidualRatio<=residualTolerance){converged=true;break;}
   }
   if(converged){
    factor=trialFactor;displacements=trialU;axialForces=trialN;
-   history.push({loadFactor:factor,stepSize,iterations:history.length?undefined:undefined,...metrics,converged:true});
+   history.push({loadFactor:factor,stepSize,iterations:iterationsAtStep,...metrics,converged:true});
    step=Math.min(maxStep,stepSize*growth);
    continue;
   }
