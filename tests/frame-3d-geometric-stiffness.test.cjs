@@ -56,4 +56,4 @@ for(let i=0;i<70;i++){const mid=(lo+hi)/2;if(isPositiveDefinite(sub(column.K,col
 assert.ok(Math.abs(lo/euler-1)<0.001,"four-element pinned-column critical load must agree with Euler reference within 0.1%");
 assert.ok(isPositiveDefinite(sub(column.K,column.Kg,0.99*euler)),"column tangent stiffness must remain positive below Euler load");
 assert.ok(!isPositiveDefinite(sub(column.K,column.Kg,1.01*euler)),"column tangent stiffness must lose positive definiteness above Euler load");
-\nconsole.log("3D frame geometric stiffness kernel and Euler-column benchmark tests passed.");
+console.log("3D frame geometric stiffness kernel and Euler-column benchmark tests passed.");
