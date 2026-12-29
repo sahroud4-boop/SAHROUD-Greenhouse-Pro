@@ -1,0 +1,50 @@
+(function(root){
+"use strict";
+const tangentApi=(typeof module!=="undefined"&&module.exports)?require("./frame-3d-geometric-tangent.js"):root.SAHROUDFrame3DGeometricTangent;
+if(!tangentApi)throw new Error("3D geometric tangent helper must be loaded first.");
+function zeros(n){return Array.from({length:n},()=>Array(n).fill(0))}
+function transpose(A){return A[0].map((_,j)=>A.map(r=>r[j]))}
+function multiply(A,B){return A.map(r=>B[0].map((_,j)=>r.reduce((s,v,k)=>s+v*B[k][j],0)))}
+function norm(v){return Math.hypot(...v)}
+function dot(a,b){return a.reduce((s,v,i)=>s+v*b[i],0)}
+function unit(v){const n=norm(v);if(!(n>1e-12))throw new RangeError("Member direction must be nonzero.");return v.map(x=>x/n)}
+function axes(a,b,orientation){
+ const ex=unit([b.x-a.x,b.y-a.y,b.z-a.z]),hintVector=orientation&&(orientation.localZ||orientation.localY),hint=hintVector?[Number(hintVector.x),Number(hintVector.y),Number(hintVector.z)]:[0,0,1];
+ if(!hint.every(Number.isFinite))throw new TypeError("Member orientation vector must be finite.");
+ let z0=hint.map((v,i)=>v-dot(hint,ex)*ex[i]);if(norm(z0)<1e-8){const alt=Math.abs(ex[2])<0.9?[0,0,1]:[0,1,0];z0=alt.map((v,i)=>v-dot(alt,ex)*ex[i]);}
+ const ez=unit(z0),cross=(u,v)=>[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],ey=unit(cross(ez,ex)),z=unit(cross(ex,ey));
+ return [ex,ey,z];
+}
+function transformation(A){const T=zeros(12);for(let end=0;end<2;end++)for(let block=0;block<2;block++)for(let i=0;i<3;i++)for(let j=0;j<3;j++)T[end*6+block*3+i][end*6+block*3+j]=A[i][j];return T}
+function materialStiffness(L,p){
+ const {E,G,A,Iy,Iz,J}=p,k=zeros(12),ax=E*A/L,t=G*J/L;
+ k[0][0]=k[6][6]=ax;k[0][6]=k[6][0]=-ax;k[3][3]=k[9][9]=t;k[3][9]=k[9][3]=-t;
+ function put(ids,m){ids.forEach((r,i)=>ids.forEach((c,j)=>k[r][c]=m[i][j]))}
+ const bz=[[12*E*Iz/L**3,6*E*Iz/L**2,-12*E*Iz/L**3,6*E*Iz/L**2],[6*E*Iz/L**2,4*E*Iz/L,-6*E*Iz/L**2,2*E*Iz/L],[-12*E*Iz/L**3,-6*E*Iz/L**2,12*E*Iz/L**3,-6*E*Iz/L**2],[6*E*Iz/L**2,2*E*Iz/L,-6*E*Iz/L**2,4*E*Iz/L]];
+ put([1,5,7,11],bz);
+ const by=[[12*E*Iy/L**3,-6*E*Iy/L**2,-12*E*Iy/L**3,-6*E*Iy/L**2],[-6*E*Iy/L**2,4*E*Iy/L,6*E*Iy/L**2,2*E*Iy/L],[-12*E*Iy/L**3,6*E*Iy/L**2,12*E*Iy/L**3,6*E*Iy/L**2],[-6*E*Iy/L**2,2*E*Iy/L,6*E*Iy/L**2,4*E*Iy/L]];
+ put([2,4,8,10],by);return k;
+}
+function assembleFrame3DGeometricStiffness(model,axialForcesByElementId){
+ if(!model||!Array.isArray(model.nodes)||!Array.isArray(model.elements))throw new TypeError("A spatial frame model is required.");
+ if(!axialForcesByElementId||typeof axialForcesByElementId!=="object"||Array.isArray(axialForcesByElementId))throw new TypeError("Axial forces must be supplied by element ID.");
+ const n=model.nodes.length;if(n<2||n>150)throw new RangeError("Spatial model node count is outside solver limits.");
+ const nodes=model.nodes.map(p=>({x:Number(p.x),y:Number(p.y),z:Number(p.z)}));if(nodes.some(p=>![p.x,p.y,p.z].every(Number.isFinite)))throw new TypeError("Node coordinates must be finite.");
+ const K=zeros(6*n),seen=new Set(),members=[],unsupportedTrussElementIds=[];
+ for(const el of model.elements){
+  const id=String(el.id||"");if(!id||seen.has(id))throw new Error("Every spatial member must have a unique nonempty ID.");seen.add(id);
+  if(el.type==="truss3d"){unsupportedTrussElementIds.push(id);continue;}
+  if(el.type!=="frame3d")throw new TypeError("Only frame3d and truss3d elements are supported.");
+  if(!Number.isInteger(el.i)||!Number.isInteger(el.j)||el.i<0||el.j<0||el.i>=n||el.j>=n||el.i===el.j)throw new RangeError("Invalid spatial frame connectivity.");
+  const a=nodes[el.i],b=nodes[el.j],L=norm([b.x-a.x,b.y-a.y,b.z-a.z]),E=Number(el.E),G=Number(el.G),A=Number(el.A),Iy=Number(el.Iy),Iz=Number(el.Iz),J=Number(el.J),N=Number(axialForcesByElementId[id]);
+  if(!(L>1e-9&&[E,G,A,Iy,Iz,J].every(v=>Number.isFinite(v)&&v>0)))throw new RangeError("Frame member geometry and section properties must be positive and finite.");
+  if(!Number.isFinite(N))throw new TypeError("A finite axial force is required for frame member "+id+".");
+  const T=transformation(axes(a,b,el.orientation)),kl=materialStiffness(L,{E,G,A,Iy,Iz,J}),tangent=tangentApi.buildFrame3DGeometricTangent({materialStiffness:kl,length_mm:L,axialForce_N:N,releases:el.releases||{}});
+  const R=tangent.active.map(dof=>T[dof]),kg=multiply(transpose(R),multiply(tangent.K,R)),dofs=Array.from({length:6},(_,k)=>6*el.i+k).concat(Array.from({length:6},(_,k)=>6*el.j+k));
+  for(let i=0;i<12;i++)for(let j=0;j<12;j++)K[dofs[i]][dofs[j]]+=kg[i][j];
+  members.push({id,length_mm:L,axialForce_N:N,activeLocalDofs:tangent.active,releasedLocalDofs:tangent.released,localGeometricStiffness:tangent.geometricStiffness,localTangent:tangent.K,globalDofs:dofs});
+ }
+ return {K,units:"N, mm",members,unsupportedTrussElementIds,completeForMixedFrameTrussModel:unsupportedTrussElementIds.length===0,checks:{frameGeometricStiffnessAssembled:true,endReleasesCondensedAfterMaterialPlusGeometricTangent:true,trussGeometricStiffnessIncluded:false,nonlinearEquilibriumSolved:false}};
+}
+const api={assembleFrame3DGeometricStiffness};root.SAHROUDFrame3DGeometricAssembly=api;if(typeof module!=="undefined"&&module.exports)module.exports=api;
+})(typeof globalThis!=="undefined"?globalThis:this);
