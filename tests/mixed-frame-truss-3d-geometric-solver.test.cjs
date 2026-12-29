@@ -6,7 +6,7 @@ const {assembleFrame3DGeometricStiffness}=require("../js/frame-3d-geometric-asse
 const L=3000,E=200000,G=76923,A=6000,I=1e9,J=1e9;
 const nodes=Array.from({length:5},(_,i)=>({x:i*L/4,y:0,z:0}));
 const elements=Array.from({length:4},(_,i)=>({id:"B"+(i+1),type:"frame3d",i,j:i+1,A,E,G,Iy:I,Iz:I,J}));
-const model={nodes,elements,restraints:[{node:0,dofs:[true,true,true,true,true,true]}],loads:[{node:4,fx:-100000,fy:1000,fz:0,mx:0,my:0,mz:0}]};
+const model={nodes,elements,restraints:[{node:0,dofs:[true,true,true,true,true,true]}],loads:[{node:4,fx:-5000000,fy:1000,fz:0,mx:0,my:0,mz:0}]};
 const first=analyzeFrameTruss3D(model);
 assert.equal(first.equilibrium.passed,true);
 const firstTip=Math.abs(first.displacements.find(d=>d.node===4&&d.dof==="uy_mm").value);
