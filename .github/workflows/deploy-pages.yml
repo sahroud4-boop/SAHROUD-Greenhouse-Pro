@@ -84,6 +84,8 @@ jobs:
           node --check js/frame-3d-geometric-assembly.js
           node --check js/frame-3d-axial-force-map.js
           node --check js/pdelta-iteration-control.js
+          node --check js/truss-3d-corotational.js
+          node --check tests/truss-3d-corotational.test.cjs
           node --check tests/pdelta-iteration-control.test.cjs
           node --check tests/frame-3d-geometric-stiffness.test.cjs
           node --check tests/frame-3d-geometric-tangent.test.cjs
@@ -182,6 +184,9 @@ jobs:
 
       - name: Run geometric module browser load-order regression tests
         run: node tests/geometric-module-browser-load-order.test.cjs
+
+      - name: Run corotational 3D truss regression tests
+        run: node tests/truss-3d-corotational.test.cjs
 
       - name: Run P-Delta iteration control regression tests
         run: node tests/pdelta-iteration-control.test.cjs
