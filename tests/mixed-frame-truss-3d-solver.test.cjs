@@ -189,8 +189,8 @@ const hingeModel={
   {id:"HINGED_SPAN",type:"frame3d",i:0,j:1,A:6000,E:200000,G:76923,Iy:4e8,Iz:1.2e9,J:1.6e9,releases:{j:{ry:true}}},
   {id:"CONTINUOUS_SPAN",type:"frame3d",i:1,j:2,A:6000,E:200000,G:76923,Iy:4e8,Iz:1.2e9,J:1.6e9}
  ],
- restraints:[{node:0,dofs:[true,true,true,true,true,true]}],
- loads:[{node:2,fz:-1000}]
+ restraints:[{node:0,dofs:[true,true,true,true,true,true]},{node:2,dofs:[false,false,true,false,false,false]}],
+ loads:[{node:1,fz:-1000}]
 };
 const hingeOut=analyzeFrameTruss3D(hingeModel);
 assert.equal(hingeOut.equilibrium.passed,true);
@@ -211,8 +211,8 @@ const obliqueModel={
   {id:"OBLIQUE_HINGED",type:"frame3d",i:0,j:1,A:6000,E:200000,G:76923,Iy:4e8,Iz:1.2e9,J:1.6e9,orientation:obliqueHint,releases:{j:{ry:true}}},
   {id:"OBLIQUE_CONTINUOUS",type:"frame3d",i:1,j:2,A:6000,E:200000,G:76923,Iy:4e8,Iz:1.2e9,J:1.6e9,orientation:obliqueHint}
  ],
- restraints:[{node:0,dofs:[true,true,true,true,true,true]}],
- loads:[{node:2,fz:-1000}]
+ restraints:[{node:0,dofs:[true,true,true,true,true,true]},{node:2,dofs:[true,true,true,false,false,false]}],
+ loads:[{node:1,fz:-1000}]
 };
 const obliqueOut=analyzeFrameTruss3D(obliqueModel);
 assert.equal(obliqueOut.equilibrium.passed,true);
@@ -229,7 +229,7 @@ const releasedUdl=analyzeFrameTruss3D({
   {id:"RELEASED_UDL",type:"frame3d",i:0,j:1,A:6000,E:200000,G:76923,Iy:4e8,Iz:1.2e9,J:1.6e9,releases:{j:{ry:true}}},
   {id:"UDL_CONTINUOUS_SPAN",type:"frame3d",i:1,j:2,A:6000,E:200000,G:76923,Iy:4e8,Iz:1.2e9,J:1.6e9}
  ],
- restraints:[{node:0,dofs:[true,true,true,true,true,true]}],
+ restraints:[{node:0,dofs:[true,true,true,true,true,true]},{node:2,dofs:[false,false,true,false,false,false]}],
  loads:[],
  memberLoads:[{elementId:"RELEASED_UDL",qz:-0.5}]
 });
