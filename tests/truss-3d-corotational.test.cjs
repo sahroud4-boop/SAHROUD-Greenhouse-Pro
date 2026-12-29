@@ -19,7 +19,7 @@ const result=evaluate(state),K=result.tangentStiffness_N_per_mm,eps=1e-4;
 function forceAt(delta){return evaluate({...base,displacementI:delta.slice(0,3),displacementJ:delta.slice(3,6)}).internalForces_N}
 const u=[...state.displacementI,...state.displacementJ],active=[0,1,2,6,7,8];
 for(let col=0;col<6;col++){
- const up=u.slice(),um=u.slice(),dof=active[col];up[col<3?col:col+3]+=eps;um[col<3?col:col+3]-=eps;
+ const up=u.slice(),um=u.slice(),dof=active[col];up[col]+=eps;um[col]-=eps;
  const fp=forceAt(up),fm=forceAt(um);
  for(let row=0;row<12;row++){const numeric=(fp[row]-fm[row])/(2*eps);assert.ok(Math.abs(numeric-K[row][dof])<1e-5*Math.max(1,Math.abs(numeric),Math.abs(K[row][dof])),"consistent tangent finite-difference check");}
 }
