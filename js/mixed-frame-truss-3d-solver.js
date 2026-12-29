@@ -101,7 +101,7 @@ function analyzeFrameTruss3D(model){
   for(const gm of geometric.members){
    const id=String(gm.id||""),member=memberData.get(id);if(!member||geometricById.has(id))throw new Error("عضو سختی هندسی باید دقیقاً با یک عضو حل‌گر متناظر باشد: "+id);
    if(!Array.isArray(gm.globalGeometricStiffness)||gm.globalGeometricStiffness.length!==12||gm.globalGeometricStiffness.some(row=>!Array.isArray(row)||row.length!==12||row.some(v=>!Number.isFinite(v))))throw new TypeError("ماتریس هندسی عضو باید ۱۲ در ۱۲ و متناهی باشد: "+id);
-   if(member.type==="frame3d"&&(!Array.isArray(gm.localGeometricStiffness)||gm.localGeometricStiffness.length!==member.releaseData.active.length))throw new TypeError("ماتریس هندسی محلی قاب با DOFهای فعال سازگار نیست: "+id);
+   if(member.type==="frame3d"&&(!Array.isArray(gm.localGeometricStiffness)||gm.localGeometricStiffness.length!==member.releaseData.active.length||gm.localGeometricStiffness.some(row=>!Array.isArray(row)||row.length!==member.releaseData.active.length||row.some(v=>!Number.isFinite(v)))))throw new TypeError("ماتریس هندسی محلی قاب با DOFهای فعال سازگار نیست: "+id);
    geometricById.set(id,gm);member.geometricStiffness=gm;
   }
   if(geometricById.size!==data.length)throw new Error("برای تمام اعضای مدل باید ماتریس سختی هندسی تک‌عضوی ارائه شود.");
@@ -113,7 +113,7 @@ function analyzeFrameTruss3D(model){
  const results=data.map(e=>{
   if(e.type==="truss3d"){const extension=dot(e.dir,[u[e.dofs[6]]-u[e.dofs[0]],u[e.dofs[7]]-u[e.dofs[1]],u[e.dofs[8]]-u[e.dofs[2]]]),N=e.k*extension,localU=e.dofs.map(dof=>u[dof]),geometricEndForces=e.geometricStiffness?vectorMultiply(e.geometricStiffness.globalGeometricStiffness,localU):null;return {id:e.id,type:e.type,length_mm:e.L,axial_N:N,stress_MPa:N/e.A,geometricEndForces_N:geometricEndForces,behavior:"axial-only"}}
   const ug=e.dofs.map(i=>u[i]),localActive=e.releaseData.active.map(localDof=>dot(e.T[localDof],ug)),ul=e.releaseData.recover(localActive),q=vectorMultiply(e.kl,ul).map((value,k)=>value-e.memberLoadVector[k]);
-  let geometricEndForces=null;if(e.geometricStiffness){geometricEndForces=vectorMultiply(e.geometricStiffness.localGeometricStiffness,localActive);e.releaseData.active.forEach((dof,k)=>q[dof]+=geometricEndForces[k]);}
+  let geometricEndForces=null;if(e.geometricStiffness){const activeGeometricForces=vectorMultiply(e.geometricStiffness.localGeometricStiffness,localActive);geometricEndForces=Array(12).fill(0);e.releaseData.active.forEach((dof,k)=>{q[dof]+=activeGeometricForces[k];geometricEndForces[dof]=activeGeometricForces[k]});}
   return {id:e.id,type:e.type,length_mm:e.L,geometricEndForces_N:geometricEndForces,localEndForces:{N1_N:q[0],Vy1_N:q[1],Vz1_N:q[2],T1_Nmm:q[3],My1_Nmm:q[4],Mz1_Nmm:q[5],N2_N:q[6],Vy2_N:q[7],Vz2_N:q[8],T2_Nmm:q[9],My2_Nmm:q[10],Mz2_Nmm:q[11]},memberLoad:e.memberLoad||null,behavior:"space-frame"};
  });
  const resultant=v=>{const r={fx:0,fy:0,fz:0,mx:0,my:0,mz:0};for(let i=0;i<n;i++){const p=nodes[i],fx=v[6*i],fy=v[6*i+1],fz=v[6*i+2];r.fx+=fx;r.fy+=fy;r.fz+=fz;r.mx+=p.y*fz-p.z*fy+v[6*i+3];r.my+=p.z*fx-p.x*fz+v[6*i+4];r.mz+=p.x*fy-p.y*fx+v[6*i+5]}return r};
