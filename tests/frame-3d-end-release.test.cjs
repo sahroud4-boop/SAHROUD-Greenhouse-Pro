@@ -55,4 +55,5 @@ assert.throws(()=>condenseFrame3DEndReleases(K,{j:{rz:true}},Array(11).fill(0)),
  assert.ok(Math.abs(combinedResidual[10])<1e-5,
   "released local-y moment must remain zero after combined geometric-tangent condensation");
  assert.ok(recoveredCombined.every(Number.isFinite));
-\nconsole.log("3D frame end-release condensation regression tests passed, including combined material/geometric tangent release.");
+
+console.log("3D frame end-release condensation regression tests passed, including combined material/geometric tangent release.");
