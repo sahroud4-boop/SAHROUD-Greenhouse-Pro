@@ -14,7 +14,8 @@ function runPDeltaLoadSteps(options){
  if(typeof o.solveIteration!=="function")throw new TypeError("solveIteration callback is required.");
  const target=Number(o.targetLoadFactor??1),initialStep=Number(o.initialLoadStep??0.25),minStep=Number(o.minimumLoadStep??0.015625),maxStep=Number(o.maximumLoadStep??initialStep),growth=Number(o.stepGrowth??1.5);
  const maxIterations=Number(o.maxIterations??30),maxCutbacks=Number(o.maxCutbacks??8),relaxation=Number(o.relaxation??1);
- const displacementTolerance=Number(o.displacementTolerance??1e-7),axialForceTolerance=Number(o.axialForceTolerance??1e-7),residualTolerance=Number(o.residualTolerance??1e-7);
+ const displacementTolerance=Number(o.displacementTolerance??1e-7),axialForceTolerance=Number(o.axialForceTolerance??1e-7);
+ const forceResidualTolerance=Number(o.forceResidualTolerance??o.residualTolerance??1e-7),momentResidualTolerance=Number(o.momentResidualTolerance??o.residualTolerance??1e-7);
  if(!(target>0&&Number.isFinite(target))||!(initialStep>0&&Number.isFinite(initialStep))||!(minStep>0&&minStep<=initialStep)||!(maxStep>=initialStep)||!(growth>1)||!(relaxation>0&&relaxation<=1)||![maxIterations,maxCutbacks].every(Number.isInteger)||maxIterations<1||maxCutbacks<0||![displacementTolerance,axialForceTolerance,forceResidualTolerance,momentResidualTolerance].every(v=>Number.isFinite(v)&&v>0))throw new RangeError("P-Delta iteration controls are invalid.");
  let displacements=(o.initialDisplacements||[]).slice(),axialForces=(o.initialAxialForces||[]).slice();
  if(!displacements.every(Number.isFinite)||!axialForces.every(Number.isFinite))throw new TypeError("Initial P-Delta state vectors must be finite.");
@@ -26,12 +27,11 @@ function runPDeltaLoadSteps(options){
   for(let iteration=1;iteration<=maxIterations;iteration++){
    const result=o.solveIteration({loadFactor:trialFactor,stepSize,iteration,displacements:trialU.slice(),axialForces:trialN.slice()});
    if(!result||typeof result!=="object")throw new TypeError("solveIteration must return an iteration result.");
-   const nextU=result.displacements,nextN=result.axialForces;
-   validateVector(nextU,"Candidate displacement vector",displacements.length);
-   validateVector(nextN,"Candidate axial-force vector",axialForces.length);
-   const residual=Number(result.equilibriumResidualNorm),reference=Number(result.referenceLoadNorm);
-   if(!(Number.isFinite(residual)&&residual>=0&&Number.isFinite(reference)&&reference>=0))throw new TypeError("Equilibrium residual and reference load norms must be finite and non-negative.");
-   const relaxedU=trialU.map((v,i)=>v+relaxation*(nextU[i]-v)),relaxedN=trialN.map((v,i)=>v+relaxation*(nextN[i]-v));
+   validateVector(result.displacements,"Candidate displacement vector",displacements.length);
+   validateVector(result.axialForces,"Candidate axial-force vector",axialForces.length);
+   const forceResidual=Number(result.forceResidualNorm),forceReference=Number(result.forceReferenceNorm),momentResidual=Number(result.momentResidualNorm),momentReference=Number(result.momentReferenceNorm);
+   if(![forceResidual,forceReference,momentResidual,momentReference].every(v=>Number.isFinite(v)&&v>=0))throw new TypeError("Force and moment residual/reference norms must be finite and non-negative.");
+   const relaxedU=trialU.map((v,i)=>v+relaxation*(result.displacements[i]-v)),relaxedN=trialN.map((v,i)=>v+relaxation*(result.axialForces[i]-v));
    metrics={displacementChange:relativeChange(relaxedU,trialU),axialForceChange:relativeChange(relaxedN,trialN),forceResidualRatio:forceResidual/Math.max(1,forceReference),momentResidualRatio:momentResidual/Math.max(1,momentReference)};
    trialU=relaxedU;trialN=relaxedN;iterationsTotal++;iterationsAtStep++;
    if(metrics.displacementChange<=displacementTolerance&&metrics.axialForceChange<=axialForceTolerance&&metrics.forceResidualRatio<=forceResidualTolerance&&metrics.momentResidualRatio<=momentResidualTolerance){converged=true;break;}
