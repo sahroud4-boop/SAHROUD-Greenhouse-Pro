@@ -58,4 +58,5 @@ assert.throws(()=>runPDeltaLoadSteps({
 \n
 assert.throws(()=>runPDeltaLoadSteps({maximumLoadStep:Infinity,solveIteration(){}}),/controls are invalid/);
 assert.throws(()=>runPDeltaLoadSteps({initialDisplacements:[],initialAxialForces:[0],solveIteration(){}}),/non-empty and finite/);
-\nconsole.log("P-Delta load-step iteration controller regression tests passed, including independent force and moment equilibrium gates.");
+
+console.log("P-Delta load-step iteration controller regression tests passed, including independent force and moment equilibrium gates.");
