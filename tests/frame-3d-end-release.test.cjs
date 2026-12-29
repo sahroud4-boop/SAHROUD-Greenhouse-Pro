@@ -1,6 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict");
 const {condenseFrame3DEndReleases}=require("../js/frame-3d-end-release.js");
+const {frame3DGeometricStiffness}=require("../js/frame-3d-geometric-stiffness.js");
 function zeros(n){return Array.from({length:n},()=>Array(n).fill(0))}
 function localFrameK(L=3000,E=200000,G=76923,A=6000,Iy=4e8,Iz=1.2e9,J=1.6e9){
  const k=zeros(12),ax=E*A/L,t=G*J/L;
@@ -37,4 +38,21 @@ assert.throws(()=>condenseFrame3DEndReleases(K,{i:{rx:true},j:{rx:true}},[0,0,0,
 assert.throws(()=>condenseFrame3DEndReleases(K,{i:{ux:true}},f),/only use boolean rx/);
 assert.throws(()=>condenseFrame3DEndReleases(K,{j:{rz:1}},f),/only use boolean rx/);
 assert.throws(()=>condenseFrame3DEndReleases(K,{j:{rz:true}},Array(11).fill(0)),/12-component/);
-console.log("3D frame end-release condensation regression tests passed.");
+
+ // The material and initial-stress tangent must be combined BEFORE end-release
+ // condensation. Condensing material stiffness alone then adding Kg would
+ // incorrectly retain a released rotational stiffness contribution.
+ const axialCompression=-180000;
+ const geometric=frame3DGeometricStiffness(3000,axialCompression);
+ const combined=K.map((row,i)=>row.map((v,j)=>v+geometric[i][j]));
+ const releasedCombined=condenseFrame3DEndReleases(combined,{j:{ry:true}},f);
+ assert.ok(releasedCombined.K.some((row,i)=>row.some((v,j)=>Math.abs(v-pinnedJ.K[i][j])>1e-12)),
+  "combined material/geometric tangent must differ from material-only condensed stiffness");
+ const activeCombined=Array(releasedCombined.active.length).fill(0);
+ activeCombined[1]=0.6;activeCombined[4]=0.00015;activeCombined[6]=1.1;activeCombined[7]=-0.2;
+ const recoveredCombined=releasedCombined.recover(activeCombined);
+ const combinedResidual=combined.map((row,i)=>row.reduce((s,v,j)=>s+v*recoveredCombined[j],0)-f[i]);
+ assert.ok(Math.abs(combinedResidual[10])<1e-5,
+  "released local-y moment must remain zero after combined geometric-tangent condensation");
+ assert.ok(recoveredCombined.every(Number.isFinite));
+\nconsole.log("3D frame end-release condensation regression tests passed, including combined material/geometric tangent release.");
