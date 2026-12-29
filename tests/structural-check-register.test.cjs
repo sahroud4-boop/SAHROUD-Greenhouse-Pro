@@ -3,7 +3,9 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("nod
 const context={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,"..","js","aisc-g2-1-shear-capacity.js"),"utf8"),context);vm.runInNewContext(fs.readFileSync(path.join(__dirname,"..","js","aisc-d2-tension-strength.js"),"utf8"),context);vm.runInNewContext(fs.readFileSync(path.join(__dirname,"..","js","structural-check-register.js"),"utf8"),context);
 const api=context.SAHROUDStructuralCheckRegister;assert.ok(api&&typeof api.assessStructuralChecks==="function");
 let r=api.assessStructuralChecks({});
-assert.equal(r.summary.designApproval,false);assert.equal(r.checks.find(x=>x.id==="frame").status,"missing");assert.equal(r.checks.find(x=>x.id==="code-scope").status,"review");assert.equal(r.checks.find(x=>x.id==="ltb").status,"missing","missing LTB inputs are not reported as unimplemented");
+assert.equal(r.summary.designApproval,false);assert.equal(r.checks.find(x=>x.id==="frame").status,"missing");
+assert.equal(r.checks.find(x=>x.id==="second-order").status,"absent","P-Delta/P-delta must remain explicitly unimplemented until a nonlinear solver exists");
+assert.match(r.checks.find(x=>x.id==="second-order").detail,/خطی الاستیک/);assert.equal(r.checks.find(x=>x.id==="code-scope").status,"review");assert.equal(r.checks.find(x=>x.id==="ltb").status,"missing","missing LTB inputs are not reported as unimplemented");
 assert.match(r.checks.find(x=>x.id==="ltb").detail,/ماژول دفتر شواهد LTB بارگذاری نشده است/);
 context.SAHROUDLtbInputRegister={assessLtbDesignInputs:()=>({status:"review",detail:"F2 scope ready",rafters:[
  {memberId:"رفتر A",f2Design:{status:"pass",strength:{designStrength_Nmm:100,utilization:0.8}}},
