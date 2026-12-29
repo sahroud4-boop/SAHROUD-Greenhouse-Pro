@@ -19,6 +19,7 @@ assert.ok(result.history.every(s=>s.displacementChange<=1e-8&&s.axialForceChange
 assert.ok(result.iterationsTotal>=result.history.length);
 assert.equal(result.checks.loadStepping,true);
 assert.equal(result.checks.forceResidualConvergence,true);
+assert.equal(result.checks.momentResidualConvergence,true);
 
 const cutback=runPDeltaLoadSteps({
  targetLoadFactor:0.6,initialLoadStep:0.6,maximumLoadStep:0.6,minimumLoadStep:0.0375,
