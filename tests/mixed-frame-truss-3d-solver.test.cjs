@@ -181,5 +181,25 @@ assert.ok(Math.abs(inclinedAxial.equilibrium.support.fy+inclinedQx*inclinedLengt
 assert.ok(Math.abs(inclinedAxial.equilibrium.support.fz+inclinedQx*inclinedLength*ex[2])<1e-6);
 assert.equal(inclinedAxial.equilibrium.passed,true);
 
-console.log("3D frame-truss solver regression tests passed, including vertical-column axes, three local UDL directions, and inclined-member local/global transformation.");
+
+// A released end shared with a continuous second span must transfer shear
+// while releasing the bending moment about the member's local-y axis.
+const hingeModel={
+ nodes:[{x:0,y:0,z:0},{x:3000,y:0,z:0},{x:6000,y:0,z:0}],
+ elements:[
+  {id:"HINGED_SPAN",type:"frame3d",i:0,j:1,A:6000,E:200000,G:76923,Iy:4e8,Iz:1.2e9,J:1.6e9,releases:{j:{ry:true}}},
+  {id:"CONTINUOUS_SPAN",type:"frame3d",i:1,j:2,A:6000,E:200000,G:76923,Iy:4e8,Iz:1.2e9,J:1.6e9}
+ ],
+ restraints:[{node:0,dofs:[true,true,true,true,true,true]}],
+ loads:[{node:2,fz:-1000}]
+};
+const hingeOut=analyzeFrameTruss3D(hingeModel);
+assert.equal(hingeOut.equilibrium.passed,true);
+assert.equal(hingeOut.checks.endReleasesSupported,true);
+const hingeMember=hingeOut.members.find(m=>m.id==="HINGED_SPAN");
+const continuousMember=hingeOut.members.find(m=>m.id==="CONTINUOUS_SPAN");
+assert.ok(Math.abs(hingeMember.localEndForces.My2_Nmm)<1e-5,"released local-y end moment must be zero");
+assert.ok(Math.abs(hingeMember.localEndForces.Vz2_N)>1,"released end must still transfer shear");
+assert.ok(Math.abs(continuousMember.localEndForces.My1_Nmm)>1,"the continuous span must retain its joint bending action");
+console.log("3D frame-truss solver regression tests passed, including vertical-column axes, three local UDL directions, inclined-member transformations, and integrated end releases.");
 
