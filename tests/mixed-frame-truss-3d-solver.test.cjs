@@ -190,7 +190,7 @@ const hingeModel={
   {id:"CONTINUOUS_SPAN",type:"frame3d",i:1,j:2,A:6000,E:200000,G:76923,Iy:4e8,Iz:1.2e9,J:1.6e9}
  ],
  restraints:[{node:0,dofs:[true,true,true,true,true,true]},{node:2,dofs:[false,false,true,false,true,false]}],
- loads:[{node:1,fz:-1000}]
+ loads:[{node:1,fz:-1000,my:1000}]
 };
 const hingeOut=analyzeFrameTruss3D(hingeModel);
 assert.equal(hingeOut.equilibrium.passed,true);
@@ -212,7 +212,7 @@ const obliqueModel={
   {id:"OBLIQUE_CONTINUOUS",type:"frame3d",i:1,j:2,A:6000,E:200000,G:76923,Iy:4e8,Iz:1.2e9,J:1.6e9,orientation:obliqueHint}
  ],
  restraints:[{node:0,dofs:[true,true,true,true,true,true]},{node:2,dofs:[true,true,true,true,true,true]}],
- loads:[{node:1,fz:-1000}]
+ loads:[{node:1,fz:-1000,mx:-707.1067811865476,my:707.1067811865476}]
 };
 const obliqueOut=analyzeFrameTruss3D(obliqueModel);
 assert.equal(obliqueOut.equilibrium.passed,true);
