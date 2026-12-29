@@ -36,7 +36,7 @@ function isPositiveDefinite(A){
 }
 function assemblePinnedColumn(elements){
  const nd=2*(elements+1),ke=Array.from({length:nd},()=>Array(nd).fill(0)),kgUnit=Array.from({length:nd},()=>Array(nd).fill(0)),le=1/elements;
- const e=1/le**3,kLocal=e*[[12,6*le,-12,6*le],[6*le,4*le*le,-6*le,2*le*le],[-12,-6*le,12,-6*le],[6*le,2*le*le,-6*le,4*le*le]];
+ const e=1/le**3,kLocal=[[12,6*le,-12,6*le],[6*le,4*le*le,-6*le,2*le*le],[-12,-6*le,12,-6*le],[6*le,2*le*le,-6*le,4*le*le]].map(row=>row.map(v=>e*v));
  const gLocal=kg(le,1);
  for(let el=0;el<elements;el++){
   const ids=[2*el,2*el+1,2*el+2,2*el+3],gIds=[1,5,7,11];
