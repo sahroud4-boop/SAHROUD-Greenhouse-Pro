@@ -27,7 +27,7 @@ function solveSymmetricPseudo(A,b){
  const coeff=projected.map((v,i)=>Math.abs(eig[i])<=tol?0:v/eig[i]);
  return V.map(r=>r.reduce((s,v,i)=>s+v*coeff[i],0));
 }
-function solveColumns(A,B){return B[0].map((_,j)=>solveSymmetricPseudo(A,B.map(r=>r[j]))).map((_,i)=>B.map((__,j)=>solveSymmetricPseudo(A,B.map(r=>r[j]))[i]));}
+function solveColumns(A,B){const columns=B[0].map((_,j)=>solveSymmetricPseudo(A,B.map(r=>r[j])));return A.map((_,i)=>columns.map(column=>column[i]));}
 function condenseFrame3DEndReleases(localStiffness,releases,localLoad){
  if(!Array.isArray(localStiffness)||localStiffness.length!==12||localStiffness.some(r=>!Array.isArray(r)||r.length!==12||r.some(v=>!Number.isFinite(v))))throw new TypeError("A finite 12x12 local frame stiffness matrix is required.");
  const f=localLoad===undefined?Array(12).fill(0):localLoad.slice();if(!Array.isArray(f)||f.length!==12||!f.every(Number.isFinite))throw new TypeError("A finite 12-component local member load is required.");
