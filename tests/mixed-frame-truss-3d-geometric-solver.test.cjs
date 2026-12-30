@@ -27,6 +27,7 @@ assert.equal(second.checks.secondOrderEffects,false,"injecting one geometric tan
 const secondTip=Math.abs(second.displacements.find(d=>d.node===4&&d.dof==="uy_mm").value);
 assert.ok(secondTip>firstTip*1.01,"compression geometric stiffness must amplify lateral displacement");
 assert.ok(second.members.every(m=>Array.isArray(m.geometricTangentForceContribution_N)&&m.geometricTangentForceContribution_N.length===12));
+assert.ok(second.members.every(m=>m.type==="frame3d"?m.localEndForces&&Array.isArray(m.geometricTangentForceContribution_N):true));
 const invalid={...geometric,K:geometric.K.map(row=>row.slice())};invalid.K[0][1]+=1;
 assert.throws(()=>analyzeFrameTruss3D({...model,geometricStiffness:invalid}),/متقارن/);
 const missing={...geometric,members:geometric.members.slice(1)};
