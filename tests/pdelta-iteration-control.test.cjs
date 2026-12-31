@@ -79,6 +79,14 @@ const nonlinear=runPDeltaLoadSteps({
    forceResidualNorm:Math.abs(f1),forceReferenceNorm:Math.max(1,loadFactor),
    momentResidualNorm:Math.abs(f2),momentReferenceNorm:1
   };
+ },
+ evaluateResidual({loadFactor,displacements,axialForces}){
+  const u=displacements[0],n=axialForces[0];
+  return {
+   forceResidualNorm:Math.abs(u+0.2*u*u*u-0.1*n-loadFactor),
+   forceReferenceNorm:Math.max(1,loadFactor),
+   momentResidualNorm:Math.abs(n-0.05*u),momentReferenceNorm:1
+  };
  }
 });
 let referenceU=0.8;
