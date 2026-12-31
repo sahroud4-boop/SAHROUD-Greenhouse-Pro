@@ -44,7 +44,7 @@ function runPDeltaLoadSteps(options){
    }
    metrics={displacementChange:relativeChange(trialU,previousU),axialForceChange:relativeChange(trialN,previousN),forceResidualRatio:acceptedForceResidual/Math.max(1,acceptedForceReference),momentResidualRatio:acceptedMomentResidual/Math.max(1,acceptedMomentReference),residualsReevaluated:typeof o.evaluateResidual==="function"};
    iterationsTotal++;iterationsAtStep++;
-   if(metrics.displacementChange<=displacementTolerance&&metrics.axialForceChange<=axialForceTolerance&&metrics.forceResidualRatio<=forceResidualTolerance&&metrics.momentResidualRatio<=momentResidualTolerance){converged=true;break;}
+   if(typeof o.evaluateResidual==="function"&&metrics.residualsReevaluated&&metrics.displacementChange<=displacementTolerance&&metrics.axialForceChange<=axialForceTolerance&&metrics.forceResidualRatio<=forceResidualTolerance&&metrics.momentResidualRatio<=momentResidualTolerance){converged=true;break;}
   }
   if(converged){
    factor=trialFactor;displacements=trialU;axialForces=trialN;
