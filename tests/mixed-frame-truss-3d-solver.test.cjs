@@ -254,7 +254,7 @@ function rotate3(v){
 }
 function rotatedCantilever(rotation){
  const p0=[0,0,0],p1=[3000,0,0],load=[0,-700,-1100],hint=[0,0,1];
- const point=p=>rotation?p.map((_,i)=>rotate3(p)[i]):p;
+ const point=p=>{const q=rotation?rotate3(p):p;return {x:q[0],y:q[1],z:q[2]};};
  const force=rotation?rotate3(load):load,axisHint=rotation?rotate3(hint):hint;
  const result=analyzeFrameTruss3D({
   nodes:[point(p0),point(p1)],
