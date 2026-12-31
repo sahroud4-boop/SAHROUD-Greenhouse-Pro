@@ -36,7 +36,7 @@ assert.ok(Math.abs(cutback.loadFactor-0.6)<1e-12);
 assert.ok(cutback.history.every(s=>s.stepSize<=0.3+1e-12));
 
 assert.throws(()=>runPDeltaLoadSteps({}),/solveIteration callback/);
-assert.throws(()=>runPDeltaLoadSteps({initialDisplacements:[0],initialAxialForces:[0],solveIteration(){return {displacements:[0],axialForces:[0],forceResidualNorm:0,forceReferenceNorm:1,momentResidualNorm:0,momentReferenceNorm:1};}}),/evaluateResidual callback is required/);
+assert.throws(()=>runPDeltaLoadSteps({targetLoadFactor:0.1,initialLoadStep:0.1,minimumLoadStep:0.1,maxCutbacks:0,maxIterations:1,initialDisplacements:[0],initialAxialForces:[0],displacementTolerance:1,axialForceTolerance:1,solveIteration(){return {displacements:[0],axialForces:[0],forceResidualNorm:0,forceReferenceNorm:1,momentResidualNorm:0,momentReferenceNorm:1};}}),/failed to converge/,"without candidate-state residual evaluation the controller must never report convergence");
 assert.throws(()=>runPDeltaLoadSteps({initialLoadStep:0,solveIteration(){}}),/controls are invalid/);
 assert.throws(()=>runPDeltaLoadSteps({
  targetLoadFactor:0.25,initialLoadStep:0.25,minimumLoadStep:0.125,maxCutbacks:4,
