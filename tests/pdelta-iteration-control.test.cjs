@@ -63,7 +63,8 @@ assertResidualGateBlocked({forceResidualNorm:1e-3},"force equilibrium residual a
 assertResidualGateBlocked({momentResidualNorm:1e-3},"moment equilibrium residual alone must prevent convergence");
 assert.throws(()=>runPDeltaLoadSteps({
  targetLoadFactor:0.1,initialLoadStep:0.1,initialDisplacements:[0],initialAxialForces:[0],
- solveIteration(){return {displacements:[0],axialForces:[0],forceResidualNorm:NaN,forceReferenceNorm:1,momentResidualNorm:0,momentReferenceNorm:1};}
+ solveIteration(){return {displacements:[0],axialForces:[0],forceResidualNorm:NaN,forceReferenceNorm:1,momentResidualNorm:0,momentReferenceNorm:1};},
+ evaluateResidual(){return {forceResidualNorm:0,forceReferenceNorm:1,momentResidualNorm:0,momentReferenceNorm:1};}
 }),/Force and moment residual/);
 
 
