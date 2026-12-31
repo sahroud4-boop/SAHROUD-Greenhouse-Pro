@@ -14,6 +14,13 @@ assert.ok(Math.abs(translated.axialForce_N)<1e-8);
 const rotated=evaluate({...base,displacementJ:[-3000,3000,0]});
 assert.ok(Math.abs(rotated.axialForce_N)<1e-7,"rigid 90-degree rotation must not create axial strain");
 assert.ok(rotated.internalForces_N.every(v=>Math.abs(v)<1e-7));
+// General 3D rigid-body rotation plus translation must preserve the original length.
+const axis=[1/Math.sqrt(14),2/Math.sqrt(14),3/Math.sqrt(14)],angle=0.73,c=Math.cos(angle),s=Math.sin(angle),t=[125,-80,42];
+const rotate=p=>{const d=axis[0]*p[0]+axis[1]*p[1]+axis[2]*p[2],cross=[axis[1]*p[2]-axis[2]*p[1],axis[2]*p[0]-axis[0]*p[2],axis[0]*p[1]-axis[1]*p[0]];return p.map((v,i)=>c*v+s*cross[i]+(1-c)*d*axis[i]);};
+const rigidJ=rotate(base.nodeJ).map((v,i)=>v+t[i]),rigid=evaluate({...base,displacementI:t,displacementJ:rigidJ.map((v,i)=>v-base.nodeJ[i])});
+assert.ok(Math.abs(rigid.currentLength_mm-3000)<1e-9,"arbitrary 3D rigid-body motion must preserve member length");
+assert.ok(Math.abs(rigid.axialForce_N)<1e-7,"arbitrary 3D rigid-body motion must not create axial force");
+assert.ok(rigid.internalForces_N.every(v=>Math.abs(v)<1e-7),"rigid-body motion must not create internal force");
 const state={...base,displacementI:[4,-2,1],displacementJ:[7,15,-3]};
 const result=evaluate(state),K=result.tangentStiffness_N_per_mm,eps=1e-4;
 function forceAt(delta){return evaluate({...base,displacementI:delta.slice(0,3),displacementJ:delta.slice(3,6)}).internalForces_N}
