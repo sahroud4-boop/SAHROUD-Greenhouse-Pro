@@ -50,4 +50,5 @@ function checkFrame(start,end,rotation=0){
   for(let i=0;i<3;i++)near(rotated.width[i],expectedWidth[i]);
  }
 }
-\nconsole.log("Greenhouse 3D local section orientation tests passed.");
+
+console.log("Greenhouse 3D local section orientation tests passed.");
