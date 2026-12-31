@@ -41,11 +41,13 @@ assert.throws(()=>runPDeltaLoadSteps({initialLoadStep:0,solveIteration(){},evalu
 assert.throws(()=>runPDeltaLoadSteps({
  targetLoadFactor:0.25,initialLoadStep:0.25,minimumLoadStep:0.125,maxCutbacks:4,
  initialDisplacements:[0],initialAxialForces:[0],
- solveIteration(){return {displacements:[0],axialForces:[0],forceResidualNorm:1,forceReferenceNorm:1,momentResidualNorm:1,momentReferenceNorm:1};}
+ solveIteration(){return {displacements:[0],axialForces:[0],forceResidualNorm:1,forceReferenceNorm:1,momentResidualNorm:1,momentReferenceNorm:1};},
+ evaluateResidual(){return {forceResidualNorm:1,forceReferenceNorm:1,momentResidualNorm:1,momentReferenceNorm:1};}
 }),/failed to converge/);
 assert.throws(()=>runPDeltaLoadSteps({
  targetLoadFactor:0.1,initialLoadStep:0.1,initialDisplacements:[0],initialAxialForces:[0],
- solveIteration(){return {displacements:[NaN],axialForces:[0],forceResidualNorm:0,forceReferenceNorm:1,momentResidualNorm:0,momentReferenceNorm:1};}
+ solveIteration(){return {displacements:[NaN],axialForces:[0],forceResidualNorm:0,forceReferenceNorm:1,momentResidualNorm:0,momentReferenceNorm:1};},
+ evaluateResidual(){return {forceResidualNorm:0,forceReferenceNorm:1,momentResidualNorm:0,momentReferenceNorm:1};}
 }),/finite vector/);
 
 function assertResidualGateBlocked(overrides,message){
