@@ -271,3 +271,31 @@ assert.equal(covarianceRotated.result.equilibrium.passed,true);
 const expectedRotatedDisplacement=rotate3(covarianceBase.displacement);
 for(let i=0;i<3;i++)assert.ok(Math.abs(covarianceRotated.displacement[i]-expectedRotatedDisplacement[i])<1e-8*Math.max(1,Math.abs(expectedRotatedDisplacement[i])),"3D frame response must be covariant under arbitrary rigid rotation of geometry, load and local-axis hint");
 console.log("3D frame arbitrary-axis coordinate covariance regression passed.");
+
+
+// Independent cantilever benchmarks for both bending planes and torsion.
+// With local x along the member and local z hint +global Z, local y is +global Y.
+function solveLocalCantilever(load){
+ return analyzeFrameTruss3D({
+  nodes:[{x:0,y:0,z:0},{x:3000,y:0,z:0}],
+  elements:[{id:"LOCAL_AXIS_BENCHMARK",type:"frame3d",i:0,j:1,A:6000,E:200000,G:76923,Iy:4e8,Iz:1.2e9,J:1.6e9,orientation:{localZ:{x:0,y:0,z:1}}}],
+  restraints:[{node:0,dofs:[true,true,true,true,true,true]}],
+  loads:[{node:1,...load}]
+ });
+}
+function tipDof(result,dof){return result.displacements.find(d=>d.node===1&&d.dof===dof).value;}
+const Lbench=3000,Ebench=200000,Gbench=76923,Iybench=4e8,Izbench=1.2e9,Jbench=1.6e9;
+const bendLocalY=solveLocalCantilever({fy:1000});
+const expectedLocalY=1000*Lbench**3/(3*Ebench*Izbench);
+assert.ok(Math.abs(tipDof(bendLocalY,"uy_mm")-expectedLocalY)<1e-9*Math.max(1,expectedLocalY),"local-Y cantilever bending must match the Euler-Bernoulli Iz benchmark");
+assert.ok(Math.abs(tipDof(bendLocalY,"uz_mm"))<1e-10,"local-Y bending must not create orthogonal tip translation");
+const bendLocalZ=solveLocalCantilever({fz:1000});
+const expectedLocalZ=1000*Lbench**3/(3*Ebench*Iybench);
+assert.ok(Math.abs(tipDof(bendLocalZ,"uz_mm")-expectedLocalZ)<1e-9*Math.max(1,expectedLocalZ),"local-Z cantilever bending must match the Euler-Bernoulli Iy benchmark");
+assert.ok(Math.abs(tipDof(bendLocalZ,"uy_mm"))<1e-10,"local-Z bending must not create orthogonal tip translation");
+const torsionLocal=solveLocalCantilever({mx:2e6});
+const expectedTorsion=2e6*Lbench/(Gbench*Jbench);
+assert.ok(Math.abs(tipDof(torsionLocal,"rx_rad")-expectedTorsion)<1e-9*Math.max(1,expectedTorsion),"cantilever torsion must match the Saint-Venant GJ benchmark");
+assert.ok(Math.abs(tipDof(torsionLocal,"ry_rad"))<1e-10&&Math.abs(tipDof(torsionLocal,"rz_rad"))<1e-10,"pure torsion must not create orthogonal tip rotations");
+for(const result of [bendLocalY,bendLocalZ,torsionLocal])assert.equal(result.equilibrium.passed,true);
+console.log("3D frame independent local-axis bending and torsion benchmarks passed.");
