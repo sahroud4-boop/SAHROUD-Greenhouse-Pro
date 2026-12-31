@@ -51,4 +51,9 @@ function checkFrame(start,end,rotation=0){
  }
 }
 
+{
+ const start=[-3.25,2.5,7.75],end=[4.5,11.25,-1.5];
+ const zero=checkFrame(start,end,0),fullTurn=checkFrame(start,end,360);
+ for(let i=0;i<3;i++){near(zero.width[i],fullTurn.width[i]);near(zero.depth[i],fullTurn.depth[i]);}
+}
 console.log("Greenhouse 3D local section orientation tests passed.");
