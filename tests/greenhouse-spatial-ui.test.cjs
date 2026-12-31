@@ -48,6 +48,7 @@ const context={
  }
 };
 context.globalThis=context;
+context.SAHROUDGreenhouseSpatialTakeoff={buildSpatialModelTakeoff(model){assert.equal(model.elements.length,2);return {source:"spatial-model-elements",elementCount:2,totalLengthM:5,totalWeightKg:null,weightStatus:"incomplete-unit-mass-data",missingMassSections:["column"],members:[{sectionKey:"column",count:1,totalLengthM:5,massPerM:null,weightKg:null}]}}};
 context.SAHROUDFrameMemberForceDiagrams={analyzeForceDiagrams(){return [{id:"COLUMN-1",length_mm:5000,points:[{N_N:0,Vy_N:1,Vz_N:2,My_Nmm:3,Mz_Nmm:4},{N_N:0,Vy_N:0,Vz_N:0,My_Nmm:0,Mz_Nmm:0}],extrema:Object.fromEntries(["N_N","Vy_N","Vz_N","My_Nmm","Mz_Nmm"].map(k=>[k,{min:{value:0,x_mm:0},max:{value:1,x_mm:0}}]))}]}};
 vm.runInNewContext(fs.readFileSync("js/greenhouse-spatial-ui.js","utf8"),context);
 context.runGreenhouseSpatialAnalysis();
@@ -59,6 +60,8 @@ assert.throws(()=>context.validateSpatialFrameStations([0,5,4],5),/صعودی/);
 assert.equal(output.maxDisplacementComponent_mm,3,"rotations in radians must not be mixed with translations in mm");
 assert.equal(output.maxTrussAxialForce_kN,4.2,"only axial truss-member forces belong in the truss force summary");
 assert.equal(output.frameMemberForceDiagrams,1,"frame force diagrams must be included in the analysis summary");
+assert.equal(output.quantityTakeoff.elementCount,2,"model-derived takeoff must be included in the spatial analysis report");
+assert.equal(output.quantityTakeoff.totalWeightKg,null,"steel weight must remain unavailable without documented unit mass");
 assert.equal(elements.spatialAnalysisOutput.children.length,2,"analysis summary and interactive diagram panel must both render");
 assert.equal(elements.spatialAnalysisOutput.children[1].children[2].id,"spatialForceDiagramMember");
 const sectionTable=elements.spatialAnalysisOutput.children[1].children[4];
