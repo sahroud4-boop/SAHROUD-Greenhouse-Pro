@@ -240,3 +240,34 @@ assert.ok(Math.abs(releasedUdlMember.localEndForces.My2_Nmm)<1e-5,"distributed-l
 assert.ok(Math.abs(releasedUdlMember.localEndForces.Vz2_N)>1,"distributed load must still transfer end shear");
 console.log("3D frame-truss solver regression tests passed, including vertical-column axes, three local UDL directions, inclined-member transformations, and integrated end releases and released-end UDL.");
 
+
+
+// Arbitrary rigid rotation covariance of a 3D cantilever frame. Rotate the
+// geometry, load vector and local-axis hint together; the displacement vector
+// must rotate identically. This is a linear-elastic coordinate-objectivity
+// regression, not a corotational large-displacement claim.
+const rotateAxis=[1/Math.sqrt(14),2/Math.sqrt(14),3/Math.sqrt(14)],rotateAngle=0.83,rc=Math.cos(rotateAngle),rs=Math.sin(rotateAngle);
+function rotate3(v){
+ const d=rotateAxis.reduce((s,x,i)=>s+x*v[i],0);
+ const cr=[rotateAxis[1]*v[2]-rotateAxis[2]*v[1],rotateAxis[2]*v[0]-rotateAxis[0]*v[2],rotateAxis[0]*v[1]-rotateAxis[1]*v[0]];
+ return v.map((x,i)=>rc*x+rs*cr[i]+(1-rc)*d*rotateAxis[i]);
+}
+function rotatedCantilever(rotation){
+ const p0=[0,0,0],p1=[3000,0,0],load=[0,-700,-1100],hint=[0,0,1];
+ const point=p=>rotation?p.map((_,i)=>rotate3(p)[i]):p;
+ const force=rotation?rotate3(load):load,axisHint=rotation?rotate3(hint):hint;
+ const result=analyzeFrameTruss3D({
+  nodes:[point(p0),point(p1)],
+  elements:[{id:"ROTATION_COVARIANCE",type:"frame3d",i:0,j:1,A:6000,E:200000,G:76923,Iy:4e8,Iz:1.2e9,J:1.6e9,orientation:{localZ:{x:axisHint[0],y:axisHint[1],z:axisHint[2]}}}],
+  restraints:[{node:0,dofs:[true,true,true,true,true,true]}],
+  loads:[{node:1,fx:force[0],fy:force[1],fz:force[2]}]
+ });
+ const tip=result.displacements.filter(d=>d.node===1&&["ux_mm","uy_mm","uz_mm"].includes(d.dof));
+ return {result,displacement:["ux_mm","uy_mm","uz_mm"].map(dof=>tip.find(x=>x.dof===dof).value)};
+}
+const covarianceBase=rotatedCantilever(false),covarianceRotated=rotatedCantilever(true);
+assert.equal(covarianceBase.result.equilibrium.passed,true);
+assert.equal(covarianceRotated.result.equilibrium.passed,true);
+const expectedRotatedDisplacement=rotate3(covarianceBase.displacement);
+for(let i=0;i<3;i++)assert.ok(Math.abs(covarianceRotated.displacement[i]-expectedRotatedDisplacement[i])<1e-8*Math.max(1,Math.abs(expectedRotatedDisplacement[i])),"3D frame response must be covariant under arbitrary rigid rotation of geometry, load and local-axis hint");
+console.log("3D frame arbitrary-axis coordinate covariance regression passed.");
