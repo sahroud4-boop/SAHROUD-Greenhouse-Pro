@@ -57,7 +57,7 @@ function runPDeltaLoadSteps(options){
   if(cutbacksTotal>maxCutbacks||stepSize/2<minStep-1e-14)throw new Error("P-Delta iteration failed to converge at load factor "+trialFactor+"; minimum load step or cutback limit reached.");
   step=stepSize/2;
  }
- return {converged:true,loadFactor:factor,displacements,axialForces,history,iterationsTotal,cutbacksTotal,checks:{loadStepping:true,displacementConvergence:true,axialForceConvergence:true,forceResidualConvergence:true,momentResidualConvergence:true,postUpdateResidualReevaluation:typeof o.evaluateResidual==="function"}};
+ return {converged:true,status:"iteration-controller-converged",analysisScope:"iteration-control-only",physicalEquilibriumVerified:false,secondOrderEffects:false,designApproval:false,loadFactor:factor,displacements,axialForces,history,iterationsTotal,cutbacksTotal,checks:{loadStepping:true,displacementConvergence:true,axialForceConvergence:true,forceResidualConvergence:true,momentResidualConvergence:true,postUpdateResidualReevaluation:true,physicalEquilibriumVerified:false,secondOrderEffects:false,designApproval:false}};
 }
 const api={runPDeltaLoadSteps};root.SAHROUDPDeltaIteration=api;if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
