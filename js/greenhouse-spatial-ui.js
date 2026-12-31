@@ -175,7 +175,10 @@ function runGreenhouseSpatialAnalysis(){
    result=integrationApi.buildAndAnalyze(input);
    displayAnalysis=result.analysis;
   }
-  viewState.lastResult={...result,loadCombinationResults:combinationSummaries};
+  const takeoffApi=root.SAHROUDGreenhouseSpatialTakeoff;
+  if(!takeoffApi||typeof takeoffApi.buildSpatialModelTakeoff!=="function")throw new Error("ماژول متره اعضای مدل فضایی بارگذاری نشده است.");
+  const quantityTakeoff=takeoffApi.buildSpatialModelTakeoff(result.model);
+  viewState.lastResult={...result,loadCombinationResults:combinationSummaries,quantityTakeoff};
   const maxDisplacement=displayAnalysis.displacements.filter(d=>/_mm$/.test(d.dof)).reduce((m,d)=>Math.max(m,Math.abs(Number(d.value)||0)),0);
   const maxTrussForce=displayAnalysis.members.filter(e=>e.type==="truss3d").reduce((m,e)=>Math.max(m,Math.abs(Number(e.axial_N)||0)),0);
   const diagramApi=root.SAHROUDFrameMemberForceDiagrams;
@@ -189,7 +192,7 @@ function runGreenhouseSpatialAnalysis(){
   const summary={
    modelType:result.model.modelType,nodes:result.topology.nodes,members:result.topology.elements,frame3dMembers:result.topology.frame3d,truss3dMembers:result.topology.truss3d,
    maxDisplacementComponent_mm:maxDisplacement,maxTrussAxialForce_kN:maxTrussForce/1000,frameMemberForceDiagrams:forceDiagrams.length,
-   equilibrium:displayAnalysis.equilibrium,loadCombinationResults:combinationSummaries,checks:result.checks,
+   equilibrium:displayAnalysis.equilibrium,loadCombinationResults:combinationSummaries,quantityTakeoff,checks:result.checks,
    limitations:[combinationSummaries.length?"ضرایب ترکیب بار به‌صورت صریح توسط کاربر وارد شده‌اند؛ انطباق آیین‌نامه‌ای آن‌ها بررسی نشده است.":"ترکیبات بار آیین‌نامه‌ای به‌صورت خودکار تولید نشده‌اند.","نمودارهای نیرو برای نخستین ترکیب واردشده نمایش داده می‌شوند؛ خلاصه همه ترکیب‌ها در گزارش JSON موجود است.","تحلیل مرتبه دوم و P-Delta انجام نشده است.","کمانش و ظرفیت اعضا کنترل نشده‌اند.","اتصالات و فونداسیون کنترل نشده‌اند.","فرض گیرداری پای ستون به‌تنهایی ظرفیت واقعی اتصال به بتن را اثبات نمی‌کند."]
   };
   showResult(summary,forceDiagrams,sectionAssignments);
