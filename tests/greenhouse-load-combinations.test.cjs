@@ -45,4 +45,20 @@ assert.throws(()=>buildSpatialLoadCombinations({...model,loads:[{node:1,fz:1}]},
 assert.throws(()=>buildSpatialLoadCombinations({...model,memberLoads:[{elementId:"E1",qz:1}]},[{id:"MISSING-MEMBER-CASE",factors:{W:1}}]),/caseKey مستقل و صریح/);
 assert.throws(()=>buildSpatialLoadCombinations({...model,memberLoads:[{elementId:"UNKNOWN",qz:1,caseKey:"W"}]},[{id:"UNKNOWN-MEMBER",factors:{W:1}}]),/شناسه عضو موجود/);
 assert.throws(()=>buildSpatialLoadCombinations({...model,memberLoads:[{elementId:"E1",qz:"Infinity",caseKey:"W"}]},[{id:"BAD-MEMBER",factors:{W:1}}]),/باید متناهی باشد/);
+const {analyzeFrameTruss3D}=require("../js/mixed-frame-truss-3d-solver.js");
+const memberOnlyModel={
+ nodes:[{x:0,y:0,z:0},{x:3000,y:0,z:0}],
+ elements:[{id:"BEAM",type:"frame3d",i:0,j:1,A:6000,E:200000,G:76923,Iy:8e8,Iz:1.2e9,J:1.6e9}],
+ restraints:[{node:0,dofs:[true,true,true,true,true,true]}],
+ loads:[],
+ memberLoads:[{elementId:"BEAM",qx:0,qy:0,qz:-1,caseKey:"W"}]
+};
+const firstOrder=analyzeFrameTruss3D(memberOnlyModel);
+const doubled=buildSpatialLoadCombinations(memberOnlyModel,[{id:"W-2X",factors:{W:2}}])[0];
+assert.equal(doubled.model.memberLoads.length,1);
+const doubledAnalysis=analyzeFrameTruss3D(doubled.model);
+const firstTip=firstOrder.displacements.find(d=>d.node===1&&d.dof==="uz_mm").value;
+const doubledTip=doubledAnalysis.displacements.find(d=>d.node===1&&d.dof==="uz_mm").value;
+assert.ok(Math.abs(doubledTip-2*firstTip)<1e-8*Math.max(1,Math.abs(doubledTip)),"distributed member-load factor must reach the spatial solver");
+assert.ok(Math.abs(doubledAnalysis.equilibrium.support.fz-2*firstOrder.equilibrium.support.fz)<1e-7);
 console.log("greenhouse-load-combinations: nodal and distributed member load factor regression tests passed");
