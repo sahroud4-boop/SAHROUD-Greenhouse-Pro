@@ -31,9 +31,19 @@ function runPDeltaLoadSteps(options){
    validateVector(result.axialForces,"Candidate axial-force vector",axialForces.length);
    const forceResidual=Number(result.forceResidualNorm),forceReference=Number(result.forceReferenceNorm),momentResidual=Number(result.momentResidualNorm),momentReference=Number(result.momentReferenceNorm);
    if(![forceResidual,forceReference,momentResidual,momentReference].every(v=>Number.isFinite(v)&&v>=0))throw new TypeError("Force and moment residual/reference norms must be finite and non-negative.");
+   const previousU=trialU.slice(),previousN=trialN.slice();
    const relaxedU=trialU.map((v,i)=>v+relaxation*(result.displacements[i]-v)),relaxedN=trialN.map((v,i)=>v+relaxation*(result.axialForces[i]-v));
-   metrics={displacementChange:relativeChange(relaxedU,trialU),axialForceChange:relativeChange(relaxedN,trialN),forceResidualRatio:forceResidual/Math.max(1,forceReference),momentResidualRatio:momentResidual/Math.max(1,momentReference)};
-   trialU=relaxedU;trialN=relaxedN;iterationsTotal++;iterationsAtStep++;
+   trialU=relaxedU;trialN=relaxedN;
+   let acceptedForceResidual=forceResidual,acceptedForceReference=forceReference,acceptedMomentResidual=momentResidual,acceptedMomentReference=momentReference;
+   if(typeof o.evaluateResidual==="function"){
+    const evaluated=o.evaluateResidual({loadFactor:trialFactor,stepSize,iteration,displacements:trialU.slice(),axialForces:trialN.slice()});
+    if(!evaluated||typeof evaluated!=="object")throw new TypeError("evaluateResidual must return an equilibrium residual result.");
+    acceptedForceResidual=Number(evaluated.forceResidualNorm);acceptedForceReference=Number(evaluated.forceReferenceNorm);
+    acceptedMomentResidual=Number(evaluated.momentResidualNorm);acceptedMomentReference=Number(evaluated.momentReferenceNorm);
+    if(![acceptedForceResidual,acceptedForceReference,acceptedMomentResidual,acceptedMomentReference].every(v=>Number.isFinite(v)&&v>=0))throw new TypeError("Re-evaluated force and moment residual/reference norms must be finite and non-negative.");
+   }
+   metrics={displacementChange:relativeChange(trialU,previousU),axialForceChange:relativeChange(trialN,previousN),forceResidualRatio:acceptedForceResidual/Math.max(1,acceptedForceReference),momentResidualRatio:acceptedMomentResidual/Math.max(1,acceptedMomentReference),residualsReevaluated:typeof o.evaluateResidual==="function"};
+   iterationsTotal++;iterationsAtStep++;
    if(metrics.displacementChange<=displacementTolerance&&metrics.axialForceChange<=axialForceTolerance&&metrics.forceResidualRatio<=forceResidualTolerance&&metrics.momentResidualRatio<=momentResidualTolerance){converged=true;break;}
   }
   if(converged){
@@ -46,7 +56,7 @@ function runPDeltaLoadSteps(options){
   if(cutbacksTotal>maxCutbacks||stepSize/2<minStep-1e-14)throw new Error("P-Delta iteration failed to converge at load factor "+trialFactor+"; minimum load step or cutback limit reached.");
   step=stepSize/2;
  }
- return {converged:true,loadFactor:factor,displacements,axialForces,history,iterationsTotal,cutbacksTotal,checks:{loadStepping:true,displacementConvergence:true,axialForceConvergence:true,forceResidualConvergence:true,momentResidualConvergence:true}};
+ return {converged:true,loadFactor:factor,displacements,axialForces,history,iterationsTotal,cutbacksTotal,checks:{loadStepping:true,displacementConvergence:true,axialForceConvergence:true,forceResidualConvergence:true,momentResidualConvergence:true,postUpdateResidualReevaluation:typeof o.evaluateResidual==="function"}};
 }
 const api={runPDeltaLoadSteps};root.SAHROUDPDeltaIteration=api;if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
