@@ -55,7 +55,8 @@ function assertResidualGateBlocked(overrides,message){
   targetLoadFactor:0.1,initialLoadStep:0.1,minimumLoadStep:0.1,maxCutbacks:0,maxIterations:2,
   initialDisplacements:[0],initialAxialForces:[0],displacementTolerance:1,axialForceTolerance:1,
   forceResidualTolerance:1e-8,momentResidualTolerance:1e-8,
-  solveIteration(){return {displacements:[0],axialForces:[0],forceResidualNorm:0,forceReferenceNorm:1,momentResidualNorm:0,momentReferenceNorm:1,...overrides};}
+  solveIteration(){return {displacements:[0],axialForces:[0],forceResidualNorm:0,forceReferenceNorm:1,momentResidualNorm:0,momentReferenceNorm:1,...overrides};},
+  evaluateResidual(){return {forceResidualNorm:overrides.forceResidualNorm??0,forceReferenceNorm:1,momentResidualNorm:overrides.momentResidualNorm??0,momentReferenceNorm:1};}
  }),/failed to converge/,message);
 }
 assertResidualGateBlocked({forceResidualNorm:1e-3},"force equilibrium residual alone must prevent convergence");
