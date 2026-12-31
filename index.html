@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SAHROUD Greenhouse Pro v3.74.0</title>
+<title>SAHROUD Greenhouse Pro v3.75.0</title>
 <meta name="description" content="سامانه یکپارچه مقدماتی طراحی، متره و برآورد گلخانه">
 <style>
 .climate-tabs button.active{background:var(--green);color:#fff}.climate-tab[hidden]{display:none!important}.climate-tab{padding-top:12px}
@@ -57,7 +57,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
 </head>
 <body>
 <header>
- <div class="brand"><div class="logo">S</div><div><h1>SAHROUD Greenhouse Pro</h1><p>سامانه مقدماتی طراحی هندسی، متره، هیدروپونیک و گزارش مهندسی · نسخه یکپارچه 3.74.0</p></div></div>
+ <div class="brand"><div class="logo">S</div><div><h1>SAHROUD Greenhouse Pro</h1><p>سامانه مقدماتی طراحی هندسی، متره، هیدروپونیک و گزارش مهندسی · نسخه یکپارچه 3.75.0</p></div></div>
  <div class="top-actions">
   <button class="btn-light" onclick="saveProject()">ذخیره پروژه</button>
   <button class="btn-light" onclick="exportBackup()">پشتیبان JSON</button>
@@ -657,6 +657,9 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
   <label>بارهای صریح مدل فضایی — JSON اختیاری</label>
   <textarea id="spatialLoadsJson" rows="7" spellcheck="false" style="direction:ltr;text-align:left;font-family:Consolas,monospace;font-size:11px" placeholder='{}'></textarea>
   <p class="muted">ساختار ورودی بار می‌تواند شامل loads (بار گره‌ای)، roofLoads، wallWindLoads و endWallWindLoads باشد. فشار باد/سقف باید از مبنای طراحی معتبر و با واحد kPa وارد شود. این بخش ضرایب آیین‌نامه‌ای یا بار قانونی شاهرود را خودکار حدس نمی‌زند.</p>
+  <label>ترکیب بارهای صریح — JSON اختیاری</label>
+  <textarea id="spatialCombinationsJson" rows="6" spellcheck="false" style="direction:ltr;text-align:left;font-family:Consolas,monospace;font-size:11px" placeholder='[{"id":"ULS-USER-1","title":"ترکیب تعریف‌شده توسط مهندس","factors":{"G":1.0,"W":1.0}}]'></textarea>
+  <p class="muted">ضرایب باید از مرجع معتبر پروژه توسط مهندس وارد شوند. ترکیب‌ها هم بارهای گره‌ای و هم بارهای گسترده اعضا را اعمال می‌کنند. نمودارها برای نخستین ترکیب نمایش داده می‌شوند و خلاصه همه ترکیب‌ها در گزارش ثبت می‌شود.</p>
   <div class="toolbar"><button onclick="runGreenhouseSpatialAnalysis()">ساخت مدل و اجرای تحلیل فضایی 3D</button></div>
   <div class="status" id="spatialAnalysisStatus"></div>
   <div id="spatialAnalysisOutput"></div>
@@ -3414,6 +3417,7 @@ window.SAHROUDGetFrameAnalysisSnapshot=function(){
 <script src="js/truss-3d-corotational.js"></script>
 <script src="js/mixed-frame-truss-3d-solver.js"></script>
 <script src="js/frame-member-force-diagrams.js"></script>
+<script src="js/greenhouse-load-combinations.js"></script>
 <script src="js/greenhouse-spatial-integration.js"></script>
 <script src="js/greenhouse-spatial-view.js"></script>
 <script src="js/greenhouse-spatial-ui.js"></script>
