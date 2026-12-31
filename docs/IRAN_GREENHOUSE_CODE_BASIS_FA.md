@@ -80,3 +80,27 @@ https://weather.ir
 - https://standard.isiri.gov.ir/
 
 **تصمیم اجرایی:** تا زمان بازیابی رکورد خود استاندارد از پورتال رسمی INSO یا دریافت نسخهٔ رسمی قابل ردیابی، ۱۵۵۶۵-۱ صرفاً «مرجع گزارش‌شده و در انتظار راستی‌آزمایی رسمی» باقی می‌ماند. هیچ ضریب بار، ترکیب بار، حد مقاومت یا الزام طراحی از گزارش ثانویه استخراج و در نرم‌افزار فعال نمی‌شود. نشریهٔ ۴۷۴ نیز همچنان به‌عنوان مرجع راهنمای موجود مستند است، نه جایگزین خودکار استاندارد ملی. وضعیت‌های `codeComplianceVerified=false` و `designApproval=false` بدون تغییر می‌مانند.
+
+
+## ۶. کشف منبع مشاهده‌های ساعتی باد — WMO-WIS2 / SYNOP
+
+- کاتالوگ رسمی WMO-WIS2 یک مجموعهٔ جداگانه با عنوان «Hourly synoptic observations from local fixed-land stations (SYNOP) (ir-irimo)» را به سازمان هواشناسی ایران (IRIMO) نسبت می‌دهد.
+- شرح مجموعه، مشاهده‌های ساعتی ایستگاه‌های محلی را اعلام می‌کند و کلیدواژهٔ «wind» در فهرست متغیرها وجود دارد. سیاست داده در کاتالوگ «recommended» است؛ این برچسب با مجموعهٔ DAYCLI که «core» است تفاوت دارد.
+- موضوع اشتراک WIS2 برای این مجموعه:
+  `origin/a/wis2/ir-irimo/data/recommended/weather/surface-based-observations/synop`
+- کاتالوگ، مسیر دریافت اعلان را از طریق brokerهای جهانی WIS2 و ابزار متن‌باز `wis2downloader` نشان می‌دهد. این مسیر امکان پیگیری اعلان‌های داده و دریافت فایل‌های canonical را فراهم می‌کند؛ اما endpoint مستقیم metadata/data در این محیط پاسخ قابل استفاده نداد.
+- هنوز پیام خام SYNOP برای ایستگاه شاهرود، شناسهٔ ایستگاه در خود پیام، طول دورهٔ پوشش و کیفیت/کامل‌بودن سری زمانی استخراج نشده است. بنابراین این کشف فقط «منبع بالقوهٔ دادهٔ باد» است و هیچ سرعت باد یا فشار طراحی از آن وارد مدل نشده است.
+- مشاهدهٔ ساعتی باد نیز به‌تنهایی سرعت مبنای طراحی با دورهٔ بازگشت، ضریب ارتفاع/توپوگرافی، فشار خالص پوشش یا ضرایب آیین‌نامه‌ای را تعیین نمی‌کند؛ برای این موارد باید روش طراحی و پردازش آماری مستند و مستقل اعمال شود.
+
+کاتالوگ رسمی مجموعه SYNOP:
+https://wis2-gdc.weather.gc.ca/collections/wis2-discovery-metadata/items/urn:wmo:md:ir-irimo:reco.surface-based-observations.synop?f=html
+
+شناسهٔ مجموعه:
+`urn:wmo:md:ir-irimo:reco.surface-based-observations.synop`
+
+سیاست داده: `recommended`
+
+منبع WMO دربارهٔ ابزار دریافت داده:
+https://wmo.int/media/news/wis2-operational-newsletter-no3
+
+وضعیت فعلی: `synop-wind-source-discovered-station-records-not-yet-extracted`.
