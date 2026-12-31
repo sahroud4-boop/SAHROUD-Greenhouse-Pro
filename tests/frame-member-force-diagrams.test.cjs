@@ -10,7 +10,8 @@ function assertEndEquilibrium(member,diagram,label){
   assert.ok(Math.abs(last[key]+e[field+"2_"+(key.endsWith("Nmm")?"Nmm":"N")])<1e-7*Math.max(1,Math.abs(last[key])),label+" end action "+key+" must balance solver end j");
  }
 }
-const out=analyzeFrameTruss3D(base),diagram=analyzeMemberForceDiagram(out.members[0],10);\nassertEndEquilibrium(out.members[0],diagram,"cantilever UDL");
+const out=analyzeFrameTruss3D(base),diagram=analyzeMemberForceDiagram(out.members[0],10);
+assertEndEquilibrium(out.members[0],diagram,"cantilever UDL");
 assert.equal(diagram.points.length,11);
 assert.ok(Math.abs(diagram.points[0].Vy_N-3000)<1e-6);
 assert.ok(Math.abs(diagram.points[10].Vy_N)<1e-6);
@@ -20,11 +21,13 @@ assert.ok(Math.abs(diagram.extrema.Mz_Nmm.max.value-4500000)<1e-5);
 assert.equal(diagram.extrema.Mz_Nmm.max.x_mm,0);
 assert.ok(Math.abs(diagram.extrema.Vy_N.min.value)<1e-6);
 const zOut=analyzeFrameTruss3D({...base,memberLoads:[{elementId:"UDL",qz:-0.75}]});
-const zDiagram=analyzeMemberForceDiagram(zOut.members[0],8);\nassertEndEquilibrium(zOut.members[0],zDiagram,"orthogonal UDL");
+const zDiagram=analyzeMemberForceDiagram(zOut.members[0],8);
+assertEndEquilibrium(zOut.members[0],zDiagram,"orthogonal UDL");
 assert.ok(Math.abs(zDiagram.points[0].My_Nmm+3375000)<1e-5);
 assert.ok(Math.abs(zDiagram.points[8].My_Nmm)<1e-5);
 const pointLoad=analyzeFrameTruss3D({...base,memberLoads:[],loads:[{node:1,fy:-1000}]});
-const pointDiagram=analyzeMemberForceDiagram(pointLoad.members[0],4);\nassertEndEquilibrium(pointLoad.members[0],pointDiagram,"nodal point load");
+const pointDiagram=analyzeMemberForceDiagram(pointLoad.members[0],4);
+assertEndEquilibrium(pointLoad.members[0],pointDiagram,"nodal point load");
 assert.ok(Math.abs(pointDiagram.points[0].Vy_N-1000)<1e-6);
 assert.ok(Math.abs(pointDiagram.points[4].Vy_N-1000)<1e-6);
 assert.ok(Math.abs(pointDiagram.points[0].Mz_Nmm-3000000)<1e-5);
