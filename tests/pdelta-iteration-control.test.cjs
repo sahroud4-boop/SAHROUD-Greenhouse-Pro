@@ -61,4 +61,33 @@ assert.throws(()=>runPDeltaLoadSteps({
 assert.throws(()=>runPDeltaLoadSteps({maximumLoadStep:Infinity,solveIteration(){}}),/controls are invalid/);
 assert.throws(()=>runPDeltaLoadSteps({initialDisplacements:[],initialAxialForces:[0],solveIteration(){}}),/non-empty and finite/);
 
+// Independent nonlinear equilibrium benchmark. The controller must converge
+// a coupled displacement/axial-force system at each load increment, with
+// residuals computed from the actual nonlinear equations (not forced to zero).
+const nonlinear=runPDeltaLoadSteps({
+ targetLoadFactor:1,initialLoadStep:0.25,maximumLoadStep:0.25,minimumLoadStep:0.015625,
+ initialDisplacements:[0],initialAxialForces:[0],relaxation:1,maxIterations:20,
+ displacementTolerance:1e-10,axialForceTolerance:1e-10,
+ forceResidualTolerance:1e-10,momentResidualTolerance:1e-10,
+ solveIteration({loadFactor,displacements,axialForces}){
+  const u=displacements[0],n=axialForces[0];
+  const f1=u+0.2*u*u*u-0.1*n-loadFactor,f2=n-0.05*u;
+  const a=1+0.6*u*u,b=-0.1,c=-0.05,d=1,det=a*d-b*c;
+  const du=(-f1*d+b*f2)/det,dn=(c*f1-a*f2)/det;
+  return {
+   displacements:[u+du],axialForces:[n+dn],
+   forceResidualNorm:Math.abs(f1),forceReferenceNorm:Math.max(1,loadFactor),
+   momentResidualNorm:Math.abs(f2),momentReferenceNorm:1
+  };
+ }
+});
+let referenceU=0.8;
+for(let i=0;i<30;i++)referenceU-=(0.995*referenceU+0.2*referenceU**3-1)/(0.995+0.6*referenceU**2);
+assert.ok(Math.abs(nonlinear.displacements[0]-referenceU)<1e-9,
+ "nonlinear load stepping must recover the independent scalar equilibrium root");
+assert.ok(Math.abs(nonlinear.axialForces[0]-0.05*referenceU)<1e-9,
+ "coupled axial-force state must satisfy its equilibrium equation");
+assert.ok(nonlinear.history.every(s=>s.forceResidualRatio<=1e-10&&s.momentResidualRatio<=1e-10),
+ "every accepted load increment must satisfy both independently evaluated equilibrium residuals");
+assert.equal(nonlinear.loadFactor,1);
 console.log("P-Delta load-step iteration controller regression tests passed, including independent force and moment equilibrium gates.");
