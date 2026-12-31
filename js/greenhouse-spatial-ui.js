@@ -142,54 +142,59 @@ function runGreenhouseSpatialAnalysis(){
   const stationLayout=validateSpatialFrameStations(geometryResult.frameYs,p.spacing);
   const sections=JSON.parse(byId("spatialSectionsJson").value||"{}");
   const loadInput=JSON.parse(byId("spatialLoadsJson").value||"{}");
+  const combinationDefinitions=JSON.parse(byId("spatialCombinationsJson")?.value||"[]");
   if(!loadInput||typeof loadInput!=="object"||Array.isArray(loadInput))throw new Error("ساختار JSON بارها باید یک شیء باشد.");
+  if(!Array.isArray(combinationDefinitions))throw new Error("ساختار ترکیب بار باید یک آرایه از ترکیب‌های صریح باشد.");
   const selected=typeof root.getSelectedBracingBays==="function"?root.getSelectedBracingBays():[];
   const bays=stationLayout.bays;
   const geometry={
-   lengthM:Number(p.length),
-   baySpacingM:Number(p.spacing),
-   frameStationsM:stationLayout.frameStationsM,
-   widthM:Number(p.bays)*Number(p.bayWidth),
-   eaveHeightM:Number(p.height),
-   // geometryParams().ridge is roof rise above eaves, while the spatial builder expects absolute ridge elevation.
-   ridgeHeightM:Number(p.height)+Number(p.ridge),
-   columnEmbedmentM:Number(p.columnEmbedment),
-   transverseTrussPanels:Number(p.transverseTrussPanels||4),
-   roofProfileType:p.roofProfileType||"gable",
+   lengthM:Number(p.length),baySpacingM:Number(p.spacing),frameStationsM:stationLayout.frameStationsM,
+   widthM:Number(p.bays)*Number(p.bayWidth),eaveHeightM:Number(p.height),
+   ridgeHeightM:Number(p.height)+Number(p.ridge),columnEmbedmentM:Number(p.columnEmbedment),
+   transverseTrussPanels:Number(p.transverseTrussPanels||4),roofProfileType:p.roofProfileType||"gable",
    bracedBays:selected.length?selected.map(b=>Number(b)-1):[0,bays-1]
   };
   const input={geometry,sections,...loadInput};
-  const api=root.SAHROUDGreenhouseSpatialIntegration;
-  if(!api||typeof api.buildAndAnalyze!=="function")throw new Error("ماژول اتصال مدل فضایی به حل‌گر بارگذاری نشده است.");
-  const result=api.buildAndAnalyze(input),eq=result.analysis.equilibrium;
-  viewState.lastResult=result;
-  // Solver output contains translations in mm and rotations in rad; never mix their units.
-  const maxDisplacement=result.analysis.displacements.filter(d=>/_mm$/.test(d.dof)).reduce((m,d)=>Math.max(m,Math.abs(Number(d.value)||0)),0);
-  const maxTrussForce=result.analysis.members.filter(e=>e.type==="truss3d").reduce((m,e)=>Math.max(m,Math.abs(Number(e.axial_N)||0)),0);
+  const integrationApi=root.SAHROUDGreenhouseSpatialIntegration;
+  if(!integrationApi||typeof integrationApi.buildAndAnalyze!=="function")throw new Error("ماژول اتصال مدل فضایی به حل‌گر بارگذاری نشده است.");
+  let result,displayAnalysis,combinationSummaries=[];
+  if(combinationDefinitions.length){
+   const modelApi=root.SAHROUDGreenhouseSpatialModel,combinationApi=root.SAHROUDGreenhouseLoadCombinations,solverApi=root.SAHROUDFrameTruss3D;
+   if(!modelApi||typeof modelApi.buildGreenhouseSpatialModel!=="function"||!combinationApi||typeof combinationApi.buildSpatialLoadCombinations!=="function"||!solverApi||typeof solverApi.analyzeFrameTruss3D!=="function")throw new Error("ماژول سازنده مدل، ترکیب بار یا حل‌گر فضایی بارگذاری نشده است.");
+   const built=modelApi.buildGreenhouseSpatialModel(input);
+   const combinations=combinationApi.buildSpatialLoadCombinations(built.model,combinationDefinitions);
+   const analyses=combinations.map(combo=>({combo,analysis:solverApi.analyzeFrameTruss3D(combo.model)}));
+   displayAnalysis=analyses[0].analysis;
+   combinationSummaries=analyses.map(({combo,analysis})=>{
+    const maxDisplacement=analysis.displacements.filter(d=>/_mm$/.test(d.dof)).reduce((m,d)=>Math.max(m,Math.abs(Number(d.value)||0)),0);
+    const maxTrussForce=analysis.members.filter(e=>e.type==="truss3d").reduce((m,e)=>Math.max(m,Math.abs(Number(e.axial_N)||0)),0);
+    return {id:combo.id,title:combo.title,factors:combo.factors,maxDisplacementComponent_mm:maxDisplacement,maxTrussAxialForce_kN:maxTrussForce/1000,equilibrium:analysis.equilibrium,memberCount:analysis.members.length,designApproval:false};
+   });
+   result={model:built.model,topology:built.topology,longitudinal:built.longitudinal,topologyChecks:built.checks,analysis:displayAnalysis,checks:{modelBuilt:true,analysisCompleted:true,equilibriumPassed:!!displayAnalysis.equilibrium&&displayAnalysis.equilibrium.passed===true,equilibrium:displayAnalysis.equilibrium||null,loadCombinationsCompleted:analyses.length===combinationDefinitions.length,loadCombinationCount:analyses.length,codeComplianceVerified:false,secondOrderEffects:false,bucklingChecks:false,connectionChecks:false,foundationChecks:false,designApproval:false}};
+  }else{
+   result=integrationApi.buildAndAnalyze(input);
+   displayAnalysis=result.analysis;
+  }
+  viewState.lastResult={...result,loadCombinationResults:combinationSummaries};
+  const maxDisplacement=displayAnalysis.displacements.filter(d=>/_mm$/.test(d.dof)).reduce((m,d)=>Math.max(m,Math.abs(Number(d.value)||0)),0);
+  const maxTrussForce=displayAnalysis.members.filter(e=>e.type==="truss3d").reduce((m,e)=>Math.max(m,Math.abs(Number(e.axial_N)||0)),0);
   const diagramApi=root.SAHROUDFrameMemberForceDiagrams;
   if(!diagramApi||typeof diagramApi.analyzeForceDiagrams!=="function")throw new Error("ماژول نمودار نیروهای داخلی بارگذاری نشده است.");
-  const forceDiagrams=diagramApi.analyzeForceDiagrams(result.analysis,40);
+  const forceDiagrams=diagramApi.analyzeForceDiagrams(displayAnalysis,40);
   const sectionAssignments=result.model.elements.map(element=>{
    const family=element.sectionKey||null,properties=family&&result.model.sectionCatalog?result.model.sectionCatalog[family]:null;
    const complete=!!(properties&&Number.isFinite(Number(properties.A))&&Number(properties.A)>0&&Number.isFinite(Number(properties.E))&&Number(properties.E)>0);
    return {memberId:element.id,role:element.role||element.type,sectionKey:family||"نامشخص",A:properties?properties.A:null,E:properties?properties.E:null,status:complete?"خواص پایه ثبت‌شده":"نیازمند بررسی"};
   });
   const summary={
-   modelType:result.model.modelType,
-   nodes:result.topology.nodes,
-   members:result.topology.elements,
-   frame3dMembers:result.topology.frame3d,
-   truss3dMembers:result.topology.truss3d,
-   maxDisplacementComponent_mm:maxDisplacement,
-   maxTrussAxialForce_kN:maxTrussForce/1000,
-   frameMemberForceDiagrams:forceDiagrams.length,
-   equilibrium:eq,
-   checks:result.checks,
-   limitations:["ترکیبات بار آیین‌نامه‌ای به‌صورت خودکار تولید نشده‌اند.","تحلیل مرتبه دوم و P-Delta انجام نشده است.","کمانش و ظرفیت اعضا کنترل نشده‌اند.","اتصالات و فونداسیون کنترل نشده‌اند.","فرض گیرداری پای ستون به‌تنهایی ظرفیت واقعی اتصال به بتن را اثبات نمی‌کند."]
+   modelType:result.model.modelType,nodes:result.topology.nodes,members:result.topology.elements,frame3dMembers:result.topology.frame3d,truss3dMembers:result.topology.truss3d,
+   maxDisplacementComponent_mm:maxDisplacement,maxTrussAxialForce_kN:maxTrussForce/1000,frameMemberForceDiagrams:forceDiagrams.length,
+   equilibrium:displayAnalysis.equilibrium,loadCombinationResults:combinationSummaries,checks:result.checks,
+   limitations:[combinationSummaries.length?"ضرایب ترکیب بار به‌صورت صریح توسط کاربر وارد شده‌اند؛ انطباق آیین‌نامه‌ای آن‌ها بررسی نشده است.":"ترکیبات بار آیین‌نامه‌ای به‌صورت خودکار تولید نشده‌اند.","نمودارهای نیرو برای نخستین ترکیب واردشده نمایش داده می‌شوند؛ خلاصه همه ترکیب‌ها در گزارش JSON موجود است.","تحلیل مرتبه دوم و P-Delta انجام نشده است.","کمانش و ظرفیت اعضا کنترل نشده‌اند.","اتصالات و فونداسیون کنترل نشده‌اند.","فرض گیرداری پای ستون به‌تنهایی ظرفیت واقعی اتصال به بتن را اثبات نمی‌کند."]
   };
   showResult(summary,forceDiagrams,sectionAssignments);
   if(viewState.enabled&&typeof root.drawModel==="function"&&geometryResult.width)root.drawModel(geometryResult);
-  status(eq&&eq.passed?"تحلیل فضایی اجرا شد و تعادل عددی کل مدل برقرار است؛ این نتیجه تأیید طراحی نیست.":"تحلیل اجرا شد، اما تعادل کل مدل برقرار نیست یا باید بازبینی شود.",!(eq&&eq.passed));
+  status(displayAnalysis.equilibrium&&displayAnalysis.equilibrium.passed?(combinationSummaries.length?"ترکیب‌های بار صریح تحلیل شدند؛ نمودارها مربوط به نخستین ترکیب هستند. تعادل عددی برقرار است، اما این نتیجه تأیید طراحی نیست.":"تحلیل فضایی اجرا شد و تعادل عددی کل مدل برقرار است؛ این نتیجه تأیید طراحی نیست."):"تحلیل اجرا شد، اما تعادل کل مدل برقرار نیست یا باید بازبینی شود.",!(displayAnalysis.equilibrium&&displayAnalysis.equilibrium.passed));
  }catch(error){
   showResult({error:String(error&&error.message||error),designApproval:false});
   status("تحلیل فضایی اجرا نشد: "+String(error&&error.message||error),true);
