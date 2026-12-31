@@ -38,6 +38,16 @@ const D=Array.from({length:12},()=>Array(12).fill(0));
 for(let end=0;end<2;end++)for(let block=0;block<2;block++)for(let i=0;i<3;i++)for(let j=0;j<3;j++)D[end*6+block*3+i][end*6+block*3+j]=q[i][j];
 const expected=multiplyForTest(multiplyForTest(D,compression.K),transposeForTest(D));
 for(let i=0;i<12;i++)for(let j=0;j<12;j++)assert.ok(Math.abs(rotatedFrame.K[i][j]-expected[i][j])<1e-6*Math.max(1,Math.abs(expected[i][j])),"geometric stiffness must be rotationally covariant in global coordinates");
+// Reversing a member's i/j connectivity must not change its assembled global stiffness.
+const swapEndDofs=[6,7,8,9,10,11,0,1,2,3,4,5];
+const reversedFrame=assembleFrame3DGeometricStiffness({nodes:base.nodes,elements:[{...base.elements[0],i:1,j:0}]},{F1:-100000});
+const reversedFrameInOriginalOrder=swapEndDofs.map(i=>swapEndDofs.map(j=>reversedFrame.K[i][j]));
+for(let i=0;i<12;i++)for(let j=0;j<12;j++)assert.ok(Math.abs(reversedFrameInOriginalOrder[i][j]-compression.K[i][j])<1e-7*Math.max(1,Math.abs(compression.K[i][j])),"frame geometric stiffness must be invariant to member end reversal");
+const trussForward=assembleFrame3DGeometricStiffness({nodes:base.nodes,elements:[{id:"TR",type:"truss3d",i:0,j:1,A:1000}]},{TR:-20000});
+const trussReverse=assembleFrame3DGeometricStiffness({nodes:base.nodes,elements:[{id:"TR",type:"truss3d",i:1,j:0,A:1000}]},{TR:-20000});
+const trussReverseInOriginalOrder=swapEndDofs.map(i=>swapEndDofs.map(j=>trussReverse.K[i][j]));
+for(let i=0;i<12;i++)for(let j=0;j<12;j++)assert.ok(Math.abs(trussReverseInOriginalOrder[i][j]-trussForward.K[i][j])<1e-10,"truss geometric stiffness must be invariant to member end reversal");
+
 const mixed={...base,elements:[...base.elements,{id:"T1",type:"truss3d",i:0,j:1,A:1000,E:200000}]};
 const axial=buildAxialForceMap(mixed,{members:[{id:"F1",localEndForces:{N1_N:100000,N2_N:-100000}},{id:"T1",axial_N:-20000}]});
 assert.equal(axial.complete,true);assert.deepEqual(axial.axialForcesByElementId,{F1:-100000,T1:-20000});
