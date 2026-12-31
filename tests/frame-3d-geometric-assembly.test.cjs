@@ -29,7 +29,7 @@ function rotateVector(v,axis,angle){
  return v.map((x,i)=>co*x+si*cross[i]+(1-co)*d*u[i]);
 }
 const rotationAxis=[1,2,3],rotationAngle=0.83;
-const q=[0,1,2].map(i=>[0,1,2].map(j=>rotateVector([i===0?1:0,i===1?1:0,i===2?1:0],rotationAxis,rotationAngle)[j]));
+const q=[0,1,2].map(i=>[0,1,2].map(j=>rotateVector([j===0?1:0,j===1?1:0,j===2?1:0],rotationAxis,rotationAngle)[i]));
 const rotatePoint=p=>rotateVector(p,rotationAxis,rotationAngle);
 const rotatedNodes=base.nodes.map(p=>{const v=rotatePoint([p.x,p.y,p.z]);return {x:v[0],y:v[1],z:v[2]};});
 const rotatedHint=rotatePoint([0,0,1]);
