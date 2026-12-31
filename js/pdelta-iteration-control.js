@@ -12,6 +12,7 @@ function relativeChange(next,previous){
 function runPDeltaLoadSteps(options){
  const o=options||{};
  if(typeof o.solveIteration!=="function")throw new TypeError("solveIteration callback is required.");
+ if(typeof o.evaluateResidual!=="function")throw new TypeError("evaluateResidual callback is required for candidate-state equilibrium verification.");
  const target=Number(o.targetLoadFactor??1),initialStep=Number(o.initialLoadStep??0.25),minStep=Number(o.minimumLoadStep??0.015625),maxStep=Number(o.maximumLoadStep??initialStep),growth=Number(o.stepGrowth??1.5);
  const maxIterations=Number(o.maxIterations??30),maxCutbacks=Number(o.maxCutbacks??8),relaxation=Number(o.relaxation??1);
  const displacementTolerance=Number(o.displacementTolerance??1e-7),axialForceTolerance=Number(o.axialForceTolerance??1e-7);
