@@ -9,6 +9,10 @@ const result=runPDeltaLoadSteps({
   const nextU=[loadFactor*(1+0.2*axialForces[0])];
   const nextN=[0.1*nextU[0]];
   return {displacements:nextU,axialForces:nextN,forceResidualNorm:0,forceReferenceNorm:100,momentResidualNorm:0,momentReferenceNorm:100};
+ },
+ evaluateResidual({loadFactor,displacements,axialForces}){
+  const u=displacements[0],n=axialForces[0];
+  return {forceResidualNorm:Math.abs(u-loadFactor*(1+0.2*n)),forceReferenceNorm:Math.max(1,loadFactor),momentResidualNorm:Math.abs(n-0.1*u),momentReferenceNorm:1};
  }
 });
 assert.equal(result.converged,true);
@@ -24,13 +28,15 @@ assert.equal(result.checks.momentResidualConvergence,true);
 const cutback=runPDeltaLoadSteps({
  targetLoadFactor:0.6,initialLoadStep:0.6,maximumLoadStep:0.6,minimumLoadStep:0.0375,
  initialDisplacements:[0],initialAxialForces:[0],stepGrowth:1.4,maxCutbacks:8,
- solveIteration({stepSize}){return {displacements:[0],axialForces:[0],forceResidualNorm:stepSize>0.3?1:0,forceReferenceNorm:1,momentResidualNorm:stepSize>0.3?1:0,momentReferenceNorm:1};}
+ solveIteration({stepSize}){return {displacements:[0],axialForces:[0],forceResidualNorm:stepSize>0.3?1:0,forceReferenceNorm:1,momentResidualNorm:stepSize>0.3?1:0,momentReferenceNorm:1};},
+ evaluateResidual({stepSize}){return {forceResidualNorm:stepSize>0.3?1:0,forceReferenceNorm:1,momentResidualNorm:stepSize>0.3?1:0,momentReferenceNorm:1};}
 });
 assert.ok(cutback.cutbacksTotal>=1,"oversized load increments must be cut back");
 assert.ok(Math.abs(cutback.loadFactor-0.6)<1e-12);
 assert.ok(cutback.history.every(s=>s.stepSize<=0.3+1e-12));
 
 assert.throws(()=>runPDeltaLoadSteps({}),/solveIteration callback/);
+assert.throws(()=>runPDeltaLoadSteps({initialDisplacements:[0],initialAxialForces:[0],solveIteration(){return {displacements:[0],axialForces:[0],forceResidualNorm:0,forceReferenceNorm:1,momentResidualNorm:0,momentReferenceNorm:1};}}),/evaluateResidual callback is required/);
 assert.throws(()=>runPDeltaLoadSteps({initialLoadStep:0,solveIteration(){}}),/controls are invalid/);
 assert.throws(()=>runPDeltaLoadSteps({
  targetLoadFactor:0.25,initialLoadStep:0.25,minimumLoadStep:0.125,maxCutbacks:4,
