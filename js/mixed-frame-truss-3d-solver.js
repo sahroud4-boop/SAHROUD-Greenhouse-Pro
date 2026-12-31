@@ -97,14 +97,25 @@ function analyzeFrameTruss3D(model){
   if(!Array.isArray(geometric.K)||geometric.K.length!==nd||geometric.K.some(row=>!Array.isArray(row)||row.length!==nd||row.some(v=>!Number.isFinite(v))))throw new TypeError("ماتریس سختی هندسی سراسری باید ابعاد و مقادیر معتبر داشته باشد.");
   for(let i=0;i<nd;i++)for(let j=0;j<nd;j++){if(Math.abs(geometric.K[i][j]-geometric.K[j][i])>1e-8*Math.max(1,Math.abs(geometric.K[i][j]),Math.abs(geometric.K[j][i])))throw new Error("ماتریس سختی هندسی باید متقارن باشد.");K[i][j]+=geometric.K[i][j];}
   if(!Array.isArray(geometric.members))throw new TypeError("ماتریس‌های هندسی تک‌عضوی الزامی هستند.");
-  const memberData=new Map(data.map(e=>[e.id,e]));
+  const memberData=new Map(data.map(e=>[e.id,e])),assembledMemberGeometric=zeros(nd);
   for(const gm of geometric.members){
    const id=String(gm.id||""),member=memberData.get(id);if(!member||geometricById.has(id))throw new Error("عضو سختی هندسی باید دقیقاً با یک عضو حل‌گر متناظر باشد: "+id);
    if(!Array.isArray(gm.globalGeometricStiffness)||gm.globalGeometricStiffness.length!==12||gm.globalGeometricStiffness.some(row=>!Array.isArray(row)||row.length!==12||row.some(v=>!Number.isFinite(v))))throw new TypeError("ماتریس هندسی عضو باید ۱۲ در ۱۲ و متناهی باشد: "+id);
-   if(member.type==="frame3d"&&(!Array.isArray(gm.localGeometricStiffness)||gm.localGeometricStiffness.length!==member.releaseData.active.length||gm.localGeometricStiffness.some(row=>!Array.isArray(row)||row.length!==member.releaseData.active.length||row.some(v=>!Number.isFinite(v)))))throw new TypeError("ماتریس هندسی محلی قاب با DOFهای فعال سازگار نیست: "+id);
+   if(!Array.isArray(gm.globalDofs)||gm.globalDofs.length!==12||gm.globalDofs.some((dof,k)=>dof!==member.dofs[k]))throw new Error("نگاشت DOF ماتریس هندسی با عضو حل‌گر سازگار نیست: "+id);
+   for(let i=0;i<12;i++)for(let j=0;j<12;j++){
+    const value=gm.globalGeometricStiffness[i][j],transposeValue=gm.globalGeometricStiffness[j][i];
+    if(Math.abs(value-transposeValue)>1e-8*Math.max(1,Math.abs(value),Math.abs(transposeValue)))throw new Error("ماتریس هندسی عضو باید متقارن باشد: "+id);
+    assembledMemberGeometric[member.dofs[i]][member.dofs[j]]+=value;
+   }
+   if(member.type==="frame3d"){
+    const local=gm.localGeometricStiffness,activeCount=member.releaseData.active.length;
+    if(!Array.isArray(local)||local.length!==activeCount||local.some(row=>!Array.isArray(row)||row.length!==activeCount||row.some(v=>!Number.isFinite(v))))throw new TypeError("ماتریس هندسی محلی قاب با DOFهای فعال سازگار نیست: "+id);
+    for(let i=0;i<activeCount;i++)for(let j=0;j<activeCount;j++)if(Math.abs(local[i][j]-local[j][i])>1e-8*Math.max(1,Math.abs(local[i][j]),Math.abs(local[j][i])))throw new Error("ماتریس هندسی محلی قاب باید متقارن باشد: "+id);
+   }
    geometricById.set(id,gm);member.geometricStiffness=gm;
   }
   if(geometricById.size!==data.length)throw new Error("برای تمام اعضای مدل باید ماتریس سختی هندسی تک‌عضوی ارائه شود.");
+  for(let i=0;i<nd;i++)for(let j=0;j<nd;j++)if(Math.abs(assembledMemberGeometric[i][j]-geometric.K[i][j])>1e-8*Math.max(1,Math.abs(assembledMemberGeometric[i][j]),Math.abs(geometric.K[i][j])))throw new Error("ماتریس هندسی سراسری با جمع ماتریس‌های اعضا سازگار نیست.");
  }
  const restrained=new Set();for(const r of model.restraints){if(!Number.isInteger(r.node)||r.node<0||r.node>=n||!Array.isArray(r.dofs)||r.dofs.length!==6||r.dofs.some(v=>typeof v!=="boolean"))throw new TypeError("تکیه‌گاه فضایی باید شش مقدار بولی داشته باشد.");r.dofs.forEach((v,k)=>{if(v)restrained.add(6*r.node+k)})}
  const free=[];for(let node=0;node<n;node++)for(let d=0;d<6;d++){const id=6*node+d;if(!restrained.has(id)&&(d<3||frameNodes.has(node)))free.push(id)}
