@@ -90,4 +90,16 @@ assert.ok(Math.abs(nonlinear.axialForces[0]-0.05*referenceU)<1e-9,
 assert.ok(nonlinear.history.every(s=>s.forceResidualRatio<=1e-10&&s.momentResidualRatio<=1e-10),
  "every accepted load increment must satisfy both independently evaluated equilibrium residuals");
 assert.equal(nonlinear.loadFactor,1);
+assert.ok(nonlinear.history.every(s=>s.residualsReevaluated),"nonlinear benchmark must re-evaluate equilibrium residuals at the returned candidate state");
+assert.equal(nonlinear.checks.postUpdateResidualReevaluation,true);
+
+// A stale near-zero residual from the pre-update state must not override
+// a nonzero residual evaluated at the candidate displacement/force state.
+assert.throws(()=>runPDeltaLoadSteps({
+ targetLoadFactor:0.1,initialLoadStep:0.1,minimumLoadStep:0.1,maxCutbacks:0,maxIterations:1,
+ initialDisplacements:[0],initialAxialForces:[0],displacementTolerance:2,axialForceTolerance:2,
+ forceResidualTolerance:1e-8,momentResidualTolerance:1e-8,
+ solveIteration(){return {displacements:[1],axialForces:[0],forceResidualNorm:0,forceReferenceNorm:1,momentResidualNorm:0,momentReferenceNorm:1};},
+ evaluateResidual({displacements}){return {forceResidualNorm:Math.abs(displacements[0]),forceReferenceNorm:1,momentResidualNorm:0,momentReferenceNorm:1};}
+}),/failed to converge/,"post-update residual evaluation must block false convergence");
 console.log("P-Delta load-step iteration controller regression tests passed, including independent force and moment equilibrium gates.");
