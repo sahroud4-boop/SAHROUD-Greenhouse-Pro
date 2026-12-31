@@ -24,6 +24,14 @@ assert.ok(result.iterationsTotal>=result.history.length);
 assert.equal(result.checks.loadStepping,true);
 assert.equal(result.checks.forceResidualConvergence,true);
 assert.equal(result.checks.momentResidualConvergence,true);
+assert.equal(result.status,"iteration-controller-converged");
+assert.equal(result.analysisScope,"iteration-control-only");
+assert.equal(result.physicalEquilibriumVerified,false,"controller convergence must not be presented as structural equilibrium verification");
+assert.equal(result.secondOrderEffects,false,"iteration control alone is not a completed second-order analysis");
+assert.equal(result.designApproval,false);
+assert.equal(result.checks.physicalEquilibriumVerified,false);
+assert.equal(result.checks.secondOrderEffects,false);
+assert.equal(result.checks.designApproval,false);
 
 const cutback=runPDeltaLoadSteps({
  targetLoadFactor:0.6,initialLoadStep:0.6,maximumLoadStep:0.6,minimumLoadStep:0.0375,
