@@ -68,7 +68,7 @@ assert.throws(()=>runPDeltaLoadSteps({
 }),/Force and moment residual/);
 
 
-assert.throws(()=>runPDeltaLoadSteps({maximumLoadStep:Infinity,solveIteration(){}}),/controls are invalid/);
+assert.throws(()=>runPDeltaLoadSteps({maximumLoadStep:Infinity,solveIteration(){},evaluateResidual(){return {forceResidualNorm:0,forceReferenceNorm:1,momentResidualNorm:0,momentReferenceNorm:1};}}),/controls are invalid/);
 assert.throws(()=>runPDeltaLoadSteps({initialDisplacements:[],initialAxialForces:[0],solveIteration(){},evaluateResidual(){return {forceResidualNorm:0,forceReferenceNorm:1,momentResidualNorm:0,momentReferenceNorm:1};}}),/non-empty and finite/);
 
 // Independent nonlinear equilibrium benchmark. The controller must converge
