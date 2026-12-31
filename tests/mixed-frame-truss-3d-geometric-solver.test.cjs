@@ -32,4 +32,13 @@ const invalid={...geometric,K:geometric.K.map(row=>row.slice())};invalid.K[0][1]
 assert.throws(()=>analyzeFrameTruss3D({...model,geometricStiffness:invalid}),/متقارن/);
 const missing={...geometric,members:geometric.members.slice(1)};
 assert.throws(()=>analyzeFrameTruss3D({...model,geometricStiffness:missing}),/تمام اعضای مدل/);
+const nonsymmetricMember={...geometric,members:geometric.members.map((m,i)=>i?m:{...m,globalGeometricStiffness:m.globalGeometricStiffness.map(row=>row.slice())})};
+nonsymmetricMember.members[0].globalGeometricStiffness[0][1]+=1;
+assert.throws(()=>analyzeFrameTruss3D({...model,geometricStiffness:nonsymmetricMember}),/عضو باید متقارن/);
+const wrongDofMap={...geometric,members:geometric.members.map((m,i)=>i?m:{...m,globalDofs:m.globalDofs.slice()})};
+wrongDofMap.members[0].globalDofs[0]+=1;
+assert.throws(()=>analyzeFrameTruss3D({...model,geometricStiffness:wrongDofMap}),/نگاشت DOF/);
+const inconsistentSum={...geometric,K:geometric.K.map(row=>row.slice())};
+inconsistentSum.K[0][0]+=1;
+assert.throws(()=>analyzeFrameTruss3D({...model,geometricStiffness:inconsistentSum}),/جمع ماتریس‌های اعضا/);
 console.log("3D solver geometric tangent injection and force recovery regression tests passed.");
