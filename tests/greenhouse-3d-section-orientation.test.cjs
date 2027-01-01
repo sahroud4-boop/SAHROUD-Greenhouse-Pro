@@ -36,4 +36,24 @@ function checkFrame(start,end,rotation=0){
  assert.equal(sectionFrameBasis([0,0,0],[1,0,0],NaN),null);
  assert.equal(sectionFrameBasis([0,0],[1,0,0],0),null);
 }
+
+{
+ const start=[-3.25,2.5,7.75],end=[4.5,11.25,-1.5];
+ const base=checkFrame(start,end,0);
+ for(const angle of [-135,-45,30,90,180,271]){
+  const rotated=checkFrame(start,end,angle);
+  near(dot(rotated.tangent,base.tangent),1);
+  near(dot(rotated.width,rotated.depth),0);
+  near(dot(rotated.width,base.width)**2+dot(rotated.width,base.depth)**2,1);
+  near(dot(rotated.depth,base.width)**2+dot(rotated.depth,base.depth)**2,1);
+  const expectedWidth=base.width.map((v,i)=>v*Math.cos(angle*Math.PI/180)+base.depth[i]*Math.sin(angle*Math.PI/180));
+  for(let i=0;i<3;i++)near(rotated.width[i],expectedWidth[i]);
+ }
+}
+
+{
+ const start=[-3.25,2.5,7.75],end=[4.5,11.25,-1.5];
+ const zero=checkFrame(start,end,0),fullTurn=checkFrame(start,end,360);
+ for(let i=0;i<3;i++){near(zero.width[i],fullTurn.width[i]);near(zero.depth[i],fullTurn.depth[i]);}
+}
 console.log("Greenhouse 3D local section orientation tests passed.");

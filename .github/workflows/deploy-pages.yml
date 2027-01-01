@@ -73,6 +73,40 @@ jobs:
           node --check js/structural-combination-basis.js
           node --check js/frame-load-distribution.js
           node --check js/frame-load-cases.js
+          node --check js/greenhouse-mixed-frame-truss-model.js
+          node --check js/greenhouse-load-combinations.js
+          node --check js/mixed-frame-truss-3d-solver.js
+          node --check tests/mixed-frame-truss-3d-geometric-solver.test.cjs
+          node --check tests/geometric-module-browser-load-order.test.cjs
+          node --check js/frame-3d-end-release.js
+          node --check js/frame-3d-geometric-stiffness.js
+          node --check js/frame-3d-geometric-tangent.js
+          node --check js/frame-3d-geometric-assembly.js
+          node --check js/frame-3d-axial-force-map.js
+          node --check js/pdelta-iteration-control.js
+          node --check js/truss-3d-corotational.js
+          node --check tests/truss-3d-corotational.test.cjs
+          node --check tests/pdelta-iteration-control.test.cjs
+          node --check tests/frame-3d-geometric-stiffness.test.cjs
+          node --check tests/frame-3d-geometric-tangent.test.cjs
+          node --check tests/frame-3d-geometric-assembly.test.cjs
+          node --check tests/frame-3d-axial-force-map.test.cjs
+          node --check tests/frame-3d-end-release.test.cjs
+          node --check js/frame-member-force-diagrams.js
+          node --check tests/frame-member-force-diagrams.test.cjs
+          node --check tests/mixed-frame-truss-3d-solver.test.cjs
+          node --check js/greenhouse-longitudinal-bracing.js
+          node --check js/greenhouse-spatial-model.js
+          node --check js/greenhouse-spatial-integration.js
+          node --check js/greenhouse-spatial-view.js
+          node --check tests/greenhouse-spatial-view.test.cjs
+          node --check js/greenhouse-spatial-ui.js
+          node --check js/greenhouse-spatial-section-bank.js
+          node --check tests/greenhouse-spatial-section-bank.test.cjs
+          node --check tests/greenhouse-spatial-model.test.cjs
+          node --check tests/greenhouse-spatial-integration.test.cjs
+          node --check tests/greenhouse-spatial-ui.test.cjs
+          node --check tests/greenhouse-load-combinations.test.cjs
           node --check js/irrigation-network.js
 
       - name: Validate member demand envelope syntax
@@ -132,6 +166,53 @@ jobs:
       - name: Run structural combination basis tests
         run: node tests/structural-combination-basis.test.cjs
 
+      - name: Run explicit greenhouse spatial load combination regression tests
+        run: node tests/greenhouse-load-combinations.test.cjs
+
+      - name: Run 3D frame geometric stiffness kernel regression tests
+        run: node tests/frame-3d-geometric-stiffness.test.cjs
+
+      - name: Run combined 3D material/geometric tangent regression tests
+        run: node tests/frame-3d-geometric-tangent.test.cjs
+
+      - name: Run 3D solver axial-force mapping regression tests
+        run: node tests/frame-3d-axial-force-map.test.cjs
+
+      - name: Run global 3D frame geometric stiffness assembly regression tests
+        run: node tests/frame-3d-geometric-assembly.test.cjs
+
+      - name: Run 3D solver geometric tangent injection regression tests
+        run: node tests/mixed-frame-truss-3d-geometric-solver.test.cjs
+
+      - name: Run geometric module browser load-order regression tests
+        run: node tests/geometric-module-browser-load-order.test.cjs
+
+      - name: Run corotational 3D truss regression tests
+        run: node tests/truss-3d-corotational.test.cjs
+
+      - name: Run P-Delta iteration control regression tests
+        run: node tests/pdelta-iteration-control.test.cjs
+
+      - name: Run 3D frame end-release condensation regression tests
+        run: node tests/frame-3d-end-release.test.cjs
+
+      - name: Run mixed 3D frame-truss solver regression tests
+        run: node tests/mixed-frame-truss-3d-solver.test.cjs
+      - name: Run frame member force diagram regression tests
+        run: node tests/frame-member-force-diagrams.test.cjs
+      - name: Run greenhouse spatial model topology and load-transfer regression tests
+        run: node tests/greenhouse-spatial-model.test.cjs
+
+      - name: Run greenhouse spatial model-to-solver integration tests
+        run: node tests/greenhouse-spatial-integration.test.cjs
+      - name: Run greenhouse spatial topology view adapter tests
+        run: node tests/greenhouse-spatial-view.test.cjs
+      - name: Run greenhouse spatial UI result-unit regression tests
+        run: node tests/greenhouse-spatial-ui.test.cjs
+
+      - name: Run spatial section-bank mapping and validation tests
+        run: node tests/greenhouse-spatial-section-bank.test.cjs
+
       - name: Run greenhouse connection assumptions regression tests
         run: node tests/greenhouse-connection-assumptions.test.cjs
 
@@ -139,6 +220,8 @@ jobs:
         run: node tests/frame-solver.test.cjs
       - name: Run mixed 2D frame-truss solver regression tests
         run: node tests/mixed-frame-truss-2d-solver.test.cjs
+      - name: Run greenhouse mixed frame-truss model regression tests
+        run: node tests/greenhouse-mixed-frame-truss-model.test.cjs
 
       - name: Run frame section demand regression tests
         run: node tests/frame-section-demand.test.cjs
@@ -197,6 +280,8 @@ jobs:
       - name: Run greenhouse 3D bracing section-bank integration tests
         run: node tests/greenhouse-3d-bracing-section-bank.test.cjs
 
+      - name: Run spatial model-derived member takeoff tests
+        run: node tests/greenhouse-spatial-takeoff.test.cjs
       - name: Run greenhouse member takeoff regression tests
         run: node tests/greenhouse-member-takeoff.test.cjs
 

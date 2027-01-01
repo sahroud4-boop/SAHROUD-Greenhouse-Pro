@@ -3,7 +3,9 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("nod
 const context={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,"..","js","aisc-g2-1-shear-capacity.js"),"utf8"),context);vm.runInNewContext(fs.readFileSync(path.join(__dirname,"..","js","aisc-d2-tension-strength.js"),"utf8"),context);vm.runInNewContext(fs.readFileSync(path.join(__dirname,"..","js","structural-check-register.js"),"utf8"),context);
 const api=context.SAHROUDStructuralCheckRegister;assert.ok(api&&typeof api.assessStructuralChecks==="function");
 let r=api.assessStructuralChecks({});
-assert.equal(r.summary.designApproval,false);assert.equal(r.checks.find(x=>x.id==="frame").status,"missing");assert.equal(r.checks.find(x=>x.id==="code-scope").status,"review");assert.equal(r.checks.find(x=>x.id==="ltb").status,"missing","missing LTB inputs are not reported as unimplemented");
+assert.equal(r.summary.designApproval,false);assert.equal(r.checks.find(x=>x.id==="frame").status,"missing");
+assert.equal(r.checks.find(x=>x.id==="second-order").status,"not_assessed","P-Delta/P-delta must remain unassessed until a nonlinear solver exists");
+assert.match(r.checks.find(x=>x.id==="second-order").detail,/خطی الاستیک/);assert.equal(r.checks.find(x=>x.id==="code-scope").status,"review");assert.equal(r.checks.find(x=>x.id==="ltb").status,"missing","missing LTB inputs are not reported as unimplemented");
 assert.match(r.checks.find(x=>x.id==="ltb").detail,/ماژول دفتر شواهد LTB بارگذاری نشده است/);
 context.SAHROUDLtbInputRegister={assessLtbDesignInputs:()=>({status:"review",detail:"F2 scope ready",rafters:[
  {memberId:"رفتر A",f2Design:{status:"pass",strength:{designStrength_Nmm:100,utilization:0.8}}},
@@ -134,7 +136,8 @@ const missingDate={...traceable,sourceDate:"2025/03/15"};
 r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[missingDate],Kx:1,Ky:1});
 assert.equal(r.checks.find(x=>x.id==="section-data").status,"missing");
 const scopeCheck=r.checks.find(x=>x.id==="code-scope");assert.equal(scopeCheck.status,"review");assert.match(scopeCheck.detail,/۱۵۵۶۵-۱/);assert.match(scopeCheck.detail,/نباید بدون احراز دامنه کاربرد/);assert.match(scopeCheck.detail,/مرجع حاکم پروژه/);
-assert.equal(r.summary.notImplemented,7,"the G2.1 shear path is now implemented in limited scope, reducing absent checks by one");
+assert.equal(r.summary.notAssessed,8,"unimplemented checks must use the not_assessed status");
+assert.equal(r.summary.notImplemented,8,"legacy count remains available for compatibility");
 r=api.assessStructuralChecks({analysis:{...a,equilibrium:{passed:false}},model:m,sectionBank:[p],Kx:1,Ky:1});assert.equal(r.checks.find(x=>x.id==="equilibrium").status,"review");
 r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[p],Kx:null,Ky:1});assert.equal(r.checks.find(x=>x.id==="euler").status,"missing");
 

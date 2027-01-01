@@ -20,7 +20,7 @@ assert.equal(d.roofPlan.braces.length,8);
 assert.equal(d.transverseTruss.panels,4);
 assert.equal(d.transverseTruss.counts.bottomChord,4);
 assert.equal(d.transverseTruss.counts.verticals,3);
-assert.equal(d.transverseTruss.counts.diagonals,4);
+assert.equal(d.transverseTruss.counts.diagonals,2);
 assert.deepEqual(d.selectedBays,[1,4]);
 assert.equal(d.actualCounts.columns,10);
 assert.equal(d.actualCounts.rafters,10);

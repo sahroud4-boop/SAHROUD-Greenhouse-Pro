@@ -1,0 +1,24 @@
+"use strict";
+const assert=require("node:assert/strict");
+const {buildSpatialSectionsFromProfileBank}=require("../js/greenhouse-spatial-section-bank.js");
+const roles=["column","chord","web","longitudinalRail","longitudinalBrace","longitudinalPurlin","longitudinalBottomTie"];
+function profile(name,extra={}){return {name,area:1200,E:200000,G:76923,Ix:8e7,Iy:2e7,J:1.1e7,source:"Manufacturer datasheet",sourceUrl:"https://example.com/datasheet.pdf",sourceDate:"2026-06-15",sectionRotationDeg:0,...extra};}
+const profiles=roles.map(k=>profile(k.toUpperCase()));
+const selection=Object.fromEntries(roles.map(k=>[k,k.toUpperCase()]));
+let result=buildSpatialSectionsFromProfileBank(profiles,selection);
+assert.deepEqual(Object.keys(result.sections),roles);
+assert.equal(result.sections.column.Iy,8e7);
+assert.equal(result.sections.column.Iz,2e7);
+assert.equal(result.sections.column.G,76923);
+assert.equal(result.sections.web.A,1200);
+assert.equal(result.sections.column.section,"COLUMN");
+assert.equal(result.assumptions.approval,false);
+const rotated=profiles.map(p=>p.name==="COLUMN"?{...p,sectionRotationDeg:90}:p);
+result=buildSpatialSectionsFromProfileBank(rotated,selection);
+assert.equal(result.sections.column.Iy,2e7);
+assert.equal(result.sections.column.Iz,8e7);
+assert.throws(()=>buildSpatialSectionsFromProfileBank(profiles.map(p=>p.name==="COLUMN"?{...p,G:null}:p),selection),/G/);
+assert.throws(()=>buildSpatialSectionsFromProfileBank(profiles.map(p=>p.name==="COLUMN"?{...p,sectionRotationDeg:30}:p),selection),/زاویه نصب/);
+assert.throws(()=>buildSpatialSectionsFromProfileBank(profiles.map(p=>p.name==="WEB"?{...p,sourceUrl:""}:p),selection),/پیوند مستقیم دیتاشیت/);
+assert.throws(()=>buildSpatialSectionsFromProfileBank(profiles, {...selection,web:"MISSING"}),/یافت نشد/);
+console.log("Spatial section-bank mapping and validation tests passed.");
