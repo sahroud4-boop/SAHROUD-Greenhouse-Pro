@@ -4,7 +4,7 @@ const context={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,"..","js
 const api=context.SAHROUDStructuralCheckRegister;assert.ok(api&&typeof api.assessStructuralChecks==="function");
 let r=api.assessStructuralChecks({});
 assert.equal(r.summary.designApproval,false);assert.equal(r.checks.find(x=>x.id==="frame").status,"missing");
-assert.equal(r.checks.find(x=>x.id==="second-order").status,"absent","P-Delta/P-delta must remain explicitly unimplemented until a nonlinear solver exists");
+assert.equal(r.checks.find(x=>x.id==="second-order").status,"not_assessed","P-Delta/P-delta must remain unassessed until a nonlinear solver exists");
 assert.match(r.checks.find(x=>x.id==="second-order").detail,/خطی الاستیک/);assert.equal(r.checks.find(x=>x.id==="code-scope").status,"review");assert.equal(r.checks.find(x=>x.id==="ltb").status,"missing","missing LTB inputs are not reported as unimplemented");
 assert.match(r.checks.find(x=>x.id==="ltb").detail,/ماژول دفتر شواهد LTB بارگذاری نشده است/);
 context.SAHROUDLtbInputRegister={assessLtbDesignInputs:()=>({status:"review",detail:"F2 scope ready",rafters:[
@@ -136,7 +136,8 @@ const missingDate={...traceable,sourceDate:"2025/03/15"};
 r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[missingDate],Kx:1,Ky:1});
 assert.equal(r.checks.find(x=>x.id==="section-data").status,"missing");
 const scopeCheck=r.checks.find(x=>x.id==="code-scope");assert.equal(scopeCheck.status,"review");assert.match(scopeCheck.detail,/۱۵۵۶۵-۱/);assert.match(scopeCheck.detail,/نباید بدون احراز دامنه کاربرد/);assert.match(scopeCheck.detail,/مرجع حاکم پروژه/);
-assert.equal(r.summary.notImplemented,7,"the G2.1 shear path is now implemented in limited scope, reducing absent checks by one");
+assert.equal(r.summary.notAssessed,7,"unimplemented checks must use the not_assessed status");
+assert.equal(r.summary.notImplemented,7,"legacy count remains available for compatibility");
 r=api.assessStructuralChecks({analysis:{...a,equilibrium:{passed:false}},model:m,sectionBank:[p],Kx:1,Ky:1});assert.equal(r.checks.find(x=>x.id==="equilibrium").status,"review");
 r=api.assessStructuralChecks({analysis:a,model:m,sectionBank:[p],Kx:null,Ky:1});assert.equal(r.checks.find(x=>x.id==="euler").status,"missing");
 
