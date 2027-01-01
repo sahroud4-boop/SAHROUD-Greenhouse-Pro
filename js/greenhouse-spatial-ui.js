@@ -203,7 +203,38 @@ function runGreenhouseSpatialAnalysis(){
   status("تحلیل فضایی اجرا نشد: "+String(error&&error.message||error),true);
  }
 }
+function refreshSpatialSectionBankOptions(){
+ try{
+  const profiles=typeof root.SAHROUDGetSectionProfileBank==="function"?root.SAHROUDGetSectionProfileBank():null;
+  if(!Array.isArray(profiles))throw new Error("دسترسی به بانک مقاطع محلی برقرار نیست.");
+  const api=root.SAHROUDGreenhouseSpatialSectionBank;
+  if(!api||!Array.isArray(api.ROLE_KEYS))throw new Error("ماژول نگاشت بانک مقاطع بارگذاری نشده است.");
+  for(const key of api.ROLE_KEYS){
+   const suffix=key[0].toUpperCase()+key.slice(1),select=byId("spatialProfile"+suffix);
+   if(!select)continue;
+   const current=select.value;
+   select.innerHTML='<option value="">انتخاب از بانک</option>'+profiles.map(p=>'<option value="'+String(p.name).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))+'">'+String(p.name).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+'</option>').join("");
+   if(profiles.some(p=>p.name===current))select.value=current;
+  }
+  status("spatialSectionBankStatus","فهرست "+profiles.length+" مقطع ثبت‌شده از بانک محلی بارگذاری شد. کامل‌بودن خواص و منابع هنگام انتساب کنترل می‌شود.",false);
+ }catch(error){status("spatialSectionBankStatus",error.message,true)}
+}
+function applySpatialSectionBank(){
+ try{
+  const api=root.SAHROUDGreenhouseSpatialSectionBank;
+  if(!api||typeof api.buildSpatialSectionsFromProfileBank!=="function")throw new Error("ماژول نگاشت بانک مقاطع بارگذاری نشده است.");
+  const profiles=typeof root.SAHROUDGetSectionProfileBank==="function"?root.SAHROUDGetSectionProfileBank():null;
+  if(!Array.isArray(profiles))throw new Error("بانک مقاطع در دسترس نیست.");
+  const selection={};
+  for(const key of api.ROLE_KEYS){const suffix=key[0].toUpperCase()+key.slice(1),el=byId("spatialProfile"+suffix);selection[key]=el?el.value:"";}
+  const result=api.buildSpatialSectionsFromProfileBank(profiles,selection);
+  byId("spatialSectionsJson").value=JSON.stringify(result.sections,null,2);
+  status("spatialSectionBankStatus","انتساب موفق: ۷ گروه عضو از بانک مقاطع. خواص ستون با نگاشت محور مستند ثبت شد؛ مدل فضایی هنوز باید جداگانه اجرا و کنترل شود. تأیید طراحی صادر نشده است.",false);
+ }catch(error){status("spatialSectionBankStatus","انتساب انجام نشد: "+error.message,true)}
+}
 root.createSpatialSectionTemplate=createSpatialSectionTemplate;
+root.refreshSpatialSectionBankOptions=refreshSpatialSectionBankOptions;
+root.applySpatialSectionBank=applySpatialSectionBank;
 root.validateSpatialFrameStations=validateSpatialFrameStations;
 root.runGreenhouseSpatialAnalysis=runGreenhouseSpatialAnalysis;
 root.toggleSpatialTopologyOverlay=toggleSpatialTopologyOverlay;
