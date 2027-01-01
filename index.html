@@ -1287,7 +1287,7 @@ function generateGreenhouseFrame(){
    base[j]=nodes.length;nodes.push({x,y:-p.columnEmbedment*1000});
    eave[j]=nodes.length;nodes.push({x,y:p.height*1000});
    restraints.push({node:base[j],dofs:[true,true,true]});
-   elements.push({id:"ستون-"+(j+1),i:base[j],j:eave[j],A:colResolved.A,E:colResolved.E,I:colResolved.I,section:colResolved.section});
+   elements.push({id:"ستون-"+(j+1),i:base[j],j:eave[j],A:colResolved.A,E:colResolved.E,I:colResolved.I,section:colResolved.section,releases:{j:{rz:true}}});
   }
   const tributary=p.spacing,distribution=globalThis.SAHROUDFrameLoadDistribution?.surfacePressureToMemberLoad;
   if(typeof distribution!=="function")throw new Error("ماژول تبدیل بار سطحی به بار خطی عضو بارگذاری نشده است.");
@@ -1301,10 +1301,10 @@ function generateGreenhouseFrame(){
   for(let j=0;j<p.bays;j++){
    const x=(j+.5)*p.bayWidth*1000;
    const ridge=nodes.length;nodes.push({x,y:(p.height+p.ridge)*1000});
-   const pairs=[[eave[j],ridge,"رفتر چپ دهانه "+(j+1),roofLeft,roofWindLeft],[ridge,eave[j+1],"رفتر راست دهانه "+(j+1),roofRight,roofWindRight]];
-   for(const [ni,nj,id,verticalPressure,normalWindPressure] of pairs){
+   const pairs=[[eave[j],ridge,"رفتر چپ دهانه "+(j+1),roofLeft,roofWindLeft,{i:{rz:true}}],[ridge,eave[j+1],"رفتر راست دهانه "+(j+1),roofRight,roofWindRight,{j:{rz:true}}]];
+   for(const [ni,nj,id,verticalPressure,normalWindPressure,releases] of pairs){
     const elIndex=elements.length;
-    elements.push({id,i:ni,j:nj,A:rafResolved.A,E:rafResolved.E,I:rafResolved.I,section:rafResolved.section});
+    elements.push({id,i:ni,j:nj,A:rafResolved.A,E:rafResolved.E,I:rafResolved.I,section:rafResolved.section,releases});
     const vertical=distribution({pressureKPa:verticalPressure,tributaryWidthM:tributary,start:nodes[ni],end:nodes[nj],mode:"vertical-horizontal-projection"});
     const wind=distribution({pressureKPa:normalWindPressure,tributaryWidthM:tributary,start:nodes[ni],end:nodes[nj],mode:"normal-inward"});
     if(!vertical||!wind)throw new Error("تبدیل بار سطحی سقف به بار خطی عضو "+id+" ناموفق بود.");
