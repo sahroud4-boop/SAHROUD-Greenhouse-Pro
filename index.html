@@ -651,7 +651,20 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:15px}
   <h3>تحلیل یکپارچه قاب و خرپای فضایی سه‌بعدی</h3>
   <p class="muted">این بخش از هندسه فعلی گلخانه، سازنده مدل فضایی و حل‌گر قاب/خرپای 3D موجود استفاده می‌کند. خواص مقاطع باید از دیتاشیت معتبر وارد شوند؛ مقادیر خالی یا نامعلوم حدس زده نمی‌شوند. فشارها و بارها نیز فقط در صورت ورود صریح کاربر اعمال خواهند شد.</p>
   <div class="notice">برای ستون frame3d، A و E و G و Iy و Iz و J لازم است. برای سایر گروه‌ها A و E لازم است. واحدها: A بر حسب mm²، E و G بر حسب MPa، ممان‌های اینرسی و J بر حسب mm⁴. این فرم جایگزین دیتاشیت و کنترل جهت محورهای مقطع نیست.</div>
-  <label>خواص مقاطع مدل فضایی — JSON</label>
+  <h4>انتساب مقاطع از بانک مستند</h4>
+   <p class="muted">برای هر گروه عضو یک کد دقیق از بانک انتخاب کنید. فقط رکوردهای دارای منبع، پیوند و تاریخ معتبر پذیرفته می‌شوند. ستون‌ها علاوه بر A و E به G و Ix و Iy و J نیاز دارند؛ زاویه نصب ستون باید ۰/۹۰/۱۸۰/۲۷۰ درجه باشد. نگاشت محورها با جهت محلی ستون در مدل فعلی انجام می‌شود. گروه‌های خرپایی فقط A و E می‌گیرند.</p>
+   <div class="g3">
+    <div><label>ستون</label><select id="spatialProfileColumn"><option value="">انتخاب از بانک</option></select></div>
+    <div><label>وترهای خرپای عرضی</label><select id="spatialProfileChord"><option value="">انتخاب از بانک</option></select></div>
+    <div><label>اعضای جان خرپای عرضی</label><select id="spatialProfileWeb"><option value="">انتخاب از بانک</option></select></div>
+    <div><label>ریل طولی</label><select id="spatialProfileLongitudinalRail"><option value="">انتخاب از بانک</option></select></div>
+    <div><label>مهاربند طولی</label><select id="spatialProfileLongitudinalBrace"><option value="">انتخاب از بانک</option></select></div>
+    <div><label>لاپه طولی</label><select id="spatialProfileLongitudinalPurlin"><option value="">انتخاب از بانک</option></select></div>
+    <div><label>کلاف پایین طولی</label><select id="spatialProfileLongitudinalBottomTie"><option value="">انتخاب از بانک</option></select></div>
+   </div>
+   <div class="toolbar"><button class="btn-soft" onclick="refreshSpatialSectionBankOptions()">به‌روزرسانی فهرست از بانک</button><button onclick="applySpatialSectionBank()">انتساب مقاطع انتخاب‌شده به مدل فضایی</button></div>
+   <div class="status" id="spatialSectionBankStatus"></div>
+   <label>خواص مقاطع مدل فضایی — JSON</label>
   <textarea id="spatialSectionsJson" rows="12" spellcheck="false" style="direction:ltr;text-align:left;font-family:Consolas,monospace;font-size:11px" placeholder='ابتدا «ساخت قالب مقاطع» را بزنید و مقادیر را از دیتاشیت وارد کنید.'></textarea>
   <div class="toolbar"><button class="btn-soft" onclick="createSpatialSectionTemplate()">ساخت قالب مقاطع</button></div>
   <label>بارهای صریح مدل فضایی — JSON اختیاری</label>
@@ -745,6 +758,7 @@ document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()
 /* User-supplied section database; no fabricated catalogue values */
 const PROFILE_BANK_KEY="sahroud.profileBank.v1";
 let sectionProfileBank=[];
+globalThis.SAHROUDGetSectionProfileBank=()=>sectionProfileBank.slice();
 function loadSectionProfileBank(){try{const raw=localStorage.getItem(PROFILE_BANK_KEY);const parsed=raw?JSON.parse(raw):[];sectionProfileBank=Array.isArray(parsed)?parsed.filter(p=>p&&typeof p.name==="string"&&p.name.trim()):[]}catch(e){sectionProfileBank=[];status("profileStatus","خواندن بانک محلی ناموفق بود: "+e.message,true)}renderSectionProfileBank()}
 function persistSectionProfileBank(){localStorage.setItem(PROFILE_BANK_KEY,JSON.stringify(sectionProfileBank));renderSectionProfileBank()}
 function profileField(id){const e=$(id);if(!e||e.value.trim()==="")return null;const v=Number(e.value);return Number.isFinite(v)&&v>=0?v:null}
@@ -3421,6 +3435,7 @@ window.SAHROUDGetFrameAnalysisSnapshot=function(){
 <script src="js/greenhouse-load-combinations.js"></script>
 <script src="js/greenhouse-spatial-integration.js"></script>
 <script src="js/greenhouse-spatial-view.js"></script>
+<script src="js/greenhouse-spatial-section-bank.js"></script>
 <script src="js/greenhouse-spatial-ui.js"></script>
 <script src="js/structural-load-register.js"></script>
 </body>
