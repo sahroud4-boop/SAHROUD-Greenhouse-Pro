@@ -101,6 +101,8 @@ jobs:
           node --check js/greenhouse-spatial-view.js
           node --check tests/greenhouse-spatial-view.test.cjs
           node --check js/greenhouse-spatial-ui.js
+          node --check js/greenhouse-spatial-section-bank.js
+          node --check tests/greenhouse-spatial-section-bank.test.cjs
           node --check tests/greenhouse-spatial-model.test.cjs
           node --check tests/greenhouse-spatial-integration.test.cjs
           node --check tests/greenhouse-spatial-ui.test.cjs
@@ -207,6 +209,9 @@ jobs:
         run: node tests/greenhouse-spatial-view.test.cjs
       - name: Run greenhouse spatial UI result-unit regression tests
         run: node tests/greenhouse-spatial-ui.test.cjs
+
+      - name: Run spatial section-bank mapping and validation tests
+        run: node tests/greenhouse-spatial-section-bank.test.cjs
 
       - name: Run greenhouse connection assumptions regression tests
         run: node tests/greenhouse-connection-assumptions.test.cjs
