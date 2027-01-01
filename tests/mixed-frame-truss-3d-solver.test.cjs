@@ -299,3 +299,31 @@ assert.ok(Math.abs(tipDof(torsionLocal,"rx_rad")-expectedTorsion)<1e-9*Math.max(
 assert.ok(Math.abs(tipDof(torsionLocal,"ry_rad"))<1e-10&&Math.abs(tipDof(torsionLocal,"rz_rad"))<1e-10,"pure torsion must not create orthogonal tip rotations");
 for(const result of [bendLocalY,bendLocalZ,torsionLocal])assert.equal(result.equilibrium.passed,true);
 console.log("3D frame independent local-axis bending and torsion benchmarks passed.");
+
+
+// Coordinate covariance for applied nodal moments, including torsion and
+// both bending components. Rotate the geometry, section orientation and
+// moment vector together; all six tip DOFs must transform as vectors.
+function rotatedMomentCantilever(rotation){
+ const p0=[0,0,0],p1=[3000,0,0],moment=[2e6,1.2e6,-0.8e6],hint=[0,0,1];
+ const point=p=>{const q=rotation?rotate3(p):p;return {x:q[0],y:q[1],z:q[2]};};
+ const appliedMoment=rotation?rotate3(moment):moment,axisHint=rotation?rotate3(hint):hint;
+ const result=analyzeFrameTruss3D({
+  nodes:[point(p0),point(p1)],
+  elements:[{id:"ROTATED_MOMENT_COVARIANCE",type:"frame3d",i:0,j:1,A:6000,E:200000,G:76923,Iy:4e8,Iz:1.2e9,J:1.6e9,orientation:{localZ:{x:axisHint[0],y:axisHint[1],z:axisHint[2]}}}],
+  restraints:[{node:0,dofs:[true,true,true,true,true,true]}],
+  loads:[{node:1,mx:appliedMoment[0],my:appliedMoment[1],mz:appliedMoment[2]}]
+ });
+ const dofs=["ux_mm","uy_mm","uz_mm","rx_rad","ry_rad","rz_rad"];
+ return {result,translation:dofs.slice(0,3).map(dof=>result.displacements.find(x=>x.node===1&&x.dof===dof).value),rotation:dofs.slice(3).map(dof=>result.displacements.find(x=>x.node===1&&x.dof===dof).value)};
+}
+const momentCovarianceBase=rotatedMomentCantilever(false),momentCovarianceRotated=rotatedMomentCantilever(true);
+assert.equal(momentCovarianceBase.result.equilibrium.passed,true);
+assert.equal(momentCovarianceRotated.result.equilibrium.passed,true);
+const expectedMomentTranslation=rotate3(momentCovarianceBase.translation);
+const expectedMomentRotation=rotate3(momentCovarianceBase.rotation);
+for(let i=0;i<3;i++){
+ assert.ok(Math.abs(momentCovarianceRotated.translation[i]-expectedMomentTranslation[i])<1e-8*Math.max(1,Math.abs(expectedMomentTranslation[i])),"nodal moment translation response must be covariant under arbitrary rigid rotation");
+ assert.ok(Math.abs(momentCovarianceRotated.rotation[i]-expectedMomentRotation[i])<1e-8*Math.max(1,Math.abs(expectedMomentRotation[i])),"nodal moment rotation response must be covariant under arbitrary rigid rotation");
+}
+console.log("3D frame arbitrary-axis nodal-moment covariance regression passed.");
