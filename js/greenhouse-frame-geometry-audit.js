@@ -39,11 +39,10 @@
   const errors=[],warnings=[];
   if(!model||model.modelType!=="greenhouse-generated-2D-frame")errors.push("مدل از مولد قاب گلخانه تولید نشده است.");
   const elements=Array.isArray(model&&model.elements)?model.elements:[];
-  const byId=id=>elements.find(e=>String(e&&e.id)===id);
   const released=(element,end)=>!!(element&&element.releases&&element.releases[end]&&element.releases[end].rz===true);
-  const columns=elements.filter(e=>/^ستون-\\d+$/.test(String(e&&e.id)));
-  const leftRafters=elements.filter(e=>/^رفتر چپ دهانه \\d+$/.test(String(e&&e.id)));
-  const rightRafters=elements.filter(e=>/^رفتر راست دهانه \\d+$/.test(String(e&&e.id)));
+  const columns=elements.filter(e=>/^ستون-\d+$/.test(String(e&&e.id)));
+  const leftRafters=elements.filter(e=>/^رفتر چپ دهانه \d+$/.test(String(e&&e.id)));
+  const rightRafters=elements.filter(e=>/^رفتر راست دهانه \d+$/.test(String(e&&e.id)));
   if(!columns.length||leftRafters.length!==rightRafters.length||!leftRafters.length)errors.push("اعضای ستون و رفتر برای ممیزی اتصالات کامل نیستند.");
   for(const col of columns){
    if(!released(col,"j")||released(col,"i"))errors.push("سر ستون باید مفصلی و پای ستون بدون آزادسازی دورانی باشد: "+col.id+".");
