@@ -7,6 +7,13 @@ const assert = require("node:assert/strict");
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 const scriptMatch = html.match(/<script>\s*"use strict";([\s\S]*?)<\/script>/);
 assert.ok(scriptMatch, "main inline application script must exist");
+const greenhouseGenerator = html.slice(html.indexOf("function generateGreenhouseFrame()"), html.indexOf("function loadFrameExample()"));
+assert.ok(greenhouseGenerator.includes('section:colResolved.section,releases:{j:{rz:true}}'),
+  "generated columns must release rotation at their eaves");
+assert.ok(greenhouseGenerator.includes('roofWindLeft,{i:{rz:true}}'),
+  "left rafters must release rotation at the column connection");
+assert.ok(greenhouseGenerator.includes('roofWindRight,{j:{rz:true}}'),
+  "right rafters must release rotation at the column connection");
 
 function extractFunction(source, name) {
   const marker = new RegExp("function\\s+" + name + "\\s*\\(");
@@ -279,6 +286,25 @@ const oneEndRelease = analyze({
 });
 near(oneEndRelease.members[0].local_end_forces_N_Nmm[5], 0, 1e-6, "single released end has zero end moment");
 near(oneEndRelease.equilibrium.support.fy, 1000, 1e-7, "one-end release preserves vertical equilibrium");
+
+const pinnedEavePortal = analyze({
+  nodes: [{x:0,y:-650},{x:0,y:5000},{x:6000,y:7400},{x:12000,y:5000},{x:12000,y:-650}],
+  elements: [
+    {id:"COLUMN-L",i:0,j:1,A:2000,E:200000,I:80000000,releases:{j:{rz:true}}},
+    {id:"COLUMN-R",i:4,j:3,A:2000,E:200000,I:80000000,releases:{j:{rz:true}}},
+    {id:"RAFTER-L",i:1,j:2,A:1500,E:200000,I:50000000,releases:{i:{rz:true}}},
+    {id:"RAFTER-R",i:2,j:3,A:1500,E:200000,I:50000000,releases:{j:{rz:true}}}
+  ],
+  restraints: [{node:0,dofs:[true,true,true]},{node:4,dofs:[true,true,true]}],
+  loads: [],
+  elementLoads: [{element:2,qx:0,qy:-1},{element:3,qx:0,qy:-1}]
+});
+assert.equal(pinnedEavePortal.equilibrium.passed,true,"pinned-eave greenhouse portal satisfies global equilibrium");
+near(pinnedEavePortal.members[0].local_end_forces_N_Nmm[5],0,1e-6,"left column eave moment is released");
+near(pinnedEavePortal.members[1].local_end_forces_N_Nmm[5],0,1e-6,"right column eave moment is released");
+near(pinnedEavePortal.members[2].local_end_forces_N_Nmm[2],0,1e-6,"left rafter eave moment is released");
+near(pinnedEavePortal.members[3].local_end_forces_N_Nmm[5],0,1e-6,"right rafter eave moment is released");
+console.log("PASS: pinned-eave portal-frame release integration and equilibrium");
 
 const distributed = analyze({
   nodes: base.nodes, elements: base.elements, restraints: base.restraints,
