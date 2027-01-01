@@ -1316,6 +1316,9 @@ function generateGreenhouseFrame(){
   const geometryAudit=globalThis.SAHROUDGreenhouseFrameGeometryAudit?.auditGeneratedFrameGeometry(model,{bays:p.bays,bayWidth:p.bayWidth,height:p.height,ridge:p.ridge,columnEmbedment:p.columnEmbedment});
   if(!geometryAudit)throw new Error("ماژول ممیزی تطابق هندسه و قاب بارگذاری نشده است.");
   if(!geometryAudit.ok)throw new Error("ممیزی تطابق هندسه و قاب ناموفق است: "+geometryAudit.errors.join(" | "));
+  const connectionAudit=globalThis.SAHROUDGreenhouseFrameGeometryAudit?.auditGeneratedFrameConnections(model);
+  if(!connectionAudit)throw new Error("ماژول ممیزی اتصالات قاب بارگذاری نشده است.");
+  if(!connectionAudit.ok)throw new Error("ممیزی اتصالات مفصلی قاب ناموفق است: "+connectionAudit.errors.join(" | "));
   const frameCount=Math.max(1,Math.ceil(p.length/p.spacing));
   const frameYs=Array.from({length:frameCount+1},(_,i)=>Math.min(p.length,i*p.spacing));
   if(frameYs[frameYs.length-1]<p.length-1e-6)frameYs.push(p.length);
