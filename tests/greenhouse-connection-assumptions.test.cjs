@@ -12,7 +12,7 @@ assert.equal(c.beamColumn.idealization,"pinned");
 assert.equal(c.transverseTrussJoints.idealization,"pinned");
 assert.equal(c.semiRigid.enabled,false);
 assert.equal(c.solverEnforcement.rotationalEndReleaseSolverAvailable,true);
-assert.equal(c.solverEnforcement.pinnedJointReleasesAppliedToGeneratedPortalFrame,false);
+assert.equal(c.solverEnforcement.pinnedJointReleasesAppliedToGeneratedPortalFrame,true);
 assert.equal(c.approval,false);
 const audit=api.buildConnectionAssumptionAudit({foundationDepthM:0.8,baseRestraintsApplied:true});
 assert.equal(audit.columnEmbedmentM,0.65);
